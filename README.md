@@ -76,4 +76,7 @@ September in the same way, in about 5 minutes.
 [phase-4.yml](.github/workflows/phase-4.yml) computes style features from June's full games and
 measures how reliable they are.
 
+[familiarity.yml](.github/workflows/familiarity.yml) tests whether less common moves score better
+because opponents know them less.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.

@@ -61,3 +61,11 @@ max_axes = 4
 # An axis is kept if its reliability is at least this for White and for Black. Reliability is
 # the correlation between two random halves of a player's games, scaled up to all their games.
 min_reliability = 0.6
+
+# Fixed before any result was seen. Surprise explains part of the edge if the average edge over
+# all nodes falls when opponents know the choice: "surprise" in pooled.csv is above zero, with a
+# 95% interval that excludes zero. Uses the months in [phase2]; September is not read.
+[familiarity]
+model = "reports/phase_2" # choices, references and expected scores
+levels = [1, 4, 16] # times the opponent had faced the choice: 0, 1 to 3, 4 to 15, 16 or more
+min_level_games = 500 # at every level, for a choice to count in levels.csv

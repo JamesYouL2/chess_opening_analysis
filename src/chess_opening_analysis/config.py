@@ -60,6 +60,13 @@ class Phase4:
 
 
 @dataclass(frozen=True)
+class Familiarity:
+    model: str
+    levels: list[int]
+    min_level_games: int
+
+
+@dataclass(frozen=True)
 class Config:
     months: list[str]
     revision: str
@@ -72,9 +79,20 @@ class Config:
     phase2: Phase2 | None = None
     phase3: Phase3 | None = None
     phase4: Phase4 | None = None
+    familiarity: Familiarity | None = None
 
 
-__all__ = ["Config", "Phase1", "Phase2", "Phase3", "Phase4", "Sample", "load", "replace"]
+__all__ = [
+    "Config",
+    "Familiarity",
+    "Phase1",
+    "Phase2",
+    "Phase3",
+    "Phase4",
+    "Sample",
+    "load",
+    "replace",
+]
 
 
 def load(path: Path) -> Config:
@@ -87,4 +105,5 @@ def load(path: Path) -> Config:
         phase2=Phase2(**raw["phase2"]) if "phase2" in raw else None,
         phase3=Phase3(**raw["phase3"]) if "phase3" in raw else None,
         phase4=Phase4(**raw["phase4"]) if "phase4" in raw else None,
+        familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
     )
