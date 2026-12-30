@@ -1,0 +1,12 @@
+{
+ "elo_beats_one_effect": true,
+ "advice": {
+  "predicted": 0.0190474697441725,
+  "elo_pick": 0.020714081121427468,
+  "elo_pick_se": 0.0005760667064737681,
+  "one_effect_pick": 0.020040852587502954,
+  "one_effect_pick_se": 0.0005484806082058707,
+  "difference": 0.0006732285339245105,
+  "difference_se": 0.00026472434008800787
+ }
+}

@@ -1,0 +1,8 @@
+node,reference,choice_sd,band_sd
+white_move_1,e4,0.012156,0.002341
+black_vs_e4,e5,0.009089,0.005271
+black_vs_d4,d5,0.009830,0.003926
+white_vs_e4_e5,Nf3,0.009244,0.004630
+white_vs_e4_c5,Nf3,0.010998,0.002827
+white_vs_d4_d5,c4,0.008501,0.005013
+white_vs_d4_Nf6,c4,0.008969,0.002882

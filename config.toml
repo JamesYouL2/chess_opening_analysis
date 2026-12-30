@@ -1,0 +1,64 @@
+[source]
+months = ["2025-06", "2025-07", "2025-08", "2025-09"]
+# Pinned so that a resumed run never mixes shards from two dataset revisions.
+revision = "de4e636eddf568a9394cc01fb0b9e1da04a6babf"
+# Full move lists are 80% of the data and only the style features need them. Those use the
+# history month only. Other months keep the first 10 plies.
+full_moves = ["2025-06"]
+
+# Changing [sample] re-extracts every shard, which means downloading it again.
+[sample]
+pct = 5.0
+salt = "opening-v1"
+min_plies = 10 # 5 full moves
+
+[run]
+memory_limit = "3GB"
+delete_raw = true # about 1 GB per shard
+prefetch = 2 # shards to download ahead while one is being filtered
+
+[phase1]
+month = "2025-07" # T1; June is history, August T2, September the holdout
+seed = 20250701
+simulations = 200
+min_share = 0.02 # rarer choices in an Elo band become "other"
+min_games = 10 # games with each of 2+ choices for a player to count as a switcher
+effects = [0.0, 0.01, 0.02] # injected, in score units (0.01 = 1 point)
+# Spread between players in how much a choice helps them, in score units.
+player_spreads = [0.0, 0.03]
+
+# Fixed before any Phase 2 result was seen.
+[phase2]
+history = "2025-06" # only counts earlier games
+train = ["2025-07", "2025-08"] # September is the holdout and is not read
+min_share = 0.02
+# "Not enough data" when an effect this large would not be found with 80% power.
+power = 0.8
+max_detectable = 0.02
+# Two methods disagree if they differ significantly and by at least this much.
+disagreement = 0.01
+# A switch is a player's first game with a choice after this many games at the node without it.
+switch_before = 20
+switch_after = 20 # and is followed up if they play the new choice this often
+switch_window = 10 # games just before and just after the switch
+
+# Fixed before September was read. The Elo-specific model beats one effect per choice if its
+# squared error over all nodes is lower, with a 95% interval that excludes zero.
+[phase3]
+holdout = "2025-09"
+model = "reports/phase_2" # frozen estimates and expected scores
+seed = 20250901
+resamples = 1000 # of players
+# Groups of predicted difference from the player's own average, in score units.
+calibration_edges = [-0.02, -0.01, -0.005, 0.0, 0.005, 0.01, 0.02]
+
+# Fixed before any reliability was measured.
+[phase4]
+month = "2025-06" # the history month, the only one with full move lists
+horizon = 15 # features cover the first 15 moves of games that lasted that long
+min_games = 30 # such games, with each color
+family_share = 0.0005 # openings rarer than this are grouped
+max_axes = 4
+# An axis is kept if its reliability is at least this for White and for Black. Reliability is
+# the correlation between two random halves of a player's games, scaled up to all their games.
+min_reliability = 0.6

@@ -1,0 +1,106 @@
+# Do the rare moves found by repertoire.yml also win in a month that nothing else used?
+# split (extracts files straight from Hugging Face, part of a month each) -> summarize -> estimate.
+name: Confirm rare moves
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: confirm-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  split:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        month: ["2025-04", "2025-05"]
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6] # about 11 files each, at 2 minutes a file
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Extract from Hugging Face
+        run: >
+          uv run chess-opening-analysis $ARGS --extract-only
+          --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - name: Split by player
+        run: >
+          uv run chess-opening-repertoire split --confirm $ARGS --memory-limit 10GB
+          --buckets $BUCKETS --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-${{ strategy.job-index }}
+          path: data/confirm/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  summarize:
+    needs: split
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+          path: data/confirm/split
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-repertoire summarize --confirm $ARGS --memory-limit 10GB
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: summary-${{ matrix.bucket }}
+          path: data/confirm/summary
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  estimate:
+    needs: summarize
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: data/confirm/summary
+          merge-multiple: true
+      - run: uv run chess-opening-repertoire estimate --confirm $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/confirm/results
+          retention-days: 90
+          if-no-files-found: error

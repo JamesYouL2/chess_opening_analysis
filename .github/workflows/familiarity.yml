@@ -1,0 +1,140 @@
+# Do openings score better only because opponents don't know them? From the training months:
+# split -> face (a bucket of opponents each) -> summarize (a bucket of players each) -> estimate.
+name: Familiarity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: familiarity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  split:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          # June's files are five times larger, because they have full move lists.
+          - { month: 2025-06, part: 1/4 }
+          - { month: 2025-06, part: 2/4 }
+          - { month: 2025-06, part: 3/4 }
+          - { month: 2025-06, part: 4/4 }
+          - { month: 2025-07, part: 1/2 }
+          - { month: 2025-07, part: 2/2 }
+          - { month: 2025-08, part: 1/2 }
+          - { month: 2025-08, part: 2/2 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Download and verify
+        run: >
+          uv run chess-opening-fetch $ARGS --no-combine
+          --months ${{ matrix.month }} --part ${{ matrix.part }}
+      - name: Split by player
+        run: >
+          uv run chess-opening-familiarity split $ARGS --memory-limit 10GB --buckets $BUCKETS
+          --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-${{ strategy.job-index }}
+          path: data/familiarity/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  face:
+    needs: split
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+          path: data/familiarity/split
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-familiarity face $ARGS --memory-limit 10GB --buckets $BUCKETS
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: faced-${{ matrix.bucket }}
+          path: data/familiarity/faced
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  summarize:
+    needs: face
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: faced-*
+          path: data/familiarity/faced
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-familiarity summarize $ARGS --memory-limit 10GB
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: summary-${{ matrix.bucket }}
+          path: data/familiarity/summary
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  estimate:
+    needs: summarize
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: data/familiarity/summary
+          merge-multiple: true
+      - run: uv run chess-opening-familiarity estimate $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/familiarity/results
+          retention-days: 90
+          if-no-files-found: error

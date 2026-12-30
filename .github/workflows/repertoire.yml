@@ -1,0 +1,114 @@
+# One list of best moves for all ratings, including moves too rare for Phase 2:
+# split -> summarize (a bucket of players each) -> estimate. Needs only the training months.
+name: Repertoire
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repertoire-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  split:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          # June's files are five times larger, because they have full move lists.
+          - { month: 2025-06, part: 1/4 }
+          - { month: 2025-06, part: 2/4 }
+          - { month: 2025-06, part: 3/4 }
+          - { month: 2025-06, part: 4/4 }
+          - { month: 2025-07, part: 1/2 }
+          - { month: 2025-07, part: 2/2 }
+          - { month: 2025-08, part: 1/2 }
+          - { month: 2025-08, part: 2/2 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Download and verify
+        run: >
+          uv run chess-opening-fetch $ARGS --no-combine
+          --months ${{ matrix.month }} --part ${{ matrix.part }}
+      - name: Split by player
+        run: >
+          uv run chess-opening-phase2 split $ARGS --memory-limit 10GB --buckets $BUCKETS
+          --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-${{ strategy.job-index }}
+          path: data/phase_2/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  summarize:
+    needs: split
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+          path: data/phase_2/split
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-repertoire summarize $ARGS --memory-limit 10GB
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: summary-${{ matrix.bucket }}
+          path: data/repertoire/summary
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  estimate:
+    needs: summarize
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: data/repertoire/summary
+          merge-multiple: true
+      - run: uv run chess-opening-repertoire estimate $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/repertoire/results
+          retention-days: 90
+          if-no-files-found: error
