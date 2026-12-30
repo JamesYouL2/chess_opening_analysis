@@ -82,8 +82,10 @@ def adjusted(sums: Sums) -> Estimate:
     return _choices_only(_solve(cross, moments, sums.games.sum(), k), slice(1, choices))
 
 
-def within(sums: Sums) -> Estimate:
+def within(sums: Sums, practice: bool = True) -> Estimate:
     """score - expected ~ choice + log(1 + prior games) + player effect
+
+    `practice=False` leaves out prior games, to show how much they matter.
 
     Uses only players who made 2+ choices. The others get no influence, but keep their rows,
     so that estimates from the same players can be compared.
@@ -108,8 +110,11 @@ def within(sums: Sums) -> Estimate:
             sums.residual_prior[used] - all_prior * all_residual / games,
         ]
     )
+    if not practice:
+        cross, moments = cross[:, :-1, :-1], moments[:, :-1]
     # As in pyfixest, player effects are nested in the clusters and count as one parameter.
-    estimate = _choices_only(_solve(cross, moments, games.sum(), k + 1), slice(0, -1))
+    fit = _solve(cross, moments, games.sum(), cross.shape[1] + 1)
+    estimate = _choices_only(fit, slice(0, k - 1))
     influence = np.zeros((len(used), k - 1))
     influence[used] = estimate.influence
     return Estimate(estimate.beta, influence)

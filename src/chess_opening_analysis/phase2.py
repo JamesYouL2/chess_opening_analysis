@@ -85,7 +85,13 @@ def estimate_node(
         switchers = (sums.games > 0).sum(axis=1) > 1
         if len(names) < 2 or switchers.sum() < MIN_PLAYERS:
             continue
-        fits = {"raw": raw(sums), "adjusted": adjusted(sums), "within": within(sums)}
+        fits = {
+            "raw": raw(sums),
+            "adjusted": adjusted(sums),
+            "within": within(sums),
+            # Added after seeing the first results, as a check. Nothing else uses it.
+            "no_practice": within(sums, practice=False),
+        }
         named = slice(0, len(names) - 1)  # without "other"
         positions += range(len(rows), len(rows) + len(names) - 1)
         covs.append(fits["within"].cov[named, named])

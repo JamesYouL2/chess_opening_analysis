@@ -65,7 +65,8 @@ The decisions table for June and July is also a release, `decisions-2025-06-to-0
 [phase-2.yml](.github/workflows/phase-2.yml) runs Phase 2 on every player without storing any
 data locally. Eight jobs each download part of a month and divide its games among 12 buckets of
 players, 12 jobs reduce a bucket to sums per player, node and choice, and one job fits every
-model to those sums. Download the results with `gh run download --name results`.
+model to those sums. It takes about 4 minutes. Download the results with
+`gh run download --name results`; the current ones are in `reports/phase_2/`.
 
 `uv run chess-opening-phase2 all` does the same on the local sample in under a minute.
 

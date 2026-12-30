@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -43,14 +44,20 @@ def sums(frame: pd.DataFrame) -> Sums:
 
 @pytest.mark.parametrize(
     ("estimator", "formula"),
-    [(raw, "s ~ c1 + c2"), (adjusted, "r ~ c1 + c2 + lp"), (within, "r ~ c1 + c2 + lp | p")],
+    [
+        (raw, "s ~ c1 + c2"),
+        (adjusted, "r ~ c1 + c2 + lp"),
+        (within, "r ~ c1 + c2 + lp | p"),
+        (partial(within, practice=False), "r ~ c1 + c2 | p"),
+    ],
 )
 def test_estimates_from_sums_match_pyfixest(
     estimator: Callable[[Sums], Estimate], formula: str
 ) -> None:
     frame = games(np.random.default_rng(1))
     used = frame
-    if estimator is within:
+    by_player = formula.endswith("| p")
+    if by_player:
         # pyfixest would also use one-choice players, for the slope on prior games.
         several = (sums(frame).games > 0).sum(axis=1) > 1
         assert not several.all()
@@ -58,7 +65,7 @@ def test_estimates_from_sums_match_pyfixest(
     reference = feols(formula, used, vcov={"CRV1": "p"})
     estimate = estimator(sums(frame))
     # The others start with an intercept.
-    choices = slice(0, 2) if estimator is within else slice(1, 3)
+    choices = slice(0, 2) if by_player else slice(1, 3)
     assert estimate.beta == pytest.approx(np.asarray(reference.coef())[choices], rel=1e-6)
     assert estimate.se == pytest.approx(np.asarray(reference.se())[choices], rel=1e-6)
     assert np.sqrt(np.diag(estimate.cov)) == pytest.approx(estimate.se)
