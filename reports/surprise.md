@@ -54,9 +54,10 @@ makes surprise look smaller than it is.
 Stockfish 19 scored each position for 12 seconds on one thread (depth 23 to 33). The rules for
 these checks were not set beforehand.
 
-- **Stockfish's score is worth nothing measurable:** -0.03 points for 0.1 pawns (95% interval -0.13
+- **For moves played in 2% of games or more, Stockfish's score is worth nothing measurable:** -0.03 points for 0.1 pawns (95% interval -0.13
   to 0.17), and no clear effect in any band. This covers only moves people play, mostly within half
-  a pawn of the usual move.
+  a pawn of the usual move. With rarer moves included, the score does matter for players new to a
+  move, by about 0.17 points for 0.1 pawns: see [punishable.md](punishable.md).
 - **With rarity it explains about 2%** of the differences between moves in the same position.
 - **One list for all ratings gets 1.57 points on average**, against 1.63 for picks by rating.
   Always playing Stockfish's top choice gets 0.31, and the rarest move 0.72.

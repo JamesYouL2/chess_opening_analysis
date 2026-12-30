@@ -1,0 +1,15 @@
+node,list,moves,bands
+white_move_1,new,0.011557,0.003604
+white_move_1,specialist,0.007963,0.003256
+black_vs_e4,new,0.004052,0.002529
+black_vs_e4,specialist,0.002618,0.005463
+black_vs_d4,new,0.008440,0.002272
+black_vs_d4,specialist,0.013326,0.003028
+white_vs_e4_e5,new,0.013071,0.002959
+white_vs_e4_e5,specialist,0.007683,0.004202
+white_vs_e4_c5,new,0.006680,0.001429
+white_vs_e4_c5,specialist,0.009333,0.004215
+white_vs_d4_d5,new,0.004457,0.002006
+white_vs_d4_d5,specialist,0.010842,0.002008
+white_vs_d4_Nf6,new,0.003723,0.003890
+white_vs_d4_Nf6,specialist,0.004044,0.003799
