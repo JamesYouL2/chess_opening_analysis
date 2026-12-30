@@ -33,7 +33,7 @@ FIRST_NODES = ("white_move_1", "black_vs_e4", "black_vs_d4")
 PAIRS = ("xx", "zz", "pp", "xz", "xp", "zp", "rx", "rz", "rp")
 
 
-def _bucket(column: str) -> str:
+def player_bucket(column: str) -> str:
     return f"('0x' || left(md5({column}), 8))::BIGINT % $buckets AS bucket"
 
 
@@ -73,7 +73,7 @@ def split(
             con.execute(
                 f"""COPY (
                     SELECT player, opponent, node, choice, timestamp, {details},
-                        {_bucket("opponent")}
+                        {player_bucket("opponent")}
                     FROM ({node_games_sql(games, columns)}) d
                     JOIN read_parquet($expected) e USING (color, control, diff)
                 ) TO '{out}' (FORMAT parquet, COMPRESSION zstd, PARTITION_BY (bucket),
@@ -100,7 +100,7 @@ def face(splits: Path, bucket: int, out: Path, buckets: int, memory_limit: str) 
         con.execute(
             f"""COPY (
                 SELECT player, node, choice, timestamp, player_elo, residual,
-                    {faced} AS faced, {seen} AS seen, {_bucket("player")}
+                    {faced} AS faced, {seen} AS seen, {player_bucket("player")}
                 FROM read_parquet($files, hive_partitioning = false)
             ) TO '{folder}' (FORMAT parquet, COMPRESSION zstd, PARTITION_BY (bucket),
                 OVERWRITE_OR_IGNORE)""",

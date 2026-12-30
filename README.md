@@ -77,6 +77,7 @@ September in the same way, in about 5 minutes.
 measures how reliable they are.
 
 [familiarity.yml](.github/workflows/familiarity.yml) tests whether less common moves score better
-because opponents know them less.
+because opponents know them less. [surprise.yml](.github/workflows/surprise.yml) repeats that with
+a placebo: the same opponents' experience in games where the usual move was played.
 
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
