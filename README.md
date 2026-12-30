@@ -80,4 +80,8 @@ measures how reliable they are.
 because opponents know them less. [surprise.yml](.github/workflows/surprise.yml) repeats that with
 a placebo: the same opponents' experience in games where the usual move was played.
 
+[repertoire.yml](.github/workflows/repertoire.yml) looks for the best moves at all ratings together,
+down to moves played in 0.2% of games, with one list for players new to a move and one for
+specialists. Rarer moves need more evidence.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.

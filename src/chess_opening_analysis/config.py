@@ -67,6 +67,23 @@ class Familiarity:
 
 
 @dataclass(frozen=True)
+class Repertoire:
+    model: str
+    min_share: float
+    common_share: float
+    new_below: int
+    specialist_from: int
+    min_players: int
+    beats_usual: float
+    beats_common: float
+    confirm_history: list[str]
+    confirm_month: str
+    confirm: float
+    draws: int
+    seed: int
+
+
+@dataclass(frozen=True)
 class Config:
     months: list[str]
     revision: str
@@ -80,6 +97,7 @@ class Config:
     phase3: Phase3 | None = None
     phase4: Phase4 | None = None
     familiarity: Familiarity | None = None
+    repertoire: Repertoire | None = None
 
 
 __all__ = [
@@ -89,6 +107,7 @@ __all__ = [
     "Phase2",
     "Phase3",
     "Phase4",
+    "Repertoire",
     "Sample",
     "load",
     "replace",
@@ -106,4 +125,5 @@ def load(path: Path) -> Config:
         phase3=Phase3(**raw["phase3"]) if "phase3" in raw else None,
         phase4=Phase4(**raw["phase4"]) if "phase4" in raw else None,
         familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
+        repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
     )

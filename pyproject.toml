@@ -21,6 +21,7 @@ chess-opening-phase3 = "chess_opening_analysis.phase3:main"
 chess-opening-phase4 = "chess_opening_analysis.phase4:main"
 chess-opening-familiarity = "chess_opening_analysis.familiarity:main"
 chess-opening-surprise = "chess_opening_analysis.surprise:main"
+chess-opening-repertoire = "chess_opening_analysis.repertoire:main"
 chess-opening-feasibility = "chess_opening_analysis.feasibility:main"
 
 [build-system]

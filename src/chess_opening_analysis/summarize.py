@@ -120,6 +120,13 @@ _SUMS = """
     FROM decisions WHERE train GROUP BY ALL
 """
 
+# The same by experience: how many of the edges the player's earlier games with the choice reach.
+_SUMS_BY_EXPERIENCE = """
+    SELECT node, band, player, choice, {level} AS level, count(*) AS games,
+        sum(score) AS score, sum(residual) AS residual
+    FROM decisions WHERE train GROUP BY ALL
+"""
+
 # Residuals around a player's first game with a choice, following the settings in [phase2].
 # The windows are games 11 to 20 before the switch, 1 to 10 before it, the first 10 with the
 # new choice, and its later games.
@@ -159,12 +166,14 @@ def summarize(
     months: Sequence[str],
     memory_limit: str = "3GB",
     model: Path | None = None,
+    experience: Sequence[int] = (),
 ) -> None:
     """Write `out/{sums,switches}/NNN.parquet` for one bucket of players.
 
     `months` are the months that must be there. The training months are summed, with expected
     scores fitted to them. With a frozen `model`, only the last month is summed, with that
-    model's expected scores.
+    model's expected scores. With `experience`, the sums are split at those numbers of earlier
+    games with the choice, and there are no switches.
     """
     files = sorted(splits.glob(f"*/bucket={bucket}/*.parquet"))
     for folder in ("sums", "switches", "expected"):
@@ -203,9 +212,14 @@ def summarize(
             _DECISIONS.replace("$train_start", f"'{start}'::TIMESTAMP"),
             NODE_PARAMETERS | {"expected": str(expected)},
         )
-        _write(con, _SUMS, out / f"sums/{bucket:03}.parquet", {})
-        windows = {"before": settings.switch_before, "window": settings.switch_window}
-        _write(con, _SWITCHES, out / f"switches/{bucket:03}.parquet", windows)
+        if experience:
+            level = " + ".join(f"(prior >= {edge})::INT" for edge in experience)
+            sums = _SUMS_BY_EXPERIENCE.format(level=level)
+            _write(con, sums, out / f"sums/{bucket:03}.parquet", {})
+        else:
+            _write(con, _SUMS, out / f"sums/{bucket:03}.parquet", {})
+            windows = {"before": settings.switch_before, "window": settings.switch_window}
+            _write(con, _SWITCHES, out / f"switches/{bucket:03}.parquet", windows)
         # Each training game as White has one first move, whose score must be kept.
         check = fetch_row(
             con,

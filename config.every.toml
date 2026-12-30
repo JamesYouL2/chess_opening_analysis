@@ -75,3 +75,26 @@ min_level_games = 500 # at every level, for a choice to count in levels.csv
 # from being the kind of opponent who has met it. Its own rule, fixed before its results: surprise
 # explains part of the edge if "surprise" over all nodes in its pooled.csv is above zero, with a
 # 95% interval that excludes zero. No further version will be tried.
+
+# One short list of moves for all ratings, found with all ratings together. Fixed before any
+# result for moves rarer than [phase2] min_share was seen. There are two lists, by how many
+# games the player had already played with the move since the start of the history month: one
+# for players new to a move, one for specialists. Both compare with the same player's usual move.
+[repertoire]
+model = "reports/phase_2" # the usual moves, and expected scores for the confirmation
+min_share = 0.002 # of all games at the node
+common_share = 0.02 # rarer moves need the extra evidence below
+new_below = 10 # earlier games
+specialist_from = 30
+min_players = 50 # with the move and another one, for an estimate in a band
+# The pick is the common move with the highest expected edge, if it beats the usual move with
+# this probability. Otherwise it is the usual move.
+beats_usual = 0.95
+# A rarer move is a candidate if it beats that pick with this probability, and replaces it if
+# the same model finds at least `confirm` from the confirmation month alone.
+beats_common = 0.99
+confirm_history = ["2025-08", "2025-09"] # only counts earlier games
+confirm_month = "2025-10"
+confirm = 0.95
+draws = 100000
+seed = 20251001
