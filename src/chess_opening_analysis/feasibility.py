@@ -37,7 +37,7 @@ BANDS = [
 
 
 # Position in BANDS of a player's median Elo.
-_BAND = f"""least(greatest(
+BAND = f"""least(greatest(
     floor((median(player_elo) - {FIRST_EDGE}) / {WIDTH}) + 1, 0), {len(BANDS) - 1})::INT"""
 
 # Games of players who made 2+ different choices; the others say nothing about choice effects.
@@ -76,7 +76,7 @@ def prepare(
         fit_expected(fetch_frame(con, SCORES_BY_DIFF, {"games": games})).write_parquet(expected)
         con.execute(
             f"""CREATE TABLE bands AS
-            SELECT player, {_BAND} AS band, row_number() OVER (ORDER BY player)::INT AS player_id
+            SELECT player, {BAND} AS band, row_number() OVER (ORDER BY player)::INT AS player_id
             FROM read_parquet($games) GROUP BY player""",
             {"games": games},
         )

@@ -28,6 +28,19 @@ class Phase1:
 
 
 @dataclass(frozen=True)
+class Phase2:
+    history: str
+    train: list[str]
+    min_share: float
+    power: float
+    max_detectable: float
+    disagreement: float
+    switch_before: int
+    switch_after: int
+    switch_window: int
+
+
+@dataclass(frozen=True)
 class Config:
     months: list[str]
     revision: str
@@ -37,9 +50,10 @@ class Config:
     prefetch: int
     full_moves: list[str] = field(default_factory=list)
     phase1: Phase1 | None = None
+    phase2: Phase2 | None = None
 
 
-__all__ = ["Config", "Phase1", "Sample", "load", "replace"]
+__all__ = ["Config", "Phase1", "Phase2", "Sample", "load", "replace"]
 
 
 def load(path: Path) -> Config:
@@ -49,4 +63,5 @@ def load(path: Path) -> Config:
         sample=Sample(**raw["sample"]),
         **raw["run"],
         phase1=Phase1(**raw["phase1"]) if "phase1" in raw else None,
+        phase2=Phase2(**raw["phase2"]) if "phase2" in raw else None,
     )

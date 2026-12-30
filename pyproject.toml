@@ -16,6 +16,7 @@ dependencies = [
 chess-opening-analysis = "chess_opening_analysis.cli:main"
 chess-opening-release = "chess_opening_analysis.release:main"
 chess-opening-fetch = "chess_opening_analysis.fetch:main"
+chess-opening-phase2 = "chess_opening_analysis.phase2:main"
 chess-opening-feasibility = "chess_opening_analysis.feasibility:main"
 
 [build-system]

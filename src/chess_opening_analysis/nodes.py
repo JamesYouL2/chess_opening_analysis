@@ -28,27 +28,39 @@ NODES: dict[str, tuple[str, ...]] = {
 ROWS_PER_BUCKET = 10_000_000
 FIRST, LAST = "", "~"  # before and after every username, which use only [A-Za-z0-9_-]
 
+
+def node_games_sql(source: str, columns: str) -> str:
+    """Rows of `source` that reach a node, with its name and the choice made there.
+
+    `source` needs the columns `color` and `plies`, and the query takes NODE_PARAMETERS.
+    """
+    return f"""
+        SELECT {columns}, node, plies[len(prefix) + 1] AS choice
+        FROM {source}
+        JOIN (SELECT unnest($names) AS node, unnest($prefixes)::VARCHAR[] AS prefix)
+            ON color = if(len(prefix) % 2 = 0, 'white', 'black')
+            AND plies[1:len(prefix)] = prefix
+    """
+
+
+NODE_PARAMETERS = {"names": list(NODES), "prefixes": [list(prefix) for prefix in NODES.values()]}
+
 # The RANGE frame ends one second before the current row, the resolution of Lichess
 # timestamps. Two games with the same timestamp therefore never count each other, which a
 # ROWS frame would allow in an arbitrary order.
-_DECISIONS = """
-    WITH nodes AS (
-        SELECT unnest($names) AS node, unnest($prefixes)::VARCHAR[] AS prefix
-    ), decisions AS (
-        SELECT game_id, player, color, player_elo, opp_elo, time_control, score, timestamp,
-            node, plies[len(prefix) + 1] AS choice
-        FROM read_parquet($shards)
-        JOIN nodes ON color = if(len(prefix) % 2 = 0, 'white', 'black')
-            AND plies[1:len(prefix)] = prefix
-        WHERE player >= $first AND player < $last
+PRIOR_GAMES = """count(*) OVER (
+    PARTITION BY player, node, choice ORDER BY timestamp
+    RANGE BETWEEN UNBOUNDED PRECEDING AND INTERVAL 1 SECOND PRECEDING
+)"""
+
+_COLUMNS = "game_id, player, color, player_elo, opp_elo, time_control, score, timestamp"
+_DECISIONS = f"""
+    SELECT *, {PRIOR_GAMES} AS prior_games_with_choice, strftime(timestamp, '%Y-%m') AS month
+    FROM ({
+    node_games_sql(
+        "(FROM read_parquet($shards) WHERE player >= $first AND player < $last)", _COLUMNS
     )
-    SELECT *,
-        count(*) OVER (
-            PARTITION BY player, node, choice ORDER BY timestamp
-            RANGE BETWEEN UNBOUNDED PRECEDING AND INTERVAL 1 SECOND PRECEDING
-        ) AS prior_games_with_choice,
-        strftime(timestamp, '%Y-%m') AS month
-    FROM decisions
+})
     ORDER BY player, timestamp, game_id, node
 """
 
@@ -93,13 +105,7 @@ def build_decisions(
                 f"COPY ({_DECISIONS}) TO '{tmp}' (FORMAT parquet, COMPRESSION zstd, "
                 f"PARTITION_BY (month), FILENAME_PATTERN 'bucket_{number:03}_{{i}}', "
                 "OVERWRITE_OR_IGNORE)",
-                {
-                    "names": list(NODES),
-                    "prefixes": [list(prefix) for prefix in NODES.values()],
-                    "shards": paths,
-                    "first": first,
-                    "last": last,
-                },
+                NODE_PARAMETERS | {"shards": paths, "first": first, "last": last},
             )
     shutil.rmtree(out, ignore_errors=True)
     tmp.rename(out)

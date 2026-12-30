@@ -58,7 +58,10 @@ def fetch_file(url: str, out: Path, record: dict[str, Any], keep_moves: bool) ->
     out.with_suffix(".json").write_text(json.dumps(record, indent=2))
 
 
-def fetch_month(month: str, cfg: config.Config, data: Path, keep_moves: bool) -> None:
+def fetch_month(
+    month: str, cfg: config.Config, data: Path, keep_moves: bool, part: tuple[int, int] = (1, 1)
+) -> None:
+    """Fetch one month, or part `i` of `n` equal parts of its files."""
     base = f"{RELEASES}/{tag_name(month, cfg.sample)}"
     folder = data / "games" / f"month={month}"
     folder.mkdir(parents=True, exist_ok=True)
@@ -66,6 +69,8 @@ def fetch_month(month: str, cfg: config.Config, data: Path, keep_moves: bool) ->
     download(f"{base}/manifest.json", manifest)
     files: dict[str, dict[str, Any]] = json.loads(manifest.read_text())
     manifest.unlink()
+    index, parts = part
+    files = dict(list(files.items())[index - 1 :: parts])
 
     todo = [
         name
@@ -89,11 +94,15 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=Path("data/every"))
     parser.add_argument("--months", help="e.g. 2025-06,2025-07; all in the config by default")
     parser.add_argument("--keep-moves", action="store_true", help="keep June's full move lists")
+    parser.add_argument("--part", default="1/1", help="e.g. 2/4 for the second of four parts")
+    parser.add_argument("--no-combine", action="store_true", help="only download")
     args = parser.parse_args()
+    index, parts = map(int, args.part.split("/"))
     cfg = config.load(args.config)
     for month in args.months.split(",") if args.months else cfg.months:
-        fetch_month(month, cfg, args.data_dir, args.keep_moves)
-    combine(cfg, args.data_dir)
+        fetch_month(month, cfg, args.data_dir, args.keep_moves, (index, parts))
+    if not args.no_combine:
+        combine(cfg, args.data_dir)
 
 
 if __name__ == "__main__":

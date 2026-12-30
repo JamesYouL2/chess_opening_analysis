@@ -57,3 +57,11 @@ def test_a_file_with_the_wrong_checksum_is_not_accepted(published: Path, tmp_pat
     with pytest.raises(ValueError, match="checksum"):
         fetch.fetch_month("2025-06", CONFIG, tmp_path, keep_moves=False)
     assert not (tmp_path / "games/month=2025-06/train-0.parquet").exists()
+
+
+def test_parts_of_a_month_cover_every_file_once(published: Path, tmp_path: Path) -> None:
+    folder = tmp_path / "games/month=2025-06"
+    fetch.fetch_month("2025-06", CONFIG, tmp_path, keep_moves=False, part=(1, 2))
+    assert [path.name for path in folder.glob("*.parquet")] == ["train-0.parquet"]
+    fetch.fetch_month("2025-06", CONFIG, tmp_path, keep_moves=False, part=(2, 2))
+    assert len(list(folder.glob("*.parquet"))) == 2

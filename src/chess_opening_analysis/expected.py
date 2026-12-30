@@ -23,15 +23,21 @@ SCORES_BY_DIFF = f"""
 """
 
 
-def fit_expected(scores: pl.DataFrame) -> pl.DataFrame:
-    """Add `expected` to a table with the columns of SCORES_BY_DIFF."""
+def fit_expected(scores: pl.DataFrame, points: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Fit a table with the columns of SCORES_BY_DIFF, and add `expected` to it.
+
+    With `points`, a table of color, control and diff, `expected` is added to that instead.
+    """
+    points = scores if points is None else points
     knots = np.linspace(-MAX_DIFF, MAX_DIFF, 9).reshape(-1, 1)
     parts = []
-    for _, part in scores.group_by("color", "control", maintain_order=True):
+    for (color, control), part in scores.group_by("color", "control", maintain_order=True):
         spline = SplineTransformer(knots=knots, include_bias=False)  # pyright: ignore[reportArgumentType]
         curve = make_pipeline(spline, LinearRegression())
         diff = part["diff"].cast(pl.Float64).to_numpy().reshape(-1, 1)
         weights = part["games"].cast(pl.Float64).to_numpy()
         curve.fit(diff, part["score"].to_numpy(), linearregression__sample_weight=weights)
-        parts.append(part.with_columns(expected=curve.predict(diff).clip(0.01, 0.99)))
+        at = points.filter(color=color, control=control)
+        diff = at["diff"].cast(pl.Float64).to_numpy().reshape(-1, 1)
+        parts.append(at.with_columns(expected=curve.predict(diff).clip(0.01, 0.99)))
     return pl.concat(parts)

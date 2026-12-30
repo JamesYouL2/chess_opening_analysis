@@ -58,4 +58,15 @@ Fetching drops June's move lists after checking the file, unless you pass `--kee
 Players are processed in ranges, so memory peaked at about 4 GB. Both steps together took 47
 minutes on a 6-core machine and use about 7 GB of disk.
 
+The decisions table for June and July is also a release, `decisions-2025-06-to-07-100pct`.
+
+### Phase 2 on GitHub Actions
+
+[phase-2.yml](.github/workflows/phase-2.yml) runs Phase 2 on every player without storing any
+data locally. Eight jobs each download part of a month and divide its games among 12 buckets of
+players, 12 jobs reduce a bucket to sums per player, node and choice, and one job fits every
+model to those sums. Download the results with `gh run download --name results`.
+
+`uv run chess-opening-phase2 all` does the same on the local sample in under a minute.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.

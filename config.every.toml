@@ -25,3 +25,18 @@ min_games = 10 # games with each of 2+ choices for a player to count as a switch
 effects = [0.0, 0.01, 0.02] # injected, in score units (0.01 = 1 point)
 # Spread between players in how much a choice helps them, in score units.
 player_spreads = [0.0, 0.03]
+
+# Fixed before any Phase 2 result was seen.
+[phase2]
+history = "2025-06" # only counts earlier games
+train = ["2025-07", "2025-08"] # September is the holdout and is not read
+min_share = 0.02
+# "Not enough data" when an effect this large would not be found with 80% power.
+power = 0.8
+max_detectable = 0.02
+# Two methods disagree if they differ significantly and by at least this much.
+disagreement = 0.01
+# A switch is a player's first game with a choice after this many games at the node without it.
+switch_before = 20
+switch_after = 20 # and is followed up if they play the new choice this often
+switch_window = 10 # games just before and just after the switch
