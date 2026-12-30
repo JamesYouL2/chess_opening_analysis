@@ -70,4 +70,7 @@ model to those sums. It takes about 4 minutes. Download the results with
 
 `uv run chess-opening-phase2 all` does the same on the local sample in under a minute.
 
+[phase-3.yml](.github/workflows/phase-3.yml) scores the frozen model in `reports/phase_2` on
+September in the same way, in about 5 minutes.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
