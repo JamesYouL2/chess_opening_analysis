@@ -95,9 +95,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config.toml"))
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--month", help="instead of those in the config")
     parser.add_argument(
         "--files", default="0", help="shard numbers in each month, e.g. 0,1,2, or 'all'"
     )
+    parser.add_argument("--part", help="e.g. 2/4 for the second of four parts, instead of --files")
     parser.add_argument(
         "--extract-only", action="store_true", help="stop before combining, checking and reporting"
     )
@@ -106,10 +108,13 @@ def main() -> None:
     data: Path = args.data_dir
 
     shards: list[Shard] = []
-    for month in cfg.months:
+    for month in [args.month] if args.month else cfg.months:
         found = list_shards(month, cfg.revision)
         print(f"{month}: {len(found)} files, {sum(s.size for s in found) / 1e9:.1f} GB")
-        if args.files != "all":
+        if args.part:
+            index, parts = map(int, args.part.split("/"))
+            found = found[index - 1 :: parts]
+        elif args.files != "all":
             found = [found[int(index)] for index in args.files.split(",")]
         shards += found
     extract_all(shards, cfg, data)

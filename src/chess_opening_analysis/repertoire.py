@@ -1,8 +1,9 @@
 """One list of best moves for all ratings, including rare moves, from a Bayesian model.
 
 There are two lists: for players new to a move, and for specialists in it. Starts from the
-output of `chess-opening-phase2 split`.
+output of `chess-opening-phase2 split`, or for the confirmation from its own `split`.
 
+    split --month 2025-05 [--part 1/4] --confirm   divide files among buckets of players
     summarize --bucket 3   sums per player, choice and experience with it
     estimate               every move's edge over the usual move, and the picks
 Add `--confirm` to do the same with the confirmation month, for the candidates found before.
@@ -17,7 +18,7 @@ import polars as pl
 
 from chess_opening_analysis import config
 from chess_opening_analysis.effects import SPREADS
-from chess_opening_analysis.summarize import summarize
+from chess_opening_analysis.summarize import split_month, summarize
 from chess_opening_analysis.surprise import compared
 
 LISTS = {"new": 0, "specialist": 2}  # and the level of experience; 1 is in between
@@ -260,11 +261,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["summarize", "estimate"])
+    parser.add_argument("step", choices=["split", "summarize", "estimate"])
     parser.add_argument("--config", type=Path, default=Path("config.every.toml"))
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--buckets", type=int, default=12)
     parser.add_argument("--bucket", type=int)
+    parser.add_argument("--month")
+    parser.add_argument("--part", default="1/1", help="names the output; use as for extracting")
     parser.add_argument("--confirm", action="store_true", help="use the confirmation month")
     parser.add_argument("--search", type=Path, default=Path("reports/repertoire"))
     parser.add_argument("--memory-limit", help="instead of the one in the config")
@@ -273,19 +276,23 @@ def main() -> None:
     training, settings = cfg.phase2, cfg.repertoire
     assert training is not None and settings is not None
     folder = args.data_dir / ("confirm" if args.confirm else "repertoire")
-    if args.step == "summarize":
-        months = (
-            [*settings.confirm_history, settings.confirm_month]
-            if args.confirm
-            else [training.history, *training.train]
-        )
+    memory = args.memory_limit or cfg.memory_limit
+    if args.confirm:
+        months = [*settings.confirm_history, settings.confirm_month]
+    else:
+        months = [training.history, *training.train]
+    if args.step == "split":
+        if not args.confirm or args.month not in months:
+            parser.error("split needs --confirm and one of its months")
+        split_month(args.data_dir, args.month, args.part, folder, args.buckets, False, memory)
+    elif args.step == "summarize":
         summarize(
-            args.data_dir / "phase_2/split",
+            folder / "split" if args.confirm else args.data_dir / "phase_2/split",
             args.bucket,
             folder / "summary",
             training,
             months,
-            args.memory_limit or cfg.memory_limit,
+            memory,
             Path(settings.model) if args.confirm else None,
             (settings.new_below, settings.specialist_from),
         )

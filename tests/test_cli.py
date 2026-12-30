@@ -36,3 +36,21 @@ def test_every_shard_is_extracted_once_and_raw_files_stay_bounded(
     assert all(read_sidecar(out, SAMPLE) for out in outs)
     assert not list(raw_dir.glob("*.parquet"))
     assert most_raw <= config.prefetch + 1
+
+
+def test_parts_cover_a_month_once(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    months: list[str] = []
+    extracted: list[str] = []
+
+    def shards(month: str, _: str) -> list[Shard]:
+        months.append(month)
+        return [Shard(month, f"{i}.parquet", 1) for i in range(10)]
+
+    monkeypatch.setattr(cli, "list_shards", shards)
+    monkeypatch.setattr(cli, "extract_all", lambda part, *_: extracted.extend(s.path for s in part))
+    for i in (1, 2, 3):
+        options = ["--month", "2025-05", "--part", f"{i}/3", "--extract-only"]
+        monkeypatch.setattr("sys.argv", ["chess-opening", "--data-dir", str(tmp_path), *options])
+        cli.main()
+    assert months == ["2025-05"] * 3
+    assert sorted(extracted) == [f"{i}.parquet" for i in range(10)]
