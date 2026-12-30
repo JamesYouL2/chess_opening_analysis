@@ -8,9 +8,6 @@ on:
     inputs:
       confirm: { description: Run of Confirm (April and May), default: "52856235939" }
       phase_3: { description: Run of Phase 3 (June to September), default: "52824072296" }
-  # Temporary: manual runs only work once this file is on the default branch.
-  push:
-    paths: [.github/workflows/learning.yml]
 
 permissions:
   contents: read

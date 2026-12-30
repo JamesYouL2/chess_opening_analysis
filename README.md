@@ -91,4 +91,6 @@ them again on May 2025.
 [learning.yml](.github/workflows/learning.yml) tests which openings teach the most: how players do
 in their other games after taking up a move, compared with players who took up a different one.
 
+`uv run chess-opening-theory` compares how well moves score with how much theory they have.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
