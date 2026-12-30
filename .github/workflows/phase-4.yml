@@ -1,0 +1,109 @@
+# Phase 4: style features from June's full games, and whether they form reliable axes. June is
+# the history month, and results of games are not used: features -> summarize -> axes.
+name: Phase 4
+
+on:
+  workflow_dispatch:
+  # GitHub only offers manual runs for workflows on the default branch, so until this is
+  # merged, a change to this file starts a run.
+  push:
+    paths: [.github/workflows/phase-4.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-4-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  features:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Download and verify
+        run: >
+          uv run chess-opening-fetch $ARGS --no-combine --keep-moves
+          --months 2025-06 --part ${{ matrix.part }}/8
+      - name: Compute features
+        run: >
+          uv run chess-opening-phase4 features $ARGS --memory-limit 10GB --buckets $BUCKETS
+          --part ${{ matrix.part }}/8
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-${{ strategy.job-index }}
+          path: data/phase_4/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  summarize:
+    needs: features
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+          path: data/phase_4/split
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-phase4 summarize $ARGS --memory-limit 10GB
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: summary-${{ matrix.bucket }}
+          path: data/phase_4/summary
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  axes:
+    needs: summarize
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: data/phase_4/summary
+          merge-multiple: true
+      - run: uv run chess-opening-phase4 axes $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/phase_4/results
+          retention-days: 90
+          if-no-files-found: error

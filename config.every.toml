@@ -50,3 +50,14 @@ seed = 20250901
 resamples = 1000 # of players
 # Groups of predicted difference from the player's own average, in score units.
 calibration_edges = [-0.02, -0.01, -0.005, 0.0, 0.005, 0.01, 0.02]
+
+# Fixed before any reliability was measured.
+[phase4]
+month = "2025-06" # the history month, the only one with full move lists
+horizon = 15 # features cover the first 15 moves of games that lasted that long
+min_games = 30 # such games, with each color
+family_share = 0.0005 # openings rarer than this are grouped
+max_axes = 4
+# An axis is kept if its reliability is at least this for White and for Black. Reliability is
+# the correlation between two random halves of a player's games, scaled up to all their games.
+min_reliability = 0.6

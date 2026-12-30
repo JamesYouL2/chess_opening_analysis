@@ -73,4 +73,7 @@ model to those sums. It takes about 4 minutes. Download the results with
 [phase-3.yml](.github/workflows/phase-3.yml) scores the frozen model in `reports/phase_2` on
 September in the same way, in about 5 minutes.
 
+[phase-4.yml](.github/workflows/phase-4.yml) computes style features from June's full games and
+measures how reliable they are.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
