@@ -20,6 +20,8 @@ from chess_opening_analysis.source import REPO, list_shards
 
 ATTEMPTS = 6
 UPLOAD_BATCH = 8
+LIST_CHECKS = 12
+LIST_WAIT_SECONDS = 5
 
 
 def gh(*args: str) -> str:
@@ -35,6 +37,15 @@ def gh_list(path: str) -> list[dict[str, Any]]:
 def find_release(tag: str) -> dict[str, Any] | None:
     # Listed rather than looked up by tag, because a draft's tag does not exist yet.
     return next((r for r in gh_list("releases") if r["tag_name"] == tag), None)
+
+
+def wait_for_release(tag: str) -> dict[str, Any]:
+    """Find a release that was just created, which GitHub can take a moment to list."""
+    for _ in range(LIST_CHECKS):
+        if release := find_release(tag):
+            return release
+        time.sleep(LIST_WAIT_SECONDS)
+    raise RuntimeError(f"{tag}: created, but GitHub does not list it")
 
 
 def uploaded_digests(release_id: int) -> dict[str, str | None]:
@@ -82,8 +93,7 @@ def publish_month(month: str, tag: str, folder: Path, cfg: config.Config) -> Non
         title = f"Data: {month}, {cfg.sample.pct:g}% of players"
         body = notes(month, cfg, manifest)
         gh("release", "create", tag, "--draft", "--latest=false", "--title", title, "--notes", body)
-        release = find_release(tag)
-        assert release is not None
+        release = wait_for_release(tag)
 
     for attempt in range(1, ATTEMPTS + 1):
         present = uploaded_digests(release["id"])

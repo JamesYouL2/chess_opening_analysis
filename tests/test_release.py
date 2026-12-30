@@ -13,15 +13,19 @@ CONFIG = Config(["2025-07"], "revision", SAMPLE, "1GB", delete_raw=True, prefetc
 class FakeGitHub:
     """Stands in for the gh command, storing one release."""
 
-    def __init__(self, corrupt: bool = False) -> None:
+    def __init__(self, corrupt: bool = False, unlisted_checks: int = 0) -> None:
         self.release: dict[str, object] | None = None
         self.assets: dict[str, str] = {}
         self.uploads: list[str] = []
         self.corrupt = corrupt
+        self.unlisted_checks = unlisted_checks
 
     def __call__(self, *args: str) -> str:
         match args:
             case ["api", _, path, *_] if path.endswith("/releases"):
+                if self.release and self.unlisted_checks:
+                    self.unlisted_checks -= 1
+                    return ""
                 return json.dumps(self.release) if self.release else ""
             case ["api", *_]:
                 return "\n".join(
@@ -70,3 +74,13 @@ def test_a_corrupt_upload_is_neither_published_nor_deleted_locally(
     assert github.release is not None
     assert github.release["draft"] is True
     assert len(list(folder.glob("*.parquet"))) == 3
+
+
+def test_waits_until_github_lists_a_new_release(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    github = FakeGitHub(unlisted_checks=2)
+    monkeypatch.setattr(release, "gh", github)
+    monkeypatch.setattr(release, "LIST_WAIT_SECONDS", 0)
+    release.publish_month("2025-07", "tag", folder, CONFIG)
+    assert github.release == {"id": 1, "tag_name": "tag", "draft": False}
