@@ -73,6 +73,7 @@ jobs:
           path: data/phase_5/results
           retention-days: 90
           if-no-files-found: error
+      # The first run calculated this but crashed before writing or showing any of it.
       - run: uv run chess-opening-phase5 holdout
       - uses: actions/upload-artifact@v7
         with:

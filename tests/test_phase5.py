@@ -105,6 +105,7 @@ def test_style_passes_only_when_it_matters(spread: float) -> None:
     train, test, style, _ = world(np.random.default_rng(4), spread)
     band = train[0].band
     verdict, nodes, effects = holdout_step(train, test, style, band, 0.02, SETTINGS)
+    assert json.loads(json.dumps(verdict)) == verdict
     assert verdict["passes"] == (spread > 0)
     assert verdict["tests"]["lower_error"] == (spread > 0)
     assert verdict["tests"]["beats_placebo"] == (spread > 0)

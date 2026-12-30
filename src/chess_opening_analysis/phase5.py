@@ -392,7 +392,7 @@ def holdout_step(
     }
     verdict = {
         "passes": all(tests.values()),
-        "tests": tests,
+        "tests": {name: bool(passed) for name, passed in tests.items()},
         "gain": gain,
         "gain_se": se,
         "placebos_beaten": beaten,
