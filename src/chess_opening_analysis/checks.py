@@ -4,6 +4,7 @@ Each check returns the number of violating rows and is written independently of 
 pipeline SQL it verifies.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from chess_opening_analysis.db import connect
@@ -16,11 +17,29 @@ def _count(sql: str, params: dict[str, object]) -> int:
     return row[0]
 
 
-def duplicate_player_games(games: Path) -> int:
+def duplicate_player_games(
+    games: Path | Sequence[Path], ranges: Sequence[tuple[str, str]] = (("", "~"),)
+) -> int:
+    """`ranges` of players are checked one at a time, to bound memory."""
+    paths = [str(path) for path in ([games] if isinstance(games, Path) else games)]
+    return sum(
+        _count(
+            """SELECT count(*) FROM (
+                SELECT 1 FROM read_parquet($games) WHERE player >= $first AND player < $last
+                GROUP BY game_id, player HAVING count(*) > 1)""",
+            {"games": paths, "first": first, "last": last},
+        )
+        for first, last in ranges
+    )
+
+
+def lost_first_moves(games: Sequence[Path], decisions: Path) -> int:
+    """Difference between games as White and first moves as White, which should be one each."""
     return _count(
-        """SELECT count(*) FROM (
-            SELECT 1 FROM read_parquet($games) GROUP BY game_id, player HAVING count(*) > 1)""",
-        {"games": str(games)},
+        """SELECT abs(
+            (SELECT count(*) FROM read_parquet($games) WHERE color = 'white')
+            - (SELECT count(*) FROM read_parquet($decisions) WHERE node = 'white_move_1'))""",
+        {"games": [str(path) for path in games], "decisions": str(decisions)},
     )
 
 

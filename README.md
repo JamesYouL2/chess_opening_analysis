@@ -28,7 +28,7 @@ players used 2+ choices at the same node. Stop there.
 uv sync
 uv run chess-opening-analysis --files all                 # download, filter, combine, check
 uv run chess-opening-analysis --files all --extract-only  # download and filter only
-uv run chess-opening-feasibility                          # Phase 1 simulation, about 5 minutes
+uv run chess-opening-feasibility                          # Phase 1 simulation, under a minute
 uv run python -m chess_opening_analysis.feasibility_report
 uv run pytest
 ```
@@ -44,14 +44,17 @@ if Hugging Face rate-limits you. Results for each phase are in `reports/`.
 
 ### Every player
 
-The full data does not fit locally, so each month is a
-[GitHub release](https://github.com/JamesYouL2/chess_opening_analysis/releases), made with
-`uv run chess-opening-release --config config.every.toml --data-dir data/every`. To fetch one:
+Each month is a [GitHub release](https://github.com/JamesYouL2/chess_opening_analysis/releases),
+made with `uv run chess-opening-release --config config.every.toml --data-dir data/every`. June
+has full move lists, the other months the first 10 plies. To run Phase 1 on every player:
 
 ```bash
-gh release download data-2025-07-100pct --dir data/every/games/month=2025-07 --pattern '*.parquet'
+uv run chess-opening-fetch --months 2025-06,2025-07   # download, verify, combine, check
+uv run chess-opening-feasibility --config config.every.toml --data-dir data/every
+uv run python -m chess_opening_analysis.feasibility_report --data-dir data/every
 ```
 
-June has full move lists. The other months have the first 10 plies.
+Fetching drops June's move lists after checking the file, unless you pass `--keep-moves`.
+Players are processed in ranges, so memory stays within a few GB however many there are.
 
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.

@@ -1,5 +1,6 @@
 """Summarise the extracted games and decisions."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import polars as pl
@@ -7,8 +8,8 @@ import polars as pl
 from chess_opening_analysis.nodes import NODES
 
 
-def games_per_player(games: Path) -> pl.DataFrame:
-    counts = pl.scan_parquet(games).group_by("player").len("games")
+def games_per_player(games: Sequence[Path]) -> pl.DataFrame:
+    counts = pl.scan_parquet(list(games)).group_by("player").len("games")
     quantiles = [
         pl.col("games").quantile(q, "nearest").alias(f"p{round(q * 100)}")
         for q in (0.25, 0.5, 0.75, 0.9, 0.99)

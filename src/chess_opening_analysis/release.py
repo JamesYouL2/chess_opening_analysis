@@ -34,6 +34,10 @@ def gh_list(path: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines.splitlines()]
 
 
+def tag_name(month: str, sample: config.Sample) -> str:
+    return f"data-{month}-{sample.pct:g}pct"
+
+
 def find_release(tag: str) -> dict[str, Any] | None:
     # Listed rather than looked up by tag, because a draft's tag does not exist yet.
     return next((r for r in gh_list("releases") if r["tag_name"] == tag), None)
@@ -132,7 +136,7 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=1) as pool:
         upload: Future[None] | None = None
         for month in cfg.months:
-            tag = f"data-{month}-{cfg.sample.pct:g}pct"
+            tag = tag_name(month, cfg.sample)
             release = find_release(tag)
             if release is not None and not release["draft"]:
                 print(f"{tag}: already published", flush=True)

@@ -1,5 +1,6 @@
 """Print the Phase 1 tables from saved results."""
 
+import argparse
 from pathlib import Path
 
 import polars as pl
@@ -29,7 +30,7 @@ def projected(choices: pl.DataFrame) -> pl.DataFrame:
     rows = []
     for factor in (1, 2, 4, 8, 16, 40):
         detectable = DETECTABLE * 100 * pl.col("se_s3_e0") / factor**0.5
-        row: dict[str, object] = {"times_july_5pct": factor}
+        row: dict[str, object] = {"times_this_data": factor}
         for effect in (2, 1, 0.5):
             passing = choices.filter(detectable <= effect)
             row[f"choices_{effect}pt"] = passing.height
@@ -39,7 +40,10 @@ def projected(choices: pl.DataFrame) -> pl.DataFrame:
 
 
 def main() -> None:
-    results = pl.read_parquet(Path("data/phase_1/feasibility.parquet"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    args = parser.parse_args()
+    results = pl.read_parquet(args.data_dir / "phase_1/feasibility.parquet")
     choices = results.filter(pl.col("choice").is_not_null())
     # The scenario where players differ by 3 points in what suits them: the cautious one.
     good = pl.col("found_s3_e2") >= POWER

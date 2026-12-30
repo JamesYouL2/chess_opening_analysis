@@ -55,6 +55,42 @@ def extract_all(shards: Sequence[Shard], cfg: config.Config, data: Path) -> None
             )
 
 
+def combine(cfg: config.Config, data: Path) -> None:
+    """Build the decisions table from every extracted file, then check and summarise both."""
+    # Only shards made with the current sample settings; others would mix samples.
+    games = [
+        path
+        for path in sorted((data / "games").glob("month=*/*.parquet"))
+        if read_sidecar(path, cfg.sample)
+    ]
+    start = time.monotonic()
+    ranges = build_decisions(games, data / "decisions", cfg.memory_limit)
+    print(
+        f"\nDecisions built from {len(games)} file(s), {len(ranges)} range(s) of players, "
+        f"in {time.monotonic() - start:.1f} s",
+        flush=True,
+    )
+
+    decisions = data / "decisions/*/*.parquet"
+    # By range of players; a range has no files if none of its games reached a node.
+    names = {path.name[: len("bucket_000")] for path in (data / "decisions").glob("*/*.parquet")}
+    buckets = [data / f"decisions/*/{name}_*.parquet" for name in sorted(names)]
+    problems = {
+        "duplicate (game_id, player)": checks.duplicate_player_games(games, ranges),
+        "duplicate (game_id, player, node)": sum(map(checks.duplicate_decisions, buckets)),
+        "wrong prior counts": sum(map(checks.wrong_priors, buckets)),
+        "lost first moves": checks.lost_first_moves(games, decisions),
+    }
+    for name, violations in problems.items():
+        print(f"  {name}: {violations}", flush=True)
+
+    with pl.Config(tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True, tbl_cols=-1):
+        print("\nGames per player", report.games_per_player(games), sep="\n")
+        print("\nChoices per node", report.switchers(decisions), sep="\n")
+    if any(problems.values()):
+        raise SystemExit("data checks failed")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config.toml"))
@@ -79,28 +115,8 @@ def main() -> None:
     extract_all(shards, cfg, data)
     if args.extract_only:
         return
+    combine(cfg, data)
 
-    # Only shards made with the current sample settings; others would mix samples.
-    done = [
-        path
-        for path in sorted((data / "games").glob("month=*/*.parquet"))
-        if read_sidecar(path, cfg.sample)
-    ]
-    start = time.monotonic()
-    build_decisions(done, data / "decisions", cfg.memory_limit)
-    print(f"\nDecisions built from {len(done)} file(s) in {time.monotonic() - start:.1f} s")
 
-    games, decisions = data / "games/*/*.parquet", data / "decisions/*/*.parquet"
-    problems = {
-        "duplicate (game_id, player)": checks.duplicate_player_games(games),
-        "duplicate (game_id, player, node)": checks.duplicate_decisions(decisions),
-        "wrong prior counts": checks.wrong_priors(decisions),
-    }
-    for name, violations in problems.items():
-        print(f"  {name}: {violations}")
-
-    with pl.Config(tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True, tbl_cols=-1):
-        print("\nGames per player", report.games_per_player(games), sep="\n")
-        print("\nChoices per node", report.switchers(decisions), sep="\n")
-    if any(problems.values()):
-        raise SystemExit("data checks failed")
+if __name__ == "__main__":
+    main()

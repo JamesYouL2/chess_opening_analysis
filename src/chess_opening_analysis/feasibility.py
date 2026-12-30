@@ -6,22 +6,26 @@ never an estimated choice effect.
 
 import argparse
 import os
+import shutil
+import time
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
 
 from chess_opening_analysis import config
-from chess_opening_analysis.expected import ExpectedScore
+from chess_opening_analysis.db import connect, fetch_frame
+from chess_opening_analysis.expected import CONTROL, DIFF, SCORES_BY_DIFF, fit_expected
 from chess_opening_analysis.nodes import NODES
 from chess_opening_analysis.panel import Design
 
 FIRST_EDGE, LAST_EDGE, WIDTH = 800, 2200, 200
-OTHER = "other"
 DRAW_RATE = 0.04
 BATCH = 10  # simulations held in memory at once
+BLOCK = 20_000  # games simulated at once, few enough to stay in the processor's cache
 
 
 EDGES = list(range(FIRST_EDGE, LAST_EDGE + 1, WIDTH))
@@ -32,111 +36,168 @@ BANDS = [
 ]
 
 
-def band_label(elo: pl.Expr) -> pl.Expr:
-    return elo.cut(EDGES, labels=BANDS, left_closed=True).cast(pl.String)
+# Position in BANDS of a player's median Elo.
+_BAND = f"""least(greatest(
+    floor((median(player_elo) - {FIRST_EDGE}) / {WIDTH}) + 1, 0), {len(BANDS) - 1})::INT"""
 
-
-def load_month(data: Path, month: str) -> pl.DataFrame:
-    """Decisions with expected score, and each player's band from their median Elo."""
-    games = pl.read_parquet(
-        data / f"games/month={month}/*.parquet",
-        columns=["game_id", "player", "color", "player_elo", "opp_elo", "time_control", "score"],
+# Games of players who made 2+ different choices; the others say nothing about choice effects.
+# Sorted as the regression needs, with ties broken so that every run is identical.
+_PREPARED = f"""
+    SELECT node, band, player_id, code, prior, score, expected FROM (
+        SELECT node, b.band, b.player_id, coalesce(c.code, o.code)::TINYINT AS code,
+            prior_games_with_choice::INT AS prior, d.score, e.expected, timestamp, game_id
+        FROM read_parquet($decisions) d
+        JOIN bands b USING (player)
+        JOIN others o USING (node, band)
+        LEFT JOIN codes c USING (node, band, choice)
+        JOIN read_parquet($expected) e
+            ON e.color = d.color AND e.control = {CONTROL} AND e.diff = {DIFF}
     )
-    expected = ExpectedScore().fit(games).predict(games)
-    bands = games.group_by("player").agg(band_label(pl.col("player_elo").median()).alias("band"))
-    games = games.select("game_id", "player", pl.Series("expected", expected))
-    decisions = pl.read_parquet(
-        data / f"decisions/month={month}/*.parquet",
-        columns=["game_id", "player", "node", "choice", "prior_games_with_choice", "score"],
-    )
-    return decisions.join(games, on=["game_id", "player"]).join(bands, on="player")
+    WINDOW player AS (PARTITION BY node, player_id)
+    QUALIFY min(code) OVER player <> max(code) OVER player
+    ORDER BY node, band, player_id, code, timestamp, game_id
+"""
 
 
-def label_choices(cell: pl.DataFrame, min_share: float) -> tuple[pl.DataFrame, list[str]]:
-    """Group rare choices, and code the rest by popularity so that 0 is the most common."""
-    shares = cell["choice"].value_counts(normalize=True, sort=True, name="share")
-    kept = shares.filter(pl.col("share") >= min_share)["choice"].to_list()
-    names = [*kept, OTHER] if len(kept) < len(shares) else kept
-    codes = pl.col("choice").replace_strict(
-        {name: code for code, name in enumerate(kept)}, default=len(kept), return_dtype=pl.Int32
-    )
-    return cell.with_columns(codes.alias("code")), names
+def prepare(
+    data: Path, settings: config.Phase1, out: Path, memory_limit: str = "3GB"
+) -> pl.DataFrame:
+    """Write the games to simulate, by range of players, and return one row per cell.
 
-
-def switcher_counts(cell: pl.DataFrame, names: list[str], min_games: int) -> pl.DataFrame:
-    """Players with `min_games` of 2+ named choices: in all, and by choice."""
-    used = (
-        cell.filter(pl.col("code") < len([n for n in names if n != OTHER]))
-        .group_by("player", "code")
-        .len("games")
-        .filter(pl.col("games") >= min_games)
-    )
-    return used.filter(pl.len().over("player") >= 2)
+    A player's band comes from their median Elo that month. Choices are coded by popularity
+    in the cell, so that 0 is the most common, and rare ones share the last code.
+    """
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    games = str(data / f"games/month={settings.month}/*.parquet")
+    buckets = sorted((data / f"decisions/month={settings.month}").glob("*.parquet"))
+    expected = out.with_name("expected.parquet")
+    with connect(memory_limit) as con:
+        fit_expected(fetch_frame(con, SCORES_BY_DIFF, {"games": games})).write_parquet(expected)
+        con.execute(
+            f"""CREATE TABLE bands AS
+            SELECT player, {_BAND} AS band, row_number() OVER (ORDER BY player)::INT AS player_id
+            FROM read_parquet($games) GROUP BY player""",
+            {"games": games},
+        )
+        con.execute(
+            """CREATE TABLE choices AS
+            SELECT node, band, choice, count(*) AS games,
+                count(*) / sum(count(*)) OVER (PARTITION BY node, band) AS share
+            FROM read_parquet($decisions) JOIN bands USING (player)
+            GROUP BY node, band, choice""",
+            {"decisions": [str(path) for path in buckets]},
+        )
+        con.execute(
+            """CREATE TABLE codes AS
+            SELECT *, row_number() OVER (
+                PARTITION BY node, band ORDER BY games DESC, choice) - 1 AS code
+            FROM choices WHERE share >= $min_share""",
+            {"min_share": settings.min_share},
+        )
+        con.execute(
+            """CREATE TABLE others AS
+            SELECT node, band, count(code) AS code, count(*) > count(code) AS has_other
+            FROM choices LEFT JOIN codes USING (node, band, choice) GROUP BY ALL"""
+        )
+        for number, bucket in enumerate(buckets):
+            con.execute(
+                f"COPY ({_PREPARED}) TO '{out}/{number:03}.parquet' "
+                "(FORMAT parquet, COMPRESSION zstd)",
+                {"decisions": str(bucket), "expected": str(expected)},
+            )
+        return fetch_frame(
+            con,
+            """SELECT node, band, players, games, names, shares, has_other
+            FROM others
+            JOIN (SELECT node, band, count(*) AS games, count(DISTINCT player) AS players
+                FROM read_parquet($decisions) JOIN bands USING (player) GROUP BY ALL)
+                USING (node, band)
+            JOIN (SELECT node, band, list(choice ORDER BY code) AS names,
+                    list(share ORDER BY code) AS shares
+                FROM codes GROUP BY ALL) USING (node, band)
+            ORDER BY list_position($nodes, node), band""",
+            {"decisions": [str(path) for path in buckets], "nodes": list(NODES)},
+        )
 
 
 def simulate_scores(rng: np.random.Generator, mean: np.ndarray) -> np.ndarray:
     """A win, draw or loss for each game (row) and simulation (column) of mean scores."""
-    mean = mean.clip(0.005, 0.995)
-    draw = np.minimum(DRAW_RATE, 2 * np.minimum(mean, 1 - mean))
-    win = mean - draw / 2
-    u = rng.random(mean.shape)
-    return (u < win) + 0.5 * ((u >= win) & (u < win + draw))
+    mean = mean.astype(np.float32).clip(0.005, 0.995)
+    half_draw = np.minimum(DRAW_RATE / 2, np.minimum(mean, 1 - mean))
+    u = rng.random(mean.shape, dtype=np.float32)
+    wins, not_losses = u < mean - half_draw, u < mean + half_draw
+    return np.float32(0.5) * (wins.astype(np.float32) + not_losses)
 
 
 def study_cell(
-    node: str, band: str, cell: pl.DataFrame, settings: config.Phase1, seed: list[int]
+    info: dict[str, Any], cell: pl.DataFrame, settings: config.Phase1, seed: list[int]
 ) -> list[dict[str, object]]:
-    """Counts, real standard errors and simulated power for every choice in one cell."""
-    cell, names = label_choices(cell, settings.min_share)
-    switchers = switcher_counts(cell, names, settings.min_games)
-    by_choice = dict(switchers.group_by("code").len().iter_rows())
-    share = dict(cell.group_by("code").agg(pl.len() / cell.height).iter_rows())
+    """Counts, real standard errors and simulated power for every choice in one cell.
+
+    `info` is a row from `prepare`, and `cell` its games, sorted by player and choice.
+    """
+    names: list[str] = info["names"]
+    n_choices = len(names) + info["has_other"]
     base: dict[str, object] = {
-        "node": node,
-        "band": band,
-        "players": cell["player"].n_unique(),
-        "games": cell.height,
-        "switchers": switchers["player"].n_unique(),
+        "node": info["node"],
+        "band": BANDS[info["band"]],
+        "players": info["players"],
+        "games": info["games"],
+        "switchers": 0,
         "reference": names[0],
     }
-    # Players with one choice carry no information about choice effects.
-    cell = cell.filter(pl.col("code").n_unique().over("player") > 1).sort("player")
-    if len(names) < 2 or cell["player"].n_unique() < 30:
+    if cell.is_empty():
+        return [base | {"choice": None}]
+    code = cell["code"].to_numpy().astype(np.int64)
+    expected = cell["expected"].to_numpy()
+    design = Design.build(cell["player_id"].to_numpy(), code, cell["prior"].to_numpy(), n_choices)
+    sizes = np.diff(design.starts)
+
+    # Players with `min_games` of 2+ named choices: in all, and by choice.
+    used = np.rint(design.share[:, : len(names)] * sizes[:, None]) >= settings.min_games
+    switchers = used[used.sum(axis=1) >= 2]
+    base["switchers"] = len(switchers)
+    if n_choices < 2 or design.players < 30:
         return [base | {"choice": None}]
 
-    player = cell["player"].rank("dense").to_numpy().astype(np.int64) - 1
-    code = cell["code"].to_numpy()
-    expected = cell["expected"].to_numpy()
-    design = Design.build(player, code, cell["prior_games_with_choice"].to_numpy(), len(names))
     residual = cell["score"].to_numpy() - expected
     real_se = design.fit(residual[:, None])[1][:, 0]
     # Shrunken player effects make the simulated players about as varied as the real ones.
-    player_effect = np.add.reduceat(residual, design.starts) / (design.sizes + 25)
-    base_mean = expected + player_effect[player]
+    player_effect = np.add.reduceat(residual, design.starts[:-1]) / (sizes + 25)
+    mean = (expected + np.repeat(player_effect, sizes)).astype(np.float32)
+    # The regression is linear in the outcome, so the expected score is subtracted once here.
+    expected_moments = design.moments(expected[:, None])
+    del cell, residual
 
     rng = np.random.default_rng(seed)
+    blocks = design.blocks(BLOCK)
+    moments = np.empty((*expected_moments.shape[:2], BATCH))
     results: dict[tuple[float, float], tuple[np.ndarray, np.ndarray]] = {}
     for spread in settings.player_spreads:
         for effect in settings.effects:
             betas, errors = [], []
             for _ in range(settings.simulations // BATCH):
-                # Every non-reference choice gets the effect, plus a personal deviation.
-                personal = rng.normal(0, spread, (len(design.starts), len(names), BATCH))
-                shift = effect * (code > 0)[:, None] + personal[player, code]
-                scores = simulate_scores(rng, base_mean[:, None] + shift)
-                beta, se = design.fit(scores - expected[:, None])
+                for first, last in blocks:
+                    rows = slice(design.starts[first], design.starts[last])
+                    # Every non-reference choice gets the effect, plus a personal deviation.
+                    shift = rng.normal(0, spread, (last - first, n_choices, BATCH))
+                    shift[:, 1:] += effect
+                    player = np.repeat(np.arange(last - first), sizes[first:last])
+                    means = shift.astype(np.float32)[player, code[rows]] + mean[rows, None]
+                    scores = simulate_scores(rng, means)
+                    moments[first:last] = design.moments(scores, first, last)
+                beta, se = design.solve(moments - expected_moments)
                 betas.append(beta)
                 errors.append(se)
             results[spread, effect] = np.hstack(betas), np.hstack(errors)
 
     rows = []
     for k, name in enumerate(names[1:], start=1):
-        if name == OTHER:
-            continue
         row = base | {
             "choice": name,
-            "share": share[k],
-            "choice_switchers": by_choice.get(k, 0),
+            "share": info["shares"][k],
+            "choice_switchers": int(switchers[:, k].sum()),
             "real_se": real_se[k - 1],
         }
         for (spread, effect), (beta, se) in results.items():
@@ -149,36 +210,27 @@ def study_cell(
 
 
 def study_saved_cell(
-    prepared: Path, node: str, band: str, settings: config.Phase1, seed: list[int]
+    prepared: Path, info: dict[str, Any], settings: config.Phase1, seed: list[int]
 ) -> list[dict[str, object]]:
-    cell = pl.scan_parquet(prepared).filter(node=node, band=band).drop("node", "band").collect()
-    return study_cell(node, band, cell, settings, seed)
+    # Files hold increasing ranges of players, so reading them in order keeps players sorted.
+    games = pl.scan_parquet(sorted(prepared.glob("*.parquet")))
+    cell = games.filter(node=info["node"], band=info["band"]).drop("node", "band").collect()
+    return study_cell(info, cell, settings, seed)
 
 
-def run(prepared: Path, settings: config.Phase1, workers: int) -> pl.DataFrame:
-    sizes = {
-        (node, band): games
-        for node, band, games in pl.scan_parquet(prepared)
-        .group_by("node", "band")
-        .len()
-        .collect()
-        .iter_rows()
-    }
-    order = [(node, band) for node in NODES for band in BANDS if (node, band) in sizes]
+def run(prepared: Path, cells: pl.DataFrame, settings: config.Phase1, workers: int) -> pl.DataFrame:
+    order = cells.rows(named=True)
     # Largest first, so that no worker is left with a big cell at the end. Seeds follow the
     # fixed order, not the queue, so results do not depend on scheduling.
-    queue = sorted(order, key=lambda key: -sizes[key])
+    queue = sorted(range(len(order)), key=lambda i: -order[i]["games"])
     # Spawned, because forking after Polars has started its threads can deadlock.
     with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
         futures = {
-            key: pool.submit(
-                study_saved_cell, prepared, *key, settings, [settings.seed, order.index(key)]
-            )
-            for key in queue
+            i: pool.submit(study_saved_cell, prepared, order[i], settings, [settings.seed, i])
+            for i in queue
         }
-        return pl.DataFrame(
-            [row for key in order for row in futures[key].result()], infer_schema_length=None
-        )
+        rows = [row for i in range(len(order)) for row in futures[i].result()]
+        return pl.DataFrame(rows, infer_schema_length=None)
 
 
 def main() -> None:
@@ -187,19 +239,23 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
-    settings = config.load(args.config).phase1
+    cfg = config.load(args.config)
+    settings = cfg.phase1
     assert settings is not None
     # One thread per worker. Read when each worker starts.
     os.environ["OPENBLAS_NUM_THREADS"] = os.environ["POLARS_MAX_THREADS"] = "1"
 
+    start = time.monotonic()
     folder = args.data_dir / "phase_1"
-    folder.mkdir(parents=True, exist_ok=True)
-    prepared = folder / "decisions.parquet"
-    load_month(args.data_dir, settings.month).sort("node", "band").write_parquet(prepared)
-    print(f"prepared {prepared}", flush=True)
-    results = run(prepared, settings, args.workers)
+    prepared = folder / "prepared"
+    cells = prepare(args.data_dir, settings, prepared, cfg.memory_limit)
+    print(f"prepared {cells.height} cells in {time.monotonic() - start:.0f} s", flush=True)
+    results = run(prepared, cells, settings, args.workers)
     results.write_parquet(folder / "feasibility.parquet")
-    print(f"{results.height} rows written to {folder / 'feasibility.parquet'}")
+    print(
+        f"{results.height} rows written to {folder / 'feasibility.parquet'} "
+        f"after {time.monotonic() - start:.0f} s"
+    )
 
 
 if __name__ == "__main__":
