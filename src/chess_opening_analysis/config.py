@@ -100,6 +100,26 @@ class Repertoire:
 
 
 @dataclass(frozen=True)
+class Learning:
+    model: str
+    start: str
+    end: str
+    arms: dict[str, list[str]]
+    min_before: int
+    usual_share: float
+    max_before: int
+    window: int
+    window_games: int
+    before_days: int
+    after_days: int
+    min_games: int
+    player_sd: float
+    confidence: float
+    power: float
+    max_detectable: float
+
+
+@dataclass(frozen=True)
 class Config:
     months: list[str]
     revision: str
@@ -115,11 +135,13 @@ class Config:
     phase5: Phase5 | None = None
     familiarity: Familiarity | None = None
     repertoire: Repertoire | None = None
+    learning: Learning | None = None
 
 
 __all__ = [
     "Config",
     "Familiarity",
+    "Learning",
     "Phase1",
     "Phase2",
     "Phase3",
@@ -145,4 +167,5 @@ def load(path: Path) -> Config:
         phase5=Phase5(**raw["phase5"]) if "phase5" in raw else None,
         familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
         repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
+        learning=Learning(**raw["learning"]) if "learning" in raw else None,
     )

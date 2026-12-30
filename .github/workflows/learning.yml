@@ -1,0 +1,96 @@
+# Which openings teach the most? events (a bucket of players each) -> estimate.
+# Reads the games that two finished runs split by player. GitHub keeps those for only two days, so
+# run Confirm and Phase 3 again first and give their numbers.
+name: Learning
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm: { description: Run of Confirm (April and May), default: "52856235939" }
+      phase_3: { description: Run of Phase 3 (June to September), default: "52824072296" }
+  # Temporary: manual runs only work once this file is on the default branch.
+  push:
+    paths: [.github/workflows/learning.yml]
+
+permissions:
+  contents: read
+  actions: read # to download from other runs
+
+concurrency:
+  group: learning-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # The number that both runs used. Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  events:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.confirm || '52856235939' }}
+          github-token: ${{ github.token }}
+          pattern: split-*
+          path: data/learning/split
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.phase_3 || '52824072296' }}
+          github-token: ${{ github.token }}
+          pattern: split-*
+          path: data/learning/split
+          merge-multiple: true
+      - run: >
+          uv run chess-opening-learning events $ARGS --memory-limit 10GB
+          --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: events-${{ matrix.bucket }}
+          path: data/learning/events
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  estimate:
+    needs: events
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: events-*
+          path: data/learning/events
+          merge-multiple: true
+      - run: uv run chess-opening-learning estimate $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/learning/results
+          retention-days: 90
+          if-no-files-found: error

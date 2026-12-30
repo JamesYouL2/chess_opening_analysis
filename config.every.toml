@@ -125,3 +125,32 @@ confirm_month = "2025-05"
 confirm = 0.95
 draws = 100000
 seed = 20250501
+
+# Does taking up one opening improve a player's other games more than taking up another? Fixed
+# before any result was seen. Compares only players who took up something new. Two main questions:
+# 1...c6 against 1.e4 with the average of the other replies, and 1.d4 with 1.c4. An opening teaches
+# more if its interval at `confidence` (which allows for two questions) excludes zero, and the same
+# comparison in the month before the change does not find a difference already (95%, and at least
+# half as large). It is "not enough data" if a difference of `max_detectable` rating points would be
+# missed too often.
+[learning]
+model = "reports/phase_2" # expected scores
+start = "2025-06-01" # changes from here; earlier games show what was usual
+end = "2025-08-01" # and complete by here, so that all have `after_days` of games
+min_before = 20 # games at the node before `start`
+usual_share = 0.5 # of them with one move
+max_before = 1 # games before `start` with the move taken up
+window = 10 # games at the node, starting with the new move,
+window_games = 5 # of which at least this many have it
+before_days = 30
+after_days = 60 # of other games, from the end of the window
+min_games = 20 # other games in that time
+player_sd = 50.0 # rating points: how much players' progress differs, only used for weights
+confidence = 0.975
+power = 0.8
+max_detectable = 10.0 # rating points
+
+[learning.arms] # The main question first, against the others
+black_vs_e4 = ["c6", "e5", "c5", "e6", "d5"]
+white_move_1 = ["d4", "c4", "e4", "Nf3"]
+black_vs_d4 = ["d5", "Nf6", "c5", "e6", "g6", "e5"]

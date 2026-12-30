@@ -8,9 +8,6 @@ on:
       phase_2: { description: Run of Phase 2, default: "52819952275" }
       phase_3: { description: Run of Phase 3, default: "52824072296" }
       phase_4: { description: Run of Phase 4, default: "52829314842" }
-  # Temporary: manual runs only work once this file is on the default branch.
-  push:
-    paths: [.github/workflows/phase-5.yml]
 
 permissions:
   contents: read

@@ -88,4 +88,7 @@ down to moves played in 0.2% of games, with one list for players new to a move a
 specialists. Rarer moves need more evidence, and [confirm.yml](.github/workflows/confirm.yml) tests
 them again on May 2025.
 
+[learning.yml](.github/workflows/learning.yml) tests which openings teach the most: how players do
+in their other games after taking up a move, compared with players who took up a different one.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
