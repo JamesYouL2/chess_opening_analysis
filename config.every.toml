@@ -93,8 +93,10 @@ beats_usual = 0.95
 # A rarer move is a candidate if it beats that pick with this probability, and replaces it if
 # the same model finds at least `confirm` from the confirmation month alone.
 beats_common = 0.99
-confirm_history = ["2025-08", "2025-09"] # only counts earlier games
-confirm_month = "2025-10"
+# May 2025, which nothing else uses. It was to be October 2025, but the dataset ends in September;
+# changed before the search had any results.
+confirm_history = ["2025-04"] # only counts earlier games
+confirm_month = "2025-05"
 confirm = 0.95
 draws = 100000
-seed = 20251001
+seed = 20250501
