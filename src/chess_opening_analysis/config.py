@@ -60,6 +60,22 @@ class Phase4:
 
 
 @dataclass(frozen=True)
+class Phase5:
+    model: str
+    folds: int
+    spreads: list[float]
+    simulated: list[float]
+    simulations: int
+    player_spread: float
+    min_power: float
+    min_gain: float
+    calibrated: float
+    placebos: int
+    resamples: int
+    seed: int
+
+
+@dataclass(frozen=True)
 class Familiarity:
     model: str
     levels: list[int]
@@ -96,6 +112,7 @@ class Config:
     phase2: Phase2 | None = None
     phase3: Phase3 | None = None
     phase4: Phase4 | None = None
+    phase5: Phase5 | None = None
     familiarity: Familiarity | None = None
     repertoire: Repertoire | None = None
 
@@ -107,6 +124,7 @@ __all__ = [
     "Phase2",
     "Phase3",
     "Phase4",
+    "Phase5",
     "Repertoire",
     "Sample",
     "load",
@@ -124,6 +142,7 @@ def load(path: Path) -> Config:
         phase2=Phase2(**raw["phase2"]) if "phase2" in raw else None,
         phase3=Phase3(**raw["phase3"]) if "phase3" in raw else None,
         phase4=Phase4(**raw["phase4"]) if "phase4" in raw else None,
+        phase5=Phase5(**raw["phase5"]) if "phase5" in raw else None,
         familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
         repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
     )

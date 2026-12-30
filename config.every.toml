@@ -62,6 +62,31 @@ max_axes = 4
 # the correlation between two random halves of a player's games, scaled up to all their games.
 min_reliability = 0.6
 
+# Does style add anything to Elo? Fixed before any result with style was seen. Style passes only if
+# all of these hold on September's games:
+#   1. it lowers the squared error more than Elo alone does, with a 95% interval that excludes zero;
+#   2. it does so by more than 95% of placebos, where players in an Elo band swap styles;
+#   3. its top picks are predicted to beat those of Elo alone by at least `min_gain` on average;
+#   4. scores differ by as much as style predicts: the slope is within `calibrated` of 1, or its
+#      95% interval includes 1, and that interval excludes 0.
+# September's results are not read if style already adds nothing in cross-validation on July and
+# August, or if simulations say that a gain of `min_gain` would be missed too often.
+[phase5]
+model = "reports/phase_2" # choices, practice slopes, and the true Elo effects in simulations
+folds = 5 # of players
+# Candidate spreads of the effect of one standard deviation of style on a choice's score. The
+# smaller, the more the style effects are pulled towards zero. Cross-validation picks one.
+spreads = [0.0, 0.0005, 0.001, 0.002, 0.004, 0.008, 0.016]
+simulated = [0.0, 0.002, 0.004, 0.006, 0.01] # true spreads in the simulations
+simulations = 20 # of each
+player_spread = 0.03 # how much a choice's value differs between players for other reasons
+min_power = 0.8 # for test 1, at the smallest simulated spread worth `min_gain`
+min_gain = 0.005
+calibrated = 0.2
+placebos = 200
+resamples = 1000 # of players
+seed = 20250905
+
 # Fixed before any result was seen. Surprise explains part of the edge if the average edge over
 # all nodes falls when opponents know the choice: "surprise" in pooled.csv is above zero, with a
 # 95% interval that excludes zero. Uses the months in [phase2]; September is not read.

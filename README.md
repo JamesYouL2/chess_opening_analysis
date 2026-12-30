@@ -76,6 +76,9 @@ September in the same way, in about 5 minutes.
 [phase-4.yml](.github/workflows/phase-4.yml) computes style features from June's full games and
 measures how reliable they are.
 
+[phase-5.yml](.github/workflows/phase-5.yml) tests whether style changes which choices are best, from the
+stored results of the runs above.
+
 [familiarity.yml](.github/workflows/familiarity.yml) tests whether less common moves score better
 because opponents know them less. [surprise.yml](.github/workflows/surprise.yml) repeats that with
 a placebo: the same opponents' experience in games where the usual move was played.
