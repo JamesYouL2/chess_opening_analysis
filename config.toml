@@ -1,0 +1,28 @@
+[source]
+months = ["2025-06", "2025-07", "2025-08", "2025-09"]
+# Pinned so that a resumed run never mixes shards from two dataset revisions.
+revision = "de4e636eddf568a9394cc01fb0b9e1da04a6babf"
+# Full move lists are 80% of the data and only the style features need them. Those use the
+# history month only. Other months keep the first 10 plies.
+full_moves = ["2025-06"]
+
+# Changing [sample] re-extracts every shard, which means downloading it again.
+[sample]
+pct = 5.0
+salt = "opening-v1"
+min_plies = 10 # 5 full moves
+
+[run]
+memory_limit = "3GB"
+delete_raw = true # about 1 GB per shard
+prefetch = 2 # shards to download ahead while one is being filtered
+
+[phase1]
+month = "2025-07" # T1; June is history, August T2, September the holdout
+seed = 20250701
+simulations = 200
+min_share = 0.02 # rarer choices in an Elo band become "other"
+min_games = 10 # games with each of 2+ choices for a player to count as a switcher
+effects = [0.0, 0.01, 0.02] # injected, in score units (0.01 = 1 point)
+# Spread between players in how much a choice helps them, in score units.
+player_spreads = [0.0, 0.03]

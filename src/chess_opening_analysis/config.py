@@ -1,0 +1,52 @@
+"""Settings, loaded from config.toml."""
+
+import tomllib
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Sample:
+    """Everything that changes which rows and columns an extracted shard holds."""
+
+    pct: float = 5.0
+    salt: str = "opening-v1"
+    min_plies: int = 10
+    # Bump when the extraction SQL changes, so that old shards are not reused.
+    version: int = 1
+
+
+@dataclass(frozen=True)
+class Phase1:
+    month: str
+    seed: int
+    simulations: int
+    min_share: float
+    min_games: int
+    effects: list[float]
+    player_spreads: list[float]
+
+
+@dataclass(frozen=True)
+class Config:
+    months: list[str]
+    revision: str
+    sample: Sample
+    memory_limit: str
+    delete_raw: bool
+    prefetch: int
+    full_moves: list[str] = field(default_factory=list)
+    phase1: Phase1 | None = None
+
+
+__all__ = ["Config", "Phase1", "Sample", "load", "replace"]
+
+
+def load(path: Path) -> Config:
+    raw = tomllib.loads(path.read_text())
+    return Config(
+        **raw["source"],
+        sample=Sample(**raw["sample"]),
+        **raw["run"],
+        phase1=Phase1(**raw["phase1"]) if "phase1" in raw else None,
+    )

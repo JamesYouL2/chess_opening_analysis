@@ -21,3 +21,37 @@ prior counts never include the current or a later game.
 
 Run on ONE file first. Report row counts, games per player, and how many
 players used 2+ choices at the same node. Stop there.
+
+## Running
+
+```bash
+uv sync
+uv run chess-opening-analysis --files all                 # download, filter, combine, check
+uv run chess-opening-analysis --files all --extract-only  # download and filter only
+uv run chess-opening-feasibility                          # Phase 1 simulation, about 5 minutes
+uv run python -m chess_opening_analysis.feasibility_report
+uv run pytest
+```
+
+Without `--files`, only file 0 of each month in `config.toml` is used.
+Finished files are skipped, so rerun the same command after an interruption. Set `HF_TOKEN`
+if Hugging Face rate-limits you. Results for each phase are in `reports/`.
+
+| Output | One row per |
+| --- | --- |
+| `data/games/month=*/` | sampled player and game, with the first 10 plies (June: full moves) |
+| `data/decisions/month=*/` | sampled player, game and node, with `choice` and `prior_games_with_choice` |
+
+### Every player
+
+The full data does not fit locally, so each month is a
+[GitHub release](https://github.com/JamesYouL2/chess_opening_analysis/releases), made with
+`uv run chess-opening-release --config config.every.toml --data-dir data/every`. To fetch one:
+
+```bash
+gh release download data-2025-07-100pct --dir data/every/games/month=2025-07 --pattern '*.parquet'
+```
+
+June has full move lists. The other months have the first 10 plies.
+
+The nodes are defined in `src/chess_opening_analysis/nodes.py`.

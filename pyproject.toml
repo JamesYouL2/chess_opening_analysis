@@ -1,0 +1,44 @@
+[project]
+name = "chess-opening-analysis"
+version = "0.1.0"
+description = "Which chess openings score best by Elo band, comparing players with themselves"
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=2.0.1",
+    "huggingface-hub>=2.8.0",
+    "numpy>=2.6.0",
+    "polars>=2.2.0",
+    "pyfixest>=0.70.1",
+    "scikit-learn>=1.10.0",
+]
+
+[project.scripts]
+chess-opening-analysis = "chess_opening_analysis.cli:main"
+chess-opening-release = "chess_opening_analysis.release:main"
+chess-opening-feasibility = "chess_opening_analysis.feasibility:main"
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
