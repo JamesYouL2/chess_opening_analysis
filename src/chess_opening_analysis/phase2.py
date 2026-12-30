@@ -18,7 +18,7 @@ from chess_opening_analysis import config
 from chess_opening_analysis.effects import Sums, adjusted, raw, shrink, within
 from chess_opening_analysis.feasibility import BANDS
 from chess_opening_analysis.nodes import NODES
-from chess_opening_analysis.summarize import split, summarize
+from chess_opening_analysis.summarize import split_month, summarize
 
 MIN_PLAYERS = 30  # with 2+ choices, to attempt an estimate
 
@@ -112,6 +112,7 @@ def estimate_node(
                 # The same players' errors partly cancel, so this is not the sum of variances.
                 gap = fits[method].influence[:, k] - fits["within"].influence[:, k]
                 row[f"{method}_gap_se"] = np.sqrt(np.square(gap).sum())
+            row["practice"] = fits["within"].practice
             rows.append(row)
 
     if not rows:
@@ -127,10 +128,14 @@ def estimate_node(
         table[column].rank("dense").to_numpy().astype(int) for column in ("band", "choice")
     )
     fit = shrink(table["within"].to_numpy(), cov, band_code, choice_code)
+    # The same model without differences between bands, for Phase 3 to compare with.
+    one_effect = shrink(table["within"].to_numpy(), cov, band_code, choice_code, np.zeros(1))
     needed = NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(settings.power)
     table = table.with_columns(
         shrunk=pl.Series(fit.beta),
         shrunk_se=pl.Series(np.sqrt(np.diag(fit.cov))),
+        one_effect=pl.Series(one_effect.beta),
+        one_effect_se=pl.Series(np.sqrt(np.diag(one_effect.cov))),
         enough_data=needed * pl.col("within_se") <= settings.max_detectable,
     )
     for method in ("raw", "adjusted"):
@@ -239,14 +244,11 @@ def main() -> None:
         for month in [args.month] if args.month else months:
             if month not in months:
                 parser.error(f"{month} is not a history or training month")
-            files = sorted((args.data_dir / f"games/month={month}").glob("*.parquet"))
-            label = f"{month}-{args.part.replace('/', '-of-')}"
-            train = month in settings.train
-            split(files, folder / "split" / label, args.buckets, train, memory)
-            print(f"split {len(files)} files of {month}", flush=True)
+            counts = month in settings.train
+            split_month(args.data_dir, month, args.part, folder, args.buckets, counts, memory)
     if args.step in ("summarize", "all"):
         for bucket in range(args.buckets) if args.bucket is None else [args.bucket]:
-            summarize(folder / "split", bucket, folder / "summary", settings, memory)
+            summarize(folder / "split", bucket, folder / "summary", settings, months, memory)
             print(f"summarized bucket {bucket}", flush=True)
     if args.step in ("estimate", "all"):
         estimate(folder / "summary", folder / "results", settings, args.buckets)

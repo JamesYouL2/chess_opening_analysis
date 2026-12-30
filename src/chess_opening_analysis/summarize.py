@@ -61,6 +61,18 @@ def split(
             counts.write_parquet(out / "counts.parquet")
 
 
+def split_month(
+    data: Path, month: str, part: str, out: Path, buckets: int, counts: bool, memory_limit: str
+) -> None:
+    """Split the local files of one month. `part` names the output, as in fetching."""
+    files = sorted((data / f"games/month={month}").glob("*.parquet"))
+    if not files:
+        raise FileNotFoundError(f"no files for {month} in {data}")
+    label = f"{month}-{part.replace('/', '-of-')}"
+    split(files, out / "split" / label, buckets, counts, memory_limit)
+    print(f"split {len(files)} files of {month}", flush=True)
+
+
 def expected_scores(counts: Sequence[Path]) -> pl.DataFrame:
     """The curves fitted to every training game. The same in every bucket."""
     total = (
@@ -82,7 +94,7 @@ def expected_scores(counts: Sequence[Path]) -> pl.DataFrame:
 # out with the join to bands.
 _DECISIONS = f"""
     CREATE TABLE decisions AS
-    SELECT b.band, d.player, d.node, d.choice, d.timestamp >= $train_start AS train,
+    SELECT b.band, b.seen_before, d.player, d.node, d.choice, d.timestamp >= $train_start AS train,
         {PRIOR_GAMES.replace("player", "d.player")} AS prior,
         row_number() OVER (
             PARTITION BY d.player, node ORDER BY timestamp, choice) AS node_game,
@@ -101,7 +113,7 @@ _DECISIONS = f"""
 """
 
 _SUMS = """
-    SELECT node, band, player, choice, count(*) AS games,
+    SELECT node, band, player, seen_before, choice, count(*) AS games,
         sum(ln(1 + prior)) AS prior, sum(ln(1 + prior) ** 2) AS prior_squared,
         sum(score) AS score, sum(residual) AS residual,
         sum(residual * ln(1 + prior)) AS residual_prior
@@ -140,35 +152,53 @@ def _write(con: duckdb.DuckDBPyConnection, sql: str, out: Path, params: dict[str
 
 
 def summarize(
-    splits: Path, bucket: int, out: Path, settings: config.Phase2, memory_limit: str = "3GB"
+    splits: Path,
+    bucket: int,
+    out: Path,
+    settings: config.Phase2,
+    months: Sequence[str],
+    memory_limit: str = "3GB",
+    model: Path | None = None,
 ) -> None:
-    """Write `out/{sums,switches}/NNN.parquet` for one bucket of players."""
+    """Write `out/{sums,switches}/NNN.parquet` for one bucket of players.
+
+    `months` are the months that must be there. The training months are summed, with expected
+    scores fitted to them. With a frozen `model`, only the last month is summed, with that
+    model's expected scores.
+    """
     files = sorted(splits.glob(f"*/bucket={bucket}/*.parquet"))
-    counts = sorted(splits.glob("*/counts.parquet"))
     for folder in ("sums", "switches", "expected"):
         (out / folder).mkdir(parents=True, exist_ok=True)
     expected = out / f"expected/{bucket:03}.parquet"
-    expected_scores(counts).write_parquet(expected)
+    if model is None:
+        counts = sorted(splits.glob("*/counts.parquet"))
+        expected_scores(counts).write_parquet(expected)
+    else:
+        shutil.copy(model / "expected.parquet", expected)
 
     with connect(memory_limit) as con:
-        start = f"{min(settings.train)}-01"
+        start = f"{min(settings.train) if model is None else max(months)}-01"
         con.execute(
             "CREATE VIEW games AS FROM read_parquet("
             f"{[str(path) for path in files]}, hive_partitioning = false)"
         )
         con.execute(
-            f"CREATE TABLE bands AS SELECT player, {BAND} AS band FROM games "
-            "WHERE timestamp >= $start::TIMESTAMP GROUP BY player",
+            f"""CREATE TABLE bands AS
+            SELECT player, {BAND.replace("(player_elo)", "(recent_elo)")} AS band,
+                bool_or(recent_elo IS NULL) AS seen_before
+            FROM (SELECT player, if(timestamp >= $start::TIMESTAMP, player_elo, NULL) AS recent_elo
+                FROM games)
+            GROUP BY player HAVING count(recent_elo) > 0""",
             {"start": start},
         )
-        months = {
+        found = {
             row[0]
             for row in con.execute(
                 "SELECT DISTINCT strftime(timestamp, '%Y-%m') FROM games"
             ).fetchall()
         }
-        if months != {settings.history, *settings.train}:
-            raise ValueError(f"bucket {bucket} has games from {sorted(months)}")
+        if found != set(months):
+            raise ValueError(f"bucket {bucket} has games from {sorted(found)}")
         con.execute(
             _DECISIONS.replace("$train_start", f"'{start}'::TIMESTAMP"),
             NODE_PARAMETERS | {"expected": str(expected)},

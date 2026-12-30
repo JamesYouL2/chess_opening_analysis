@@ -15,6 +15,7 @@ from chess_opening_analysis.phase2 import cell_sums, common_reference, estimate,
 from chess_opening_analysis.summarize import expected_scores, split, summarize
 
 SETTINGS = Phase2("2025-06", ["2025-07", "2025-08"], 0.02, 0.8, 0.02, 0.01, 6, 6, 3)
+MONTHS = ["2025-06", "2025-07", "2025-08"]
 BUCKETS = 3
 
 
@@ -57,7 +58,7 @@ def data(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, pl.DataFrame]:
             split([path], folder / f"split/{name}-{part}", BUCKETS, month > 6, "1GB")
             months.append(games)
     for bucket in range(BUCKETS):
-        summarize(folder / "split", bucket, folder / "summary", SETTINGS, "1GB")
+        summarize(folder / "split", bucket, folder / "summary", SETTINGS, MONTHS, "1GB")
     return folder, pl.concat(months)
 
 
@@ -119,7 +120,7 @@ def test_switches_match_a_direct_calculation(data: tuple[Path, pl.DataFrame]) ->
     folder, _ = data
     settings = Phase2(SETTINGS.history, SETTINGS.train, 0.02, 0.8, 0.02, 0.01, 0, 6, 3)
     direct = {}
-    summarize(folder / "split", 0, folder / "other", settings, "1GB")
+    summarize(folder / "split", 0, folder / "other", settings, MONTHS, "1GB")
     saved = pl.read_parquet(folder / "other/switches/*.parquet").filter(node="white_move_1")
     players = set(pl.read_parquet(folder / "other/sums/*.parquet")["player"])
     for player, own in white_first_moves(data).items():
@@ -157,7 +158,7 @@ def test_a_switch_compares_the_right_games(tmp_path: Path) -> None:
         path.with_suffix(".json").write_text(json.dumps(record))
         split([path], tmp_path / f"split/{month}", 1, month == 7, "1GB")
     settings = Phase2("2025-06", ["2025-07"], 0.02, 0.8, 0.02, 0.01, 6, 6, 3)
-    summarize(tmp_path / "split", 0, tmp_path / "summary", settings, "1GB")
+    summarize(tmp_path / "split", 0, tmp_path / "summary", settings, MONTHS[:2], "1GB")
     switches = pl.read_parquet(tmp_path / "summary/switches/*.parquet")
     row = switches.filter(player="me", node="white_move_1").row(0, named=True)
     assert (row["choice"], row["new_games"]) == ("d4", 7)
@@ -170,9 +171,8 @@ def test_a_switch_compares_the_right_games(tmp_path: Path) -> None:
 def test_a_month_outside_history_and_training_is_refused(
     data: tuple[Path, pl.DataFrame], tmp_path: Path
 ) -> None:
-    settings = Phase2("2025-06", ["2025-07"], 0.02, 0.8, 0.02, 0.01, 6, 6, 3)
     with pytest.raises(ValueError, match="2025-08"):
-        summarize(data[0] / "split", 0, tmp_path, settings, "1GB")
+        summarize(data[0] / "split", 0, tmp_path, SETTINGS, MONTHS[:2], "1GB")
 
 
 def test_estimates_use_one_reference_and_match_the_estimator(

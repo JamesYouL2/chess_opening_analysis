@@ -40,3 +40,13 @@ disagreement = 0.01
 switch_before = 20
 switch_after = 20 # and is followed up if they play the new choice this often
 switch_window = 10 # games just before and just after the switch
+
+# Fixed before September was read. The Elo-specific model beats one effect per choice if its
+# squared error over all nodes is lower, with a 95% interval that excludes zero.
+[phase3]
+holdout = "2025-09"
+model = "reports/phase_2" # frozen estimates and expected scores
+seed = 20250901
+resamples = 1000 # of players
+# Groups of predicted difference from the player's own average, in score units.
+calibration_edges = [-0.02, -0.01, -0.005, 0.0, 0.005, 0.01, 0.02]

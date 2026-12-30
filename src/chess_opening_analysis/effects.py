@@ -26,6 +26,7 @@ class Sums:
 class Estimate:
     beta: np.ndarray  # effect of choices 1, 2, ... against choice 0
     influence: np.ndarray  # player x choice: each player's part of the error in beta
+    practice: float = 0.0  # slope on log(1 + prior games), from `within` only
 
     @property
     def cov(self) -> np.ndarray:
@@ -117,7 +118,7 @@ def within(sums: Sums, practice: bool = True) -> Estimate:
     estimate = _choices_only(fit, slice(0, k - 1))
     influence = np.zeros((len(used), k - 1))
     influence[used] = estimate.influence
-    return Estimate(estimate.beta, influence)
+    return Estimate(estimate.beta, influence, float(fit.beta[-1]) if practice else 0.0)
 
 
 @dataclass
@@ -135,7 +136,13 @@ class Shrunk:
 SPREADS = np.geomspace(1e-4, 0.2, 24)
 
 
-def shrink(beta: np.ndarray, cov: np.ndarray, band: np.ndarray, choice: np.ndarray) -> Shrunk:
+def shrink(
+    beta: np.ndarray,
+    cov: np.ndarray,
+    band: np.ndarray,
+    choice: np.ndarray,
+    band_spreads: np.ndarray = SPREADS,
+) -> Shrunk:
     """Empirical Bayes for one node: every band's effects against the same reference.
 
     A choice's value in a band is its overall value plus a deviation for the band, both normal.
@@ -144,8 +151,10 @@ def shrink(beta: np.ndarray, cov: np.ndarray, band: np.ndarray, choice: np.ndarr
     the same covariance to every effect against it.
 
     The two spreads are averaged over, weighted by how well they fit the data. Using only the
-    best-fitting ones would give intervals that are too narrow.
+    best-fitting ones would give intervals that are too narrow. With `band_spreads` of only 0,
+    every band gets the same effect, shrunk in the same way.
     """
+    band_weight = band_spreads if band_spreads.any() else np.ones(1)
     same_choice = 1.0 + (choice[:, None] == choice)
     same_band = (band[:, None] == band) * same_choice
     to_overall = 1.0 + (np.unique(choice)[:, None] == choice)
@@ -153,11 +162,11 @@ def shrink(beta: np.ndarray, cov: np.ndarray, band: np.ndarray, choice: np.ndarr
     log_weights, spreads, means, covs, overalls, overall_vars = [], [], [], [], [], []
     for choice_sd in SPREADS:
         # All band spreads at once: arrays are spread x effect x effect.
-        prior = choice_sd**2 * same_choice + SPREADS[:, None, None] ** 2 * same_band
+        prior = choice_sd**2 * same_choice + band_spreads[:, None, None] ** 2 * same_band
         inverse = np.linalg.inv(cov + prior)
         fit = np.linalg.slogdet(cov + prior)[1] + (inverse @ beta) @ beta
-        log_weights.append(np.log(choice_sd * SPREADS) - 0.5 * fit)
-        spreads.append(np.column_stack([np.full_like(SPREADS, choice_sd), SPREADS]))
+        log_weights.append(np.log(choice_sd * band_weight) - 0.5 * fit)
+        spreads.append(np.column_stack([np.full_like(band_spreads, choice_sd), band_spreads]))
         gain = prior @ inverse
         means.append(gain @ beta)
         covs.append(prior - gain @ prior)
