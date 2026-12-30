@@ -4,10 +4,6 @@ name: Familiarity
 
 on:
   workflow_dispatch:
-  # GitHub only offers manual runs for workflows on the default branch, so until this is
-  # merged, a change to this file starts a run.
-  push:
-    paths: [.github/workflows/familiarity.yml]
 
 permissions:
   contents: read
