@@ -188,8 +188,22 @@ def lichess(month: str, share: float, part: tuple[int, int], out: Path, processe
     print(f"{month}, part {index} of {parts}: {total:,} rows", flush=True)
 
 
-def broadcasts(raw: Path, out: Path) -> None:
-    """Standard games between masters. A game that was broadcast twice counts once."""
+def legal(line: str) -> bool:
+    board = chess.Board()
+    try:
+        for move in line.split():
+            if not board.push_san(move):  # "--", a move left out
+                return False
+    except ValueError:
+        return False
+    return True
+
+
+def broadcasts(raw: Path, out: Path, processes: int) -> None:
+    """Standard games between masters. A game that was broadcast twice counts once.
+
+    Some are called standard but start from another position, or have broken moves.
+    """
     snapshot_download(
         BROADCASTS,
         repo_type="dataset",
@@ -206,6 +220,13 @@ def broadcasts(raw: Path, out: Path) -> None:
             AND Result IN ('1-0', '0-1', '1/2-1/2')
         QUALIFY row_number() OVER (PARTITION BY White, Black, UTCDate, all_plies
             ORDER BY GameURL) = 1""")
+    opening = f"array_to_string(all_plies[1:{OPENING_PLIES}], ' ')"
+    lines = [x for (x,) in con.execute(f"SELECT DISTINCT {opening} FROM games").fetchall()]
+    with Pool(processes) as pool:
+        found = pool.map(legal, lines, 1000)
+    wrong = [x for x, good in zip(lines, found, strict=True) if not good]
+    con.execute(f"DELETE FROM games WHERE {opening} IN (SELECT unnest(?))", [wrong])
+    print(f"{len(wrong):,} of {len(lines):,} openings are not legal moves")
     con.execute(f"""COPY (
         SELECT GameURL AS game_id, color,
             CASE color WHEN 'white' THEN coalesce(WhiteFideId, White)
@@ -277,7 +298,7 @@ def main() -> None:
             index, parts = map(int, args.part.split("/"))
             lichess(args.month, args.share, (index, parts), args.out, args.processes)
         case "broadcasts":
-            broadcasts(args.raw, args.out)
+            broadcasts(args.raw, args.out, args.processes)
         case "explorer":
             explorer(args.lines, args.out)
 

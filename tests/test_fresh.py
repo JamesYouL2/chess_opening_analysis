@@ -73,3 +73,9 @@ def test_every_game_is_read_once(tmp_path, monkeypatch, parts: int) -> None:
     # The first and last of the file have only one end, and those between parts are left out.
     wanted = 200
     assert wanted - 2 * (parts + 1) <= found.height / 2 <= wanted
+
+
+def test_openings_must_be_legal() -> None:
+    assert fresh.legal("e4 e5 Nf3 Nc6")
+    assert not fresh.legal("Nab3 d5")  # from another starting position
+    assert not fresh.legal("e4 e5 --")

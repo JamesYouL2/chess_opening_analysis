@@ -9,6 +9,9 @@ on:
     inputs:
       run:
         description: Earlier run whose counts and Stockfish scores to use, to only estimate again
+      check_only:
+        description: With an earlier run, only score its repertoires on other games
+        type: boolean
 
 permissions:
   contents: read
@@ -153,7 +156,7 @@ jobs:
 
   estimate:
     needs: [test, evaluate]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && !inputs.check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -254,7 +257,6 @@ jobs:
 
   masters:
     needs: test
-    if: ${{ !inputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -326,7 +328,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { games: fresh, counts: later-counts-*, least: 100 }
+          - { games: fresh, counts: later-counts-*, least: 100, earlier: true }
           - { games: masters, counts: masters-counts*, least: 1 }
     steps:
       - uses: actions/checkout@v7
@@ -336,7 +338,7 @@ jobs:
           pattern: ${{ matrix.counts }}
           path: data/transpositions/counts
           merge-multiple: true
-          run-id: ${{ inputs.run || github.run_id }}
+          run-id: ${{ matrix.earlier && inputs.run || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
@@ -357,7 +359,7 @@ jobs:
 
   explorer:
     needs: estimate
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && !inputs.check_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
