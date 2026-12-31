@@ -57,6 +57,41 @@ The other half of the blunders win nothing within that line: attacks on the king
 combinations, and serious positional mistakes. This test cannot tell those apart, so 54% is a lower
 limit for tactics.
 
+## Do players blunder when ahead, level or behind?
+
+**Half of blunders come in even positions, a third when ahead and an eighth when behind.** A loss in
+pawns can be harmless, such as trading down into a simpler win. So a blunder here is a move that
+throws away 10 points or more of a player's expected score out of 100, in any part of the game. The
+model of expected scores also knows how many pieces are left.
+
+| Before the move, expected score | Blunders | All moves | Blunders per 100 moves | 20 points or more lost |
+|---|---:|---:|---:|---:|
+| Ahead (65% or more) | 36% | 23% | 6.5 | 45% |
+| Even (35% to 65%) | 51% | 54% | 4.0 | 51% |
+| Behind (35% or less) | 13% | 22% | 2.5 | 5% |
+
+- **Every level looks alike.** The share made when ahead is 35% to 37% in each rating group. The
+  number falls: when ahead, from 8.0 per 100 moves under 1200 to 4.9 at 2000 and above.
+- **Players who are ahead have more to lose,** and those far behind have less than 10 points left.
+  That alone explains part of the pattern, so it does not show that being ahead makes people careless.
+- **After a blunder when ahead,** 24% are still ahead, 61% are back to even and 14% are behind.
+
+Counting pawns would mislead. Of moves that lose two pawns or more, these cost less than 5 points:
+
+| Before the move | Share of those moves | Harmless | Harmless captures | Average real cost |
+|---|---:|---:|---:|---:|
+| Ahead | 31% | 34% | 36% | 15.8 ± 0.4 |
+| Even | 43% | 23% | 19% | 12.8 ± 0.4 |
+| Behind | 26% | 55% | 52% | 7.0 ± 0.3 |
+
+About a third of them are harmless overall. Captures when ahead are hardly more harmless than other
+moves, and those that lose two pawns really cost 17.4 ± 0.8 points, as expected (16.7). So trading
+down is not the main reason; most harmless ones are in positions already won or lost. Offering a
+trade was not tested separately.
+
+The shares of results in the first table already count only what a move changed in the expected
+score. The counts of moves losing two pawns, in the second and third, do include harmless ones.
+
 ## Pawn structure
 
 Before move 22, in 47,791 games of the same month:
