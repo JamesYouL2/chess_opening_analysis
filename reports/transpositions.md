@@ -1,72 +1,175 @@
 # Move orders: which repertoire steers into good positions?
 
-**For White, 1.d4 without an early c4 is the simplest answer: 2.Bf4 against 1...d5, and 2.Nc3 against
-1...Nf6.** Both orders meet in the same position (the Jobava London), and the Nimzo-Indian, Benoni,
-King's Indian and Gruenfeld hardly ever appear. With sound moves to move 5 it scores 3.1 points per
-100 games more than expected, against 0.6 for 1.d4 as usually played.
+**For White, 1.d4 does best: 4.8 points per 100 games more than expected with sound moves, against
+0.6 for 1.d4 as usually played.** 1.e4 follows with 4.2, 1.Nf3 with 3.4 and 1.c4 with 2.7.
 
-**1.e4 and 1.Nf3 do about as well, within the error; 1.c4 less.** Which first move matters less than
-what follows.
+**For Black, 1...e5 against 1.e4 (+5.5) and 1...c5 against 1.d4 (+4.2) do best with sound moves.**
+1...e5 as usually played scores below average, so the gain is in what follows.
 
-**Nothing steers a game to move 10.** Positions repeat until about move 5 to 8.
+**Gambits add 0.1 to 0.7 points for White and up to 1.6 for Black, mostly for players who know
+them.** Newcomers get much less from unsound ones.
+
+**The gains are about half as large from 2200 up, and nearly all come by move 5 or 6.**
 
 All results are points per 100 blitz games beyond what the rating gap and color predict. Ranges are
 95%.
 
 ## How it works
 
-The local sample has every game of 5% of players from June to September 2025, 16.7 million in all. A
-position counts as the same whatever the order of the moves. In each position the repertoire picks
-the move with the best future, while opponents answer as they really do. It is chosen on half of the
-players and scored on the other half. The same steps on random results give about zero, and their
-spread gives the ranges.
+The data has the rated blitz games of all Lichess players from June to September 2025: 164 million
+games, between players at most 400 points apart. A position counts
+as the same whatever the order of the moves. In each position the repertoire picks the move with the
+best future, while opponents answer as they really do. It is chosen on half of the players and scored
+on the other half. The same steps on random results give about zero, and their spread is part of the
+ranges.
 
 "Sound" means never more than half a pawn worse than the starting position, by Stockfish 19.
 
-## The best repertoires to move 5
+## White
 
-| White starts | Usual play | Sound repertoire | Players new to the lines | Stockfish after it | Best without that rule |
+| Start | Usual play | Sound | Gambits allowed | New players, sound | New players, gambits |
 |---|---:|---:|---:|---:|---:|
-| 1.d4 | +0.6 | **+3.1 ± 0.7** | +3.0 ± 0.6 | +0.27 | +3.2 ± 0.8 |
-| 1.e4 | -0.3 | **+2.8 ± 0.9** | +2.5 ± 0.5 | +0.24 | +4.3 ± 1.0 |
-| 1.Nf3 | +0.8 | **+2.7 ± 0.6** | +2.7 ± 0.6 | +0.27 | +2.5 ± 0.7 |
-| 1.c4 | +0.8 | **+1.5 ± 0.5** | +1.6 ± 0.7 | +0.28 | +1.4 ± 0.9 |
+| 1.d4 | +0.6 | **+4.8 ± 0.3** | +5.2 ± 0.3 | +4.7 ± 0.1 | +5.0 ± 0.1 |
+| 1.e4 | -0.3 | **+4.2 ± 0.3** | +4.9 ± 0.3 | +4.1 ± 0.1 | +4.2 ± 0.1 |
+| 1.Nf3 | +0.6 | **+3.4 ± 0.2** | +3.5 ± 0.3 | +3.3 ± 0.1 | +3.2 ± 0.2 |
+| 1.c4 | +0.9 | **+2.7 ± 0.2** | +2.9 ± 0.2 | +2.6 ± 0.1 | +2.8 ± 0.1 |
 
-| Black faces | Sound first move | Usual play | Sound repertoire | Players new to the lines |
-|---|---|---:|---:|---:|
-| 1.e4 | 1...d5 (2.exd5 Nf6) | +0.3 | **+3.1 ± 0.7** | +2.9 ± 0.9 |
-| 1.d4 | 1...c5 (2.d5 Nf6, then ...b5) | -0.6 | **+2.9 ± 0.9** | +2.8 ± 0.6 |
-| 1.c4 | 1...g6 | -0.9 | +0.4 ± 1.0 | +0.4 ± 1.1 |
-| 1.Nf3 | 1...g6 | -0.6 | +0.8 ± 0.8 | +0.7 ± 1.2 |
+"New players" counts only the first 10 games of each player after the same three moves of each side.
 
-- **Sound costs little.** Without that rule 1.e4 gains more, but with gambits that leave White no
-  advantage.
-- **New players do as well.** Their score uses only the first 10 games after the same three moves of
-  each side.
-- **Thinking in positions instead of move orders helps a little:** about 0.5 points on average over
-  the eight cases, though not clearly in any single one.
-
-### White's main moves with 1.d4
+### The main moves of the sound 1.d4 repertoire
 
 | Black plays | Then | Share of games | Average score after it |
 |---|---|---:|---:|
-| 1...d5 | 2.Bf4 | 44% | +1.7 |
-| ...2...Nf6 or 2...Nc6 | 3.Nc3 | 21% | +1.9, +4.4 |
-| ...2...e6 | 3.c3 | 8% | +4.6 |
-| ...2...Bf5 | 3.c4 | 6% | +4.4 |
-| 1...Nf6 | 2.Nc3, and 3.Bf4 after 2...d5 | 20% | +1.1, +1.9 |
-| ...2...d5 3.Bf4 Nc6 | 4.Nb5 | 6% | +12.1 |
-| 1...e6 | 2.e3, and 3.Bd3 after 2...d5 | 10% | +1.2, +4.1 |
-| 1...e5 | 2.e4 | 6% | +2.0 |
-| 1...c5, 1...c6, 1...d6 | 2.e4 | 4% each | -0.2, -0.5, -0.8 |
-| 1...g6 | 2.Nc3 | 4% | +0.7 |
+| 1...d5 | 2.Bf4 or 2.c4 | 44% | +1.6, +1.9 |
+| ...2.Bf4 Nf6 | 3.Nc3 or 3.e3 | 11% | +2.5 for 3.Nc3 |
+| ...2.Bf4 Nc6 | 3.Nc3, and 4.Nb5 after 3...Nf6 | 10% | +4.3, +12.6 |
+| ...2.Bf4 e6 | 3.e3 | 8% | +1.6 |
+| 1...Nf6 | 2.Nc3 | 19% | +1.3 |
+| ...2.Nc3 d5 | 3.Bf4 | 7% | +2.5 |
+| ...2.Nc3 g6 | 3.e4 | 5% | +3.9 |
+| 1...e6 | 2.e3, and 3.Bd3 after 2...d5 | 9% | +1.4, +4.8 |
+| 1...e5 | 2.dxe5 | 6% | -1.1 |
+| 1...c5 | 2.c3 | 4% | +1.0 |
 
-There are about 60 moves that at least 1% of games need. [lines.csv](transpositions/lines.csv) has
-them for every start.
+- **Against 1...d5, 2.Bf4 and 2.c4 are too close to call.** Of the two halves of players, one picks
+  each. The first version of this report recommended 2.Bf4 alone, which was too strong. With gambits
+  allowed later on, both halves pick 2.c4.
+- **2.Nc3 against 1...Nf6 is clear.** With 2.Bf4 against 1...d5 it often leads to the same position,
+  the Jobava London.
+
+## Black against 1.e4
+
+| Reply | Usual play | Sound | Gambits allowed | New players, sound | New players, gambits |
+|---|---:|---:|---:|---:|---:|
+| 1...e5 | -0.6 | **+5.5 ± 0.2** | +6.9 ± 0.5 | +5.3 ± 0.2 | +6.0 ± 0.3 |
+| 1...Nc6 | +0.4 | **+5.3 ± 0.3** | +6.0 ± 0.3 | +4.9 ± 0.1 | +5.5 ± 0.2 |
+| 1...d5 | +1.0 | **+5.1 ± 0.3** | +6.7 ± 1.0 | +4.8 ± 0.3 | +5.9 ± 0.9 |
+| 1...e6 | +1.2 | **+4.5 ± 0.3** | +4.4 ± 0.4 | +4.1 ± 0.3 | +4.0 ± 0.4 |
+| 1...c5 | +0.8 | **+4.2 ± 0.4** | +4.2 ± 0.4 | +3.6 ± 0.3 | +3.6 ± 0.2 |
+| 1...c6 | +1.3 | **+3.7 ± 0.2** | +3.8 ± 0.5 | +3.7 ± 0.2 | +3.7 ± 0.2 |
+| 1...d6 | +0.4 | **+3.0 ± 0.3** | +3.8 ± 0.4 | +2.4 ± 0.3 | +3.1 ± 0.2 |
+| 1...g6 | +0.6 | **+2.9 ± 0.3** | +2.9 ± 0.6 | +2.9 ± 0.3 | +2.9 ± 0.3 |
+| 1...Nf6 | +1.0 | not sound | +4.7 ± 0.4 | | +4.3 ± 0.3 |
+| 1...b6 | +0.1 | not sound | +1.8 ± 0.5 | | +1.7 ± 0.2 |
+
+- **1...e5 (sound):** 2.Nf3 Nc6, then 3.Bc4 Nf6, 3.Bb5 f5 (Schliemann), and 3.d4 exd4 4.Nxd4 Qh4.
+  Against 4.Ng5 it plays 4...d5 5.exd5 Nd4 (Fritz). Sound by the half-pawn rule, but sharp.
+- **1...Nc6** mostly reaches the same positions, by 2...e5.
+- **1...d5 (sound):** 2.exd5 Nf6, and against 3.c4 c6.
+- **1...c6** has the best result as usually played, but a repertoire adds only 2.4 points.
+
+## Black against 1.d4
+
+| Reply | Usual play | Sound | Gambits allowed | New players, sound | New players, gambits |
+|---|---:|---:|---:|---:|---:|
+| 1...c5 | +1.2 | **+4.2 ± 0.3** | +4.2 ± 0.4 | +4.2 ± 0.2 | +4.2 ± 0.2 |
+| 1...Nf6 | -0.2 | **+3.1 ± 0.3** | +3.1 ± 0.4 | +2.8 ± 0.2 | +2.8 ± 0.2 |
+| 1...d6 | +0.6 | **+2.9 ± 0.3** | +3.3 ± 0.3 | +2.7 ± 0.3 | +3.0 ± 0.3 |
+| 1...d5 | -1.5 | **+2.6 ± 0.3** | +2.6 ± 0.4 | +2.6 ± 0.2 | +2.5 ± 0.2 |
+| 1...e6 | -0.8 | **+2.2 ± 0.3** | +2.1 ± 0.4 | +1.9 ± 0.2 | +1.9 ± 0.3 |
+| 1...g6 | +0.6 | **+2.1 ± 0.3** | +2.2 ± 0.4 | +2.0 ± 0.2 | +2.0 ± 0.2 |
+| 1...c6 | -0.8 | **+1.3 ± 0.3** | +1.9 ± 0.3 | +1.3 ± 0.3 | +1.9 ± 0.3 |
+| 1...f5 | -0.4 | **+0.6 ± 0.2** | +0.6 ± 0.3 | +0.4 ± 0.2 | +0.4 ± 0.2 |
+| 1...e5 | +1.4 | not sound | +5.5 ± 0.6 | | +4.9 ± 0.2 |
+| 1...b6 | +0.1 | not sound | +1.8 ± 0.4 | | +1.5 ± 0.2 |
+
+- **1...c5:** 2.d5 Nf6 3.c4 b5 is a Benko Gambit, 2.dxc5 e6, and 2.Nf3 cxd4.
+- **1...Nf6** aims for the same Benko: 2.c4 c5 3.d5 b5.
+- **1...e5** is the Englund Gambit with 2.dxe5 d6. Stockfish has Black 1.7 pawns down.
+
+Against 1.c4 a sound repertoire scores +1.2 ± 0.6, and against 1.Nf3 +2.2 ± 0.5.
+
+## Do gambits work?
+
+The score of the side that offers it, whatever follows. "All moves there" is the average in the same
+position. The page has all 29.
+
+| Gambit | Score | All moves there | New players | Below 1400 | 2200 and up | Stockfish |
+|---|---:|---:|---:|---:|---:|---:|
+| **White** | | | | | | |
+| Vienna | +5.2 ± 0.2 | +1.7 | +4.9 ± 0.2 | +6.6 ± 0.3 | +2.0 ± 1.0 | -0.2 |
+| Göring | +4.3 ± 0.4 | +2.4 | +3.5 ± 0.4 | +5.2 ± 0.7 | +0.3 ± 1.0 | -0.1 |
+| Danish | +3.5 ± 0.1 | +1.3 | +1.9 ± 0.1 | +3.7 ± 0.3 | -1.2 ± 0.9 | -0.5 |
+| Queen's | +1.9 ± 0.0 | +1.5 | +1.9 ± 0.0 | +2.6 ± 0.1 | +0.3 ± 0.2 | +0.2 |
+| Blackmar-Diemer | +1.1 ± 0.2 | +1.5 | +0.2 ± 0.2 | -0.3 ± 0.2 | -0.1 ± 0.9 | -0.6 |
+| King's | +0.9 ± 0.1 | +0.6 | +0.8 ± 0.1 | +2.4 ± 0.1 | -1.8 ± 0.6 | -0.4 |
+| Smith-Morra | +0.5 ± 0.1 | -0.8 | 0.0 ± 0.2 | +0.7 ± 0.6 | -0.5 ± 0.6 | -0.2 |
+| **Black** | | | | | | |
+| Rousseau | +4.2 ± 0.2 | -0.1 | +3.3 ± 0.3 | +4.2 ± 0.4 | +1.5 ± 2.5 | -1.4 |
+| Stafford | +3.8 ± 0.2 | +0.7 | +3.1 ± 0.3 | +5.3 ± 0.3 | +2.0 ± 1.4 | -1.8 |
+| Schliemann | +3.7 ± 0.4 | -0.9 | +2.5 ± 0.5 | +2.1 ± 1.0 | +4.8 ± 0.7 | -0.6 |
+| Benko | +3.7 ± 0.2 | +2.5 | +3.7 ± 0.3 | +1.4 ± 1.7 | +1.8 ± 0.6 | -0.4 |
+| Elephant | +2.2 ± 0.2 | -0.6 | +0.6 ± 0.2 | +0.1 ± 0.3 | +4.2 ± 0.5 | -0.9 |
+| Englund | +1.4 ± 0.1 | -0.6 | +1.0 ± 0.1 | +1.3 ± 0.1 | -0.1 ± 0.6 | -1.5 |
+| Latvian | +0.9 ± 0.3 | -0.6 | -0.3 ± 0.2 | -0.5 ± 0.5 | +2.8 ± 1.9 | -1.7 |
+
+- **Most beat the usual moves.** The Blackmar-Diemer does not.
+- **Some work at once:** the Vienna, Queen's, Benko and King's score about the same for newcomers.
+- **Others need study:** newcomers lose most of the gain in the Elephant, and all of it in the
+  Latvian.
+- **Most of White's gambits fade as ratings rise.** The Elephant and Schliemann do better, probably because
+  only players who know them well play them at that level.
+- **The repertoires with gambits assume the follow-up too.** Their figures for new players count
+  only newcomers who also found the later moves.
+
+## Does it depend on rating?
+
+The same sound repertoires, by the player's rating:
+
+| Start | Below 1400 | 1400 to 1799 | 1800 to 2199 | 2200 and up |
+|---|---:|---:|---:|---:|
+| White 1.d4 | +5.7 ± 0.2 | +5.0 ± 0.3 | +4.3 ± 0.2 | +2.1 ± 0.6 |
+| White 1.e4 | +5.5 ± 0.3 | +4.5 ± 0.2 | +3.2 ± 0.2 | +1.1 ± 0.7 |
+| 1.e4 e5 | +6.4 ± 0.2 | +5.9 ± 0.2 | +4.5 ± 0.3 | +2.3 ± 0.7 |
+| 1.e4 d5 | +5.9 ± 0.8 | +5.4 ± 0.5 | +4.5 ± 0.4 | +3.4 ± 1.3 |
+| 1.e4 c6 | +4.2 ± 0.4 | +4.1 ± 0.2 | +3.2 ± 0.3 | +2.3 ± 0.5 |
+| 1.d4 c5 | +5.4 ± 0.9 | +5.7 ± 0.3 | +3.8 ± 0.2 | +1.5 ± 0.5 |
+
+**Below 2200 a repertoire of one's own level is no better.** Choosing moves from games at one level
+alone scored lower in most cases, because there are fewer games to learn from. From 2200 up the
+ranges are too wide to say.
+
+## How much to learn
+
+Sound repertoires that stop after each move and then play as people usually do, in June's games:
+
+| Known to move | White 1.d4 | White 1.e4 | 1.e4 e5 | 1.d4 c5 |
+|---:|---:|---:|---:|---:|
+| 1 | +0.6 | -0.3 | -0.6 | +1.2 |
+| 2 | +1.6 | +1.1 | +0.3 | +2.2 |
+| 3 | +2.7 | +2.2 | +2.3 | +3.1 |
+| 4 | +3.5 | +3.2 | +3.9 | +3.3 |
+| 5 | +4.1 | +3.7 | +4.6 | +3.6 |
+| 6 | +4.2 | +3.9 | +4.8 | +3.6 |
+| 8 | +4.2 | +3.9 | +4.9 | +3.6 |
+
+Ranges are at most ±0.3. Part of the levelling off is a limit of the method: a move is only
+recommended in positions with at least 1,000 games in each half, and few are left after move 6.
 
 ## Where 1.d4, 1.c4 and 1.Nf3 lead
 
-White's first two moves, and the kind of opening on the board after move 5, whatever the order:
+White's first two moves, and the kind of opening on the board after move 5, whatever the order. This
+part uses 5% of the players.
 
 | White's moves | Score | Queen's Gambit or Slav | King's Indian | Nimzo or Bogo | Benoni or Benko | English | No c4 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -96,29 +199,33 @@ White's first two moves, and the kind of opening on the board after move 5, what
 - **But it is worth little.** These openings are rare, so avoiding them changes the average by a few
   tenths of a point.
 
-## Avoiding the Nimzo and the Benoni
+## Avoiding the Nimzo, the Benoni and the Benko
 
 | Position | Move | White's score | Stockfish |
 |---|---|---:|---:|
-| 1.d4 Nf6 2.c4 e6 | 3.Nc3 (allows the Nimzo) | 0.0 ± 0.5 | +0.14 |
-| | 3.Nf3 | +0.9 ± 0.8 | +0.21 |
-| | 3.g3 | +2.2 ± 2.0 | +0.19 |
-| | 3.a3 | +2.7 ± 1.7 | 0.00 |
-| 1.d4 Nf6 2.c4 c5 | 3.d5 (Benoni or Benko) | **-2.9 ± 0.8** | **+0.70** |
-| | 3.Nf3 | -0.1 ± 2.0 | +0.16 |
-| | 3.e3 | -0.8 ± 2.5 | +0.20 |
-| 1.d4 c5 | 2.d5 | -0.4 ± 0.6 | +0.70 |
-| | 2.c3 | +1.9 ± 1.1 | +0.06 |
-| 1.d4 c5 2.d5 e5 (old Benoni) | 3.e4 | -0.7 ± 3.4 | +1.37 |
-| | 3.c4 | -3.3 ± 2.5 | +0.94 |
-| 1.d4 Nf6 2.c4 c5 3.d5 e6 (modern) | 4.Nc3 | -1.0 ± 1.5 | +0.69 |
+| 1.d4 Nf6 2.c4 e6 | 3.Nc3 (allows the Nimzo) | +0.5 ± 0.1 | +0.20 |
+| | 3.Nf3 | +1.0 ± 0.2 | +0.26 |
+| | 3.g3 | **+1.9 ± 0.4** | +0.34 |
+| | 3.a3 | +0.9 ± 0.6 | +0.04 |
+| 1.d4 Nf6 2.c4 c5 | 3.d5 | **-2.8 ± 0.2** | **+0.69** |
+| | 3.Nf3 | -0.3 ± 0.6 | +0.23 |
+| | 3.e3 | -0.6 ± 0.5 | +0.14 |
+| | 3.dxc5 | +0.7 ± 1.1 | +0.01 |
+| ...3.d5 e6 (modern Benoni) | 4.Nc3 | 0.0 ± 0.4 | +0.79 |
+| 1.d4 Nf6 2.c4 e6 3.Nf3 c5 | 4.d5 | +1.0 ± 0.8 | +0.59 |
+| 1.d4 c5 | 2.d5 | -0.5 ± 0.1 | +0.89 |
+| | 2.c3 | **+1.0 ± 0.2** | +0.09 |
+| 1.d4 c5 2.d5 e5 (old Benoni) | 3.e4 | -0.1 ± 0.8 | +1.23 |
+| | 3.c4 | -1.5 ± 0.4 | +1.02 |
+| | 3.Nc3 | +2.5 ± 1.5 | +1.29 |
+| 1.d4 Nf6 2.c4 g6 (King's Indian) | 3.Nc3 | -0.8 ± 0.1 | +0.36 |
+| | 3.g3 | 0.0 ± 0.7 | +0.15 |
 
-- **The Benoni is where Stockfish and results differ most.** White is clearly better on the board
-  and scores worse than expected. Not playing d5 looks better in practice.
-- **Old or modern makes no clear difference** in results, though Stockfish finds the old one much
-  worse for Black.
-- **Against 2...e6, sidestepping the Nimzo pays.** 3.Nf3, 3.g3 and 3.a3 all scored more than 3.Nc3.
-  The gap is clearest for 3.a3.
+- **The problem is the Benko, not the Benoni.** After 3.d5, 3...b5 scores 3.7 for Black, while the
+  modern Benoni is even. White can avoid the Benko with 2.Nc3, or by not playing 3.d5.
+- **Against the Nimzo, 3.g3 does best.** It beats 3.Nc3 by about 1.4 points. The lead of 3.a3 in the
+  smaller sample did not hold.
+- **In the old Benoni, keep the c-pawn back.** 3.Nc3 and 3.e4 do better than 3.c4.
 
 ## How far a repertoire reaches
 
@@ -130,23 +237,32 @@ Share of 400,000 random games that share their position with others among them, 
 | 8 | 15% | 2% | 0% |
 | 10 | 3% | 0% | 0% |
 
-So at move 10 a repertoire can only aim for a type of position, not a position.
+So at move 10 a repertoire can only aim for a type of position, not a position. In the full data, 31%
+of games are in a position with at least 1,000 games after move 5. If orders are kept apart, 27% are.
+
+Merging the orders raises the score of a repertoire by 0.9 points on average over the eight first
+moves.
 
 ## Limits
 
-- **Not proof of cause.** The same position scores differently depending on the order that led to it,
-  by about 0.9 points (one standard deviation), against 2.2 between positions. So about a fifth of
-  the differences come from who plays what, and gains may be that much smaller.
-- **Small next to blunders.** Going from usual play to one of these repertoires gains about 2 to
-  3.5 points per 100 games in most cases. That is worth avoiding one average blunder every 6 to 11
-  games.
+- **Not proof of cause, but two checks hold.** Compared with the same players' results with the other
+  color, the gains are nearly as large: 4.1 instead of 4.2 points for 1.d4, 5.7 instead of 6.1 for
+  1.e4 e5. And the order that led to a position explains only about a tenth of the differences
+  between positions.
+- **Some rare lines rest on a few players.** After 1.e4 d5 2.exd5 c6 3.dxc6, the repertoire with
+  gambits picks 3...Qc7, two pawns down. In the 5% sample 12 players made up all 255 of its games. The
+  scores of new players are safer there, as each player counts for at most 10 games in a line.
 - **"New" players** may have known a line before June 2025.
-- **Rare orders are left out:** a move order needs 50 games in the sample to be followed. 27% of games
-  are still followed after move 5.
-- **Changed along the way.** The first error estimates were too small, as random results showed, and
-  were replaced before looking at real ones. Sound repertoires, new players and the last table were
-  added after the first results.
-- **Many comparisons.** The tables of openings and sidesteps were not tested on a second half.
+- **Small next to blunders.** Going from usual play to one of the best repertoires gains about 3 to 6
+  points per 100 games. That is worth avoiding one average blunder every 3 to 7 games.
+- **Blitz only.** With more time, opponents may handle gambits better.
+- **Changed along the way.** The first version used 5% of players and found smaller gains (3.1 for
+  1.d4), because it could follow and choose fewer lines. Its results also depended slightly on the
+  order in which positions were visited, by at most 0.9 points, which is fixed. The defences, gambits,
+  levels and depths were set before seeing their results on the full data.
+- **Many comparisons.** The tables of gambits, openings and sidesteps were not tested on a second
+  half.
 
 The tables are in [transpositions/](transpositions/), from
-[scripts/transpositions.py](../scripts/transpositions.py).
+[scripts/transpositions.py](../scripts/transpositions.py), run by
+[transpositions.yml](../.github/workflows/transpositions.yml).

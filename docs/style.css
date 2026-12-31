@@ -72,6 +72,7 @@ dt { font-weight: 600; margin-top: 1rem; }
 dd { margin: .15rem 0 0; }
 footer { margin-top: 3rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .9rem; }
 td.note { min-width: 13rem; }
+td.moves { min-width: 11rem; }
 @media (max-width: 40rem) {
   table { font-size: .88rem; }
   th, td { padding-right: .6rem; }

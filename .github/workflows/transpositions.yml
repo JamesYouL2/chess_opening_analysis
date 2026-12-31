@@ -4,8 +4,6 @@ name: Repertoires
 
 on:
   workflow_dispatch:
-  push:
-    paths: [scripts/transpositions.py, .github/workflows/transpositions.yml]
 
 permissions:
   contents: read

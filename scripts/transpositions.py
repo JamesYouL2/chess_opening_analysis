@@ -8,6 +8,7 @@
     lines        the moves of those repertoires, and how much merging the orders matters
     gambits      how well-known gambits score for the side that offers them
     sidesteps    ways to avoid the Nimzo-Indian and the Benoni
+    combine      one table for both colors, from the results of a run (--data is their folder)
     families     where 1.d4, 1.c4 and 1.Nf3 move orders lead by move 5, and how White scores there
     depth        how many games are still in a known position after moves 5, 8 and 10
 
@@ -798,6 +799,17 @@ def sidesteps(folder: Path, out: Path) -> None:
     )
 
 
+def combine(folder: Path, out: Path) -> None:
+    """The tables of a run in one folder, White's rows before Black's."""
+    for name in ("repertoires", "levels", "prepare", "lines", "orders", "book"):
+        parts = [next(folder.glob(f"*/{name}-{color}.csv")) for color in ("white", "black")]
+        (header, *white), (same, *black) = (x.read_text().splitlines() for x in parts)
+        assert header == same
+        (out / f"{name}.csv").write_text("\n".join([header, *white, *black]) + "\n")
+    for name in ("gambits", "sidesteps"):
+        (out / f"{name}.csv").write_text(next(folder.glob(f"*/{name}.csv")).read_text())
+
+
 def sample() -> duckdb.DuckDBPyConnection:
     con = connect()
     con.execute(f"""CREATE TEMP TABLE played AS SELECT color, plies,
@@ -912,7 +924,7 @@ def depth(out: Path, processes: int) -> None:
 
 STEPS = [
     "split", "collect", "evaluate", "tree", "prepare", "lines", "gambits", "sidesteps",
-    "families", "depth",
+    "combine", "families", "depth",
 ]  # fmt: skip
 
 
@@ -952,6 +964,8 @@ def main() -> None:
             gambits(args.data, args.out)
         case "sidesteps":
             sidesteps(args.data, args.out)
+        case "combine":
+            combine(args.data, args.out)
         case "families":
             families(args.out, args.processes)
         case "depth":

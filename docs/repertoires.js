@@ -5,6 +5,7 @@ import { numbered, written } from "./report.js";
 
 const COMMON = 0.03; // share of games from which a line is always shown
 const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
+const LEVELS = ["Below 1400", "1400–1799", "1800–2199", "2200 and up"];
 const split = (line) => line.split(" ").filter(Boolean);
 const range = ([value, error]) => `${signed(value)} ± ${error.toFixed(1)}`;
 const number = (...children) => el("td", { class: "number" }, ...children);
@@ -34,6 +35,12 @@ function startsTable(group, state, redraw) {
   return el("div", { class: "scroll" }, el("table", {},
     head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "New to the lines", "Stockfish"),
     body));
+}
+
+function levelsTable(levels) {
+  const body = el("tbody");
+  body.append(row([el("th", { scope: "row" }, "Score"), ...levels.map((level) => number(range(level)))]));
+  return el("div", { class: "scroll" }, el("table", {}, head("Your rating", ...LEVELS), body));
 }
 
 function linesTable(lines, start) {
@@ -87,6 +94,7 @@ function repertoirePanel(group, state, redraw) {
       "starting position, by Stockfish, so it has no sound repertoire. Allow gambits to see its moves."));
     return parts;
   }
+  parts.splice(2, 0, el("h3", {}, `${name(start)} by rating`), levelsTable(found.levels));
   const common = found.lines.filter((line) => line.share >= COMMON);
   const rare = found.lines.length - common.length;
   parts.push(linesTable(state.all ? found.lines : common, start));
@@ -98,26 +106,34 @@ function repertoirePanel(group, state, redraw) {
   return parts;
 }
 
-function gambitsPanel(gambits) {
+function gambitsTable(gambits) {
   const body = el("tbody");
   for (const gambit of gambits) {
     body.append(row([
       el("th", { scope: "row" }, gambit.name),
-      gambit.color === "white" ? "White" : "Black",
-      written(split(gambit.line)),
+      el("td", { class: "moves" }, written(split(gambit.line))),
       number(range(gambit.score)),
       number(signed(gambit.before)),
       number(range(gambit.fresh)),
+      number(range(gambit.levels[0])),
+      number(range(gambit.levels[3])),
       number(signed(gambit.pawns)),
       number(count(gambit.games)),
     ]));
   }
+  return el("div", { class: "scroll" }, el("table", {},
+    head("Gambit", "Moves", "Score", "All moves there", "New to it", LEVELS[0], LEVELS[3], "Stockfish", "Games"), body));
+}
+
+function gambitsPanel(gambits) {
   return [
     el("p", {}, "How well-known gambits score for the side that offers them, whatever follows. ",
       el("b", {}, "All moves there"), " is the average in the position where the gambit is offered. " +
       "The gambit does better than usual if its score is clearly higher than that."),
-    el("div", { class: "scroll" }, el("table", {},
-      head("Gambit", "For", "Moves", "Score", "All moves there", "New to it", "Stockfish", "Games"), body)),
+    ...["white", "black"].flatMap((color) => [
+      el("h3", {}, color === "white" ? "For White" : "For Black"),
+      gambitsTable(gambits.filter((gambit) => gambit.color === color)),
+    ]),
   ];
 }
 

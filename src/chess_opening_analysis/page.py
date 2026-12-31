@@ -145,6 +145,7 @@ def repertoires(folder: Path) -> dict[str, Any]:
     """Whole repertoires to move 5, with sound moves only and with any, and known gambits."""
     scores = pl.read_csv(folder / "repertoires.csv").filter(pl.col("start") != "free choice")
     lines = pl.read_csv(folder / "lines.csv", infer_schema_length=None)
+    levels = pl.read_csv(folder / "levels.csv")
     groups = []
     for key, (title, color, first) in GROUPS.items():
         starts: dict[str, dict[str, Any]] = {}
@@ -162,6 +163,14 @@ def repertoires(folder: Path) -> dict[str, Any]:
                 "score": [row["repertoire"], round(1.96 * row["error"], 3)],
                 "fresh": [row["new_players"], round(1.96 * row["new_error"], 3)],
                 "pawns": row["pawns"],
+                "levels": [
+                    [value, round(1.96 * error, 3)]
+                    for value, error in levels.filter(
+                        color=color, kind=row["kind"], start=row["start"]
+                    )
+                    .select("repertoire", "repertoire_error")
+                    .iter_rows()
+                ],
                 "lines": in_order(
                     [
                         {
@@ -186,8 +195,9 @@ def repertoires(folder: Path) -> dict[str, Any]:
             "color": row["color"],
             "line": row["line"],
             "games": row["games"],
-            "score": [row["points"], row["error"]],
-            "fresh": [row["new_players"], row["new_error"]],
+            "score": [row["all"], row["all error"]],
+            "fresh": [row["new"], row["new error"]],
+            "levels": [[row[f"level {i}"], row[f"level {i} error"]] for i in range(4)],
             "before": row["before"],
             "pawns": row["pawns"],
         }
