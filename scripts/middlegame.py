@@ -49,7 +49,8 @@ def load(folder: Path) -> pl.DataFrame:
 def results(folder: Path, out: Path) -> None:
     """Shares of the variance of results: the covariance of each part's changes with the result.
 
-    The changes in expected score of a game add up to its result, so the shares add up to 100%.
+    What was expected before the first move, the changes and the step from the last position to the
+    result (`end`: resigning, mate, time) add up to the result, so the shares add up to 100%.
     Noise in Stockfish's scores is unrelated to results and does not count.
     """
     positions = with_features(load(folder))
@@ -65,15 +66,21 @@ def results(folder: Path, out: Path) -> None:
         "clock": (middle, pl.col("by_clock")),
         "moves 31 on": (pl.col("move") > LAST, pl.col("by_board") + pl.col("by_clock")),
     }
-    games = change.group_by("game").agg(
-        pl.col("rating", "score").first(),
-        *((sign * what).filter(test).sum().alias(name) for name, (test, what) in parts.items()),
+    games = (
+        change.sort("game", "ply")
+        .group_by("game")
+        .agg(
+            pl.col("rating", "score").first(),
+            pl.col("before").first().alias("start"),
+            *((sign * what).filter(test).sum().alias(name) for name, (test, what) in parts.items()),
+        )
     )
+    games = games.with_columns(end=pl.col("score") - pl.sum_horizontal("start", *parts))
     rows = []
     for band in BANDS:
         table = games.filter(in_band(band))
         score = table["score"].to_numpy() - table["score"].mean()
-        for name in parts:
+        for name in ("start", *parts, "end"):
             x = table[name].to_numpy()
             each = score * (x - x.mean()) / np.var(score)
             rows.append(
@@ -108,9 +115,12 @@ def results(folder: Path, out: Path) -> None:
         ):
             here = table.filter(pl.col("pawns_before").is_between(low, high))
             wrong = (here["lost_pawns"] >= BLUNDER).to_numpy()
+            # The same in winning chances, as scores in pawns grow faster in worse positions.
+            costly = (here["by_board"] <= -10).to_numpy()
             before.append(
                 {"rating_band": band, "position": name, "moves": len(here)}
                 | {"blunders": wrong.mean(), "error": wrong.std() / len(wrong) ** 0.5}
+                | {"costly": costly.mean(), "costly_error": costly.std() / len(costly) ** 0.5}
             )
     pl.concat(rows).write_csv(out / "losses.csv", float_precision=4)
     pl.DataFrame(before).write_csv(out / "pressure.csv", float_precision=4)

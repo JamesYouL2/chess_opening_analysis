@@ -58,6 +58,8 @@ position that was not yet certain.
   explains 18% of results, and 22% with the clocks. At move 40 it is 30% and 45%. 24% of the games
   ended on time.
 
+Whether that is blunders or strategy is in [middlegame.md](middlegame.md).
+
 ## Does Stockfish match real results?
 
 ### During games: yes
