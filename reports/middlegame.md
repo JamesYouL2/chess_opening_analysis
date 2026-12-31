@@ -181,8 +181,9 @@ From 4.2 million games of 58,750 players in July 2025. Each row is beyond the ra
 | Hour of the day | 0.00% |
 | The player, beyond the rating | 0.00% |
 
-- **The opening is tiny.** The best openings found here gain about 0.7 points per 100 games
-  ([lines.md](lines.md)). Avoiding one average blunder in every 30 games is worth as much.
+- **The opening is tiny.** Better single moves gain about 0.7 points per 100 games
+  ([lines.md](lines.md)), and a whole repertoire of good moves perhaps 2 to 3.5. Avoiding one average
+  blunder every 6 to 11 games is worth as much as such a repertoire.
 - **That is not the same as useless.** Among things to know before the game it is about as big as
   color. It is also free once learned, while blunders are hard to stop.
 - **Ratings do their job.** Opponents are matched by rating, so the gap says little, and nothing
