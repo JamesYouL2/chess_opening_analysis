@@ -46,7 +46,7 @@
       <summary>How to read these tables</summary>
       <ul>
         <li><b>Sound</b> means never more than half a pawn worse than the starting position, by
-        Stockfish. <b>Gambits allowed</b> has no such rule.</li>
+        Stockfish. <b>Gambits allowed</b> has no such rule, except that it never allows a forced mate.</li>
         <li><b>The scores of whole repertoires</b> are tested: the moves were chosen on half of the
         players, and scored on the other half. ± is a 95% range. Differences within it are too close
         to call.</li>
@@ -57,7 +57,9 @@
         It was not tested this way, so expect less from the highest ones.</li>
         <li><b>About as good</b> lists moves less than half a point behind. <b>Unclear</b> marks a move
         with no close rival that neither half of the players would choose alone, so do not rely on it.</li>
-        <li><b>Stockfish</b> is in pawns, for the side that plays the repertoire.</li>
+        <li><b>Stockfish</b> is in pawns, for the side that plays the repertoire. White starts at +0.3.</li>
+        <li><b>Games that ended before move 5</b> are not counted, so lines where a quick loss is common look
+        a little better than they are.</li>
       </ul>
       <p>From the rated blitz games of all Lichess players, June to September 2025, between players at most 400 points
       apart.
