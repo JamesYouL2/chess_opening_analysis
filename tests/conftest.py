@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -9,6 +10,9 @@ import pytest
 from chess_opening_analysis.config import Sample
 from chess_opening_analysis.db import connect
 from chess_opening_analysis.extract import is_sampled
+
+# Last, because scripts/within.py would otherwise hide the package that pyfixest uses.
+sys.path.append(str(Path(__file__).parent.parent / "scripts"))
 
 SAMPLE = Sample()
 START = datetime(2025, 9, 1, 12, 0, 0)

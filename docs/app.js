@@ -1,34 +1,13 @@
+import { count, el, head, row, signed } from "./html.js";
+import { showRepertoires } from "./repertoires.js";
 import { TITLES, buildReport, judge, numbered, parseGame, written } from "./report.js";
 
 const RATING_PER_POINT = 7; // rating points that go with one more point per 100 games
 const $ = (id) => document.getElementById(id);
 
-/** An element with children. Text goes in as text, so that names cannot add HTML. */
-function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
-}
-
-const signed = (value) => {
-  const text = Math.abs(value).toFixed(1);
-  if (text === "0.0") return "0.0";
-  return (value < 0 ? "−" : "+") + text;
-};
-const count = (n) => n.toLocaleString("en");
 const day = (time) =>
   new Date(time).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
 const byEdge = (a, b) => (b.edge?.[0] ?? -99) - (a.edge?.[0] ?? -99);
-
-function row(cells, tag = "td") {
-  return el("tr", {}, ...cells.map((cell) => (cell instanceof Node ? cell : el(tag, {}, cell))));
-}
-
-function head(...names) {
-  return el("thead", {}, el("tr", {}, ...names.map((name) =>
-    name instanceof Node ? name : el("th", { scope: "col" }, name))));
-}
 
 function showLists(data) {
   const body = el("tbody");
@@ -259,6 +238,8 @@ async function run(data) {
 const data = await (await fetch("data.json")).json();
 showLists(data);
 showLines(data);
+fetch("repertoires.json").then((reply) => reply.json()).then((found) =>
+  showRepertoires(found, $("repertoires")));
 $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   run(data);

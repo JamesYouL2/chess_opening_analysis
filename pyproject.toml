@@ -50,6 +50,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.pyright]
 include = ["src", "tests"]
+extraPaths = ["scripts"]
 pythonVersion = "3.13"
 venvPath = "."
 venv = ".venv"

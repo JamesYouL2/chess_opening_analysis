@@ -104,7 +104,9 @@ to find where games are won and lost, and compares its opinion of opening moves 
 [clock](reports/clock.md) (time) and [decided](reports/decided.md) (how much openings matter).
 [middlegame](reports/middlegame.md) splits what decides games into blunders, quieter moves, the clock,
 endgames, openings and more, by rating.
-[transpositions](reports/transpositions.md) looks for repertoires with move orders merged.
+[transpositions](reports/transpositions.md) finds the best repertoires for
+White and for Black against 1.e4 and 1.d4, with move orders merged, from every player's games
+([transpositions.yml](.github/workflows/transpositions.yml)), and scores well-known gambits.
 
 ### The page
 
