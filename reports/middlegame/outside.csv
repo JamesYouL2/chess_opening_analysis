@@ -1,0 +1,9 @@
+factor,groups,games,share,error
+rating gap,41,4197871,0.01836,0.00026
+color,2,4197871,0.00126,0.00004
+opening: first move of each side,176,4108605,0.00038,0.00002
+opening: three moves each,444,1461055,0.00167,0.00008
+form: rating against the last 100 games,12,3346109,0.00038,0.00002
+"previous game, within an hour",3,3082134,0.00022,0.00002
+hour of the day,24,4197871,-0.00000,0.00000
+the player,18676,3751983,-0.00010,0.00007

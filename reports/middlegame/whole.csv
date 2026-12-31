@@ -1,0 +1,71 @@
+rating_band,part,games,share,error
+all,rating_gap,19741,0.0263,0.0013
+all,opening: blunders,19741,0.0351,0.0013
+all,opening: other moves,19741,0.0229,0.0010
+all,middlegame: blunders,19741,0.1802,0.0026
+all,middlegame: other moves,19741,0.1331,0.0021
+all,endgame: blunders,19741,0.1191,0.0023
+all,endgame: other moves,19741,0.1153,0.0020
+all,clock,19741,0.1261,0.0031
+all,lost_on_time,19741,0.0745,0.0017
+all,end,19741,0.1676,0.0016
+under 1200,rating_gap,2744,0.0175,0.0034
+under 1200,opening: blunders,2744,0.0695,0.0053
+under 1200,opening: other moves,2744,0.0366,0.0034
+under 1200,middlegame: blunders,2744,0.1689,0.0076
+under 1200,middlegame: other moves,2744,0.1059,0.0052
+under 1200,endgame: blunders,2744,0.0929,0.0059
+under 1200,endgame: other moves,2744,0.0813,0.0044
+under 1200,clock,2744,0.1235,0.0083
+under 1200,lost_on_time,2744,0.0961,0.0055
+under 1200,end,2744,0.2078,0.0049
+1200-1599,rating_gap,6229,0.0171,0.0018
+1200-1599,opening: blunders,6229,0.0446,0.0026
+1200-1599,opening: other moves,6229,0.0242,0.0019
+1200-1599,middlegame: blunders,6229,0.1932,0.0048
+1200-1599,middlegame: other moves,6229,0.1278,0.0037
+1200-1599,endgame: blunders,6229,0.1221,0.0042
+1200-1599,endgame: other moves,6229,0.1081,0.0033
+1200-1599,clock,6229,0.1135,0.0054
+1200-1599,lost_on_time,6229,0.0723,0.0030
+1200-1599,end,6229,0.1771,0.0028
+1600-1999,rating_gap,7939,0.0305,0.0021
+1600-1999,opening: blunders,7939,0.0234,0.0016
+1600-1999,opening: other moves,7939,0.0198,0.0014
+1600-1999,middlegame: blunders,7939,0.1796,0.0040
+1600-1999,middlegame: other moves,7939,0.1412,0.0034
+1600-1999,endgame: blunders,7939,0.1238,0.0038
+1600-1999,endgame: other moves,7939,0.1248,0.0034
+1600-1999,clock,7939,0.1318,0.0050
+1600-1999,lost_on_time,7939,0.0710,0.0027
+1600-1999,end,7939,0.1541,0.0023
+2000+,rating_gap,2829,0.0426,0.0042
+2000+,opening: blunders,2829,0.0127,0.0022
+2000+,opening: other moves,2829,0.0147,0.0021
+2000+,middlegame: blunders,2829,0.1639,0.0065
+2000+,middlegame: other moves,2829,0.1484,0.0060
+2000+,endgame: blunders,2829,0.1249,0.0062
+2000+,endgame: other moves,2829,0.1383,0.0059
+2000+,clock,2829,0.1423,0.0086
+2000+,lost_on_time,2829,0.0677,0.0042
+2000+,end,2829,0.1445,0.0039
+2200+,rating_gap,854,0.0571,0.0088
+2200+,opening: blunders,854,0.0092,0.0032
+2200+,opening: other moves,854,0.0158,0.0036
+2200+,middlegame: blunders,854,0.1512,0.0118
+2200+,middlegame: other moves,854,0.1484,0.0111
+2200+,endgame: blunders,854,0.1154,0.0111
+2200+,endgame: other moves,854,0.1446,0.0114
+2200+,clock,854,0.1489,0.0150
+2200+,lost_on_time,854,0.0700,0.0084
+2200+,end,854,0.1395,0.0071
+reached an endgame,rating_gap,13219,0.0272,0.0016
+reached an endgame,opening: blunders,13219,0.0165,0.0014
+reached an endgame,opening: other moves,13219,0.0145,0.0012
+reached an endgame,middlegame: blunders,13219,0.1089,0.0030
+reached an endgame,middlegame: other moves,13219,0.1056,0.0027
+reached an endgame,endgame: blunders,13219,0.1805,0.0034
+reached an endgame,endgame: other moves,13219,0.1748,0.0029
+reached an endgame,clock,13219,0.1616,0.0044
+reached an endgame,lost_on_time,13219,0.0741,0.0020
+reached an endgame,end,13219,0.1364,0.0017
