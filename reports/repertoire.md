@@ -23,6 +23,8 @@ The usual moves are 1.e4, 1...e5, 1...d5, 2.Nf3 after 1.e4, and 2.c4 after 1.d4.
 - **2.Nc3 after 1.d4 Nf6 is the least certain.** Its edge halved in May. For specialists the 95%
   interval there includes zero (-0.1 to 1.6).
 
+These were checked again with nine months and 2026: see [specialists](specialists.md).
+
 ## Rare moves
 
 27 different moves played in 0.2% to 2% of games were tested. Rarer moves needed more evidence: 99%
