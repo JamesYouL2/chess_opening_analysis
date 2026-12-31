@@ -202,7 +202,8 @@ def broadcasts(raw: Path, out: Path) -> None:
     con.execute(f"""CREATE TEMP TABLE games AS
         SELECT * EXCLUDE (movetext), {_PLIES} AS all_plies FROM read_parquet('{raw}/**/*.parquet')
         WHERE Variant = 'Standard' AND movetext LIKE '1. %'
-            AND WhiteElo >= {MASTER} AND BlackElo >= {MASTER} AND Result IN ('1-0', '0-1', '1/2-1/2')
+            AND WhiteElo >= {MASTER} AND BlackElo >= {MASTER}
+            AND Result IN ('1-0', '0-1', '1/2-1/2')
         QUALIFY row_number() OVER (PARTITION BY White, Black, UTCDate, all_plies
             ORDER BY GameURL) = 1""")
     con.execute(f"""COPY (
