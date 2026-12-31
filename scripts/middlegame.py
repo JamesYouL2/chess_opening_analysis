@@ -3,10 +3,12 @@
     results      splits results into what big mistakes, small losses and the clock settle
     tactics      whether mistakes at moves 11 to 30 lose material or allow mate within a few moves
     advantage    whether players blunder when ahead, level or behind
+    whole        splits whole games by phase into blunders, other moves, the clock and the end
+    outside      what the ratings, color, opening, form and player say about results
     structure    material and pawn structure before move 22, and what they say about the result
 
-Needs the games of critical.yml in data/critical/games. The last two also need one raw file, that
-of --job, and `tactics` needs Stockfish.
+Needs the games of critical.yml in data/critical/games. `whole`, `tactics` and `structure` also need
+one raw file, that of --job, and `tactics` needs Stockfish. `outside` needs only the local sample.
 """
 
 import argparse
@@ -16,6 +18,7 @@ from pathlib import Path
 
 import chess
 import chess.engine
+import duckdb
 import numpy as np
 import polars as pl
 
@@ -45,6 +48,22 @@ def in_band(name: str) -> pl.Expr:
 
 def load(folder: Path) -> pl.DataFrame:
     return pl.read_parquet(sorted((folder / "games").glob("*.parquet")))
+
+
+def shares(games: pl.DataFrame, parts: list[str], bands: dict) -> pl.DataFrame:
+    """Each part's share of the variance of results: its covariance with the result."""
+    rows = []
+    for band, (low, high) in bands.items():
+        table = games.filter(pl.col("rating").is_between(low, high, closed="left"))
+        score = table["score"].to_numpy() - table["score"].mean()
+        for name in parts:
+            x = table[name].to_numpy()
+            each = score * (x - x.mean()) / np.var(score)
+            rows.append(
+                {"rating_band": band, "part": name, "games": len(table)}
+                | {"share": each.mean(), "error": each.std() / len(x) ** 0.5}
+            )
+    return pl.DataFrame(rows)
 
 
 def results(folder: Path, out: Path) -> None:
@@ -77,18 +96,7 @@ def results(folder: Path, out: Path) -> None:
         )
     )
     games = games.with_columns(end=pl.col("score") - pl.sum_horizontal("start", *parts))
-    rows = []
-    for band in BANDS:
-        table = games.filter(in_band(band))
-        score = table["score"].to_numpy() - table["score"].mean()
-        for name in ("start", *parts, "end"):
-            x = table[name].to_numpy()
-            each = score * (x - x.mean()) / np.var(score)
-            rows.append(
-                {"rating_band": band, "part": name, "games": len(table)}
-                | {"share": each.mean(), "error": each.std() / len(x) ** 0.5}
-            )
-    pl.DataFrame(rows).write_csv(out / "results.csv", float_precision=4)
+    shares(games, ["start", *parts, "end"], BANDS).write_csv(out / "results.csv", float_precision=4)
 
     # What players lose per game in moves 11 to 30, while the game is still open.
     open_ = change.filter(middle, pl.col("before").is_between(0.1, 0.9))
@@ -192,6 +200,180 @@ def advantage(folder: Path, out: Path) -> None:
                 )
     pl.DataFrame(rows).write_csv(out / "advantage.csv", float_precision=4)
     pl.DataFrame(pawns_rows).write_csv(out / "advantage_pawns.csv", float_precision=4)
+
+
+def endgames(game: dict) -> list[tuple[int, bool]]:
+    """Pieces left before each move, and if it is an endgame: at most 6 besides pawns and kings."""
+    board, rows = chess.Board(), []
+    for move in parse(game["movetext"])[0]:
+        pieces = board.occupied & ~board.pawns & ~board.kings
+        rows.append((len(board.piece_map()), chess.popcount(pieces) <= 6))
+        board.push_san(move)
+    return rows
+
+
+def whole(folder: Path, out: Path, raw: Path, processes: int) -> None:
+    # The scored games only have the number of all pieces: find the number that fits best.
+    with Pool(processes) as pool:
+        seen = pool.map(endgames, sample(raw, 5000, "2GB"), 100)
+    pieces, end = np.array([row for rows in seen for row in rows]).T
+    fits = {n: ((pieces <= n) == (end == 1)).mean() for n in range(8, 27)}
+    limit = max(fits, key=lambda n: fits[n])
+
+    positions = with_features(load(folder))
+    change = changes(positions, Chances(positions, [*BOARD, *CLOCK, "pieces"], 20250707))
+    change = change.sort("game", "ply").with_columns(
+        left=pl.col("pieces").shift(1, fill_value=32).over("game"),
+        bad=pl.col("by_board") <= -10,
+    )
+    change = change.with_columns(
+        phase=pl.when(pl.col("move") < FIRST)
+        .then(pl.lit("opening"))
+        .when(pl.col("left") > limit)
+        .then(pl.lit("middlegame"))
+        .otherwise(pl.lit("endgame"))
+    )
+    sign = pl.when(pl.col("ply") % 2 == 1).then(0.01).otherwise(-0.01)
+    parts = {
+        f"{phase}: {name}": (sign * pl.col("by_board")).filter(pl.col("phase") == phase, test).sum()
+        for phase in ("opening", "middlegame", "endgame")
+        for name, test in (("blunders", pl.col("bad")), ("other moves", ~pl.col("bad")))
+    }
+    ending = positions.group_by("game").agg(
+        on_time=(pl.col("termination") == "Time forfeit").first(),
+        last_pawns=pl.col("pawns").sort_by("ply").last(),
+    )
+    games = (
+        change.group_by("game")
+        .agg(
+            pl.col("rating", "score").first(),
+            pl.col("before").first().alias("rating_gap"),
+            **parts,
+            clock=(sign * pl.col("by_clock")).sum(),
+            endgame=(pl.col("phase") == "endgame").any(),
+            white=(pl.col("bad") & (pl.col("ply") % 2 == 1)).sum(),
+            black=(pl.col("bad") & (pl.col("ply") % 2 == 0)).sum(),
+        )
+        .join(ending, on="game")
+    )
+    last = pl.col("score") - pl.sum_horizontal("rating_gap", *parts, "clock")
+    games = games.with_columns(
+        lost_on_time=pl.when("on_time").then(last).otherwise(0.0),
+        end=pl.when("on_time").then(0.0).otherwise(last),
+    )
+    names = ["rating_gap", *parts, "clock", "lost_on_time", "end"]
+    bands = BANDS | {"2200+": (2200, 9999)}
+    split = shares(games, names, bands)
+    reached = shares(games.filter("endgame"), names, {"reached an endgame": (0, 9999)})
+    pl.concat([split, reached]).write_csv(out / "whole.csv", float_precision=4)
+
+    rows = []
+    for band, (low, high) in bands.items():
+        inside = pl.col("rating").is_between(low, high, closed="left")
+        table, moves = games.filter(inside), change.filter(inside)
+        won = table.filter(pl.col("score") != 0.5).with_columns(
+            loser=pl.when(pl.col("score") == 1).then("black").otherwise("white"),
+            winner=pl.when(pl.col("score") == 1).then("white").otherwise("black"),
+            # The loser's side of the last score.
+            better=pl.when(pl.col("score") == 1)
+            .then(-pl.col("last_pawns"))
+            .otherwise("last_pawns"),
+        )
+        timed = won.filter("on_time")
+        after = moves.with_columns(answered=pl.col("bad").shift(-1).over("game")).drop_nulls(
+            "answered"
+        )
+        rows.append(
+            {
+                "rating_band": band,
+                "games": len(table),
+                "blunders_per_game": (table["white"] + table["black"]).mean(),
+                "points_per_blunder": -moves.filter("bad")["by_board"].mean(),  # pyright: ignore[reportOptionalOperand, reportOperatorIssue]
+                "loser_blundered": (won["loser"] > 0).mean(),
+                "loser_blundered_more": (won["loser"] > won["winner"]).mean(),
+                "same_number": (won["loser"] == won["winner"]).mean(),
+                "blunder_answered_by_blunder": after.filter("bad")["answered"].mean(),
+                "other_move_answered_by_blunder": after.filter(~pl.col("bad"))["answered"].mean(),
+                "reach_endgame": table["endgame"].mean(),
+                "end_on_time": table["on_time"].mean(),
+                "level_or_better_when_lost_on_time": (timed["better"] >= 0).mean(),
+                "endgame_from_pieces": limit,
+                "endgame_agreement": fits[limit],
+            }
+        )
+    pl.DataFrame(rows).write_csv(out / "whole_games.csv", float_precision=4)
+
+
+# What is known before or outside the moves. Each is a group that a player's game belongs to.
+OUTSIDE = {
+    "rating gap": "gap",
+    "color": "color",
+    "opening: first move of each side": "color || array_to_string(plies[1:2], ' ')",
+    "opening: three moves each": "color || array_to_string(plies[1:6], ' ')",
+    "form: rating against the last 100 games": "round(form / 20)",
+    "previous game, within an hour": "previous",
+    "hour of the day": "hour(timestamp)",
+    "the player": "player",
+}
+
+
+def outside(out: Path, games: str) -> None:
+    """Shares of the variance of results between groups, beyond the rating gap and color.
+
+    Chance makes the averages of groups differ too. So only products of results of different players
+    in the same group count, or of different games for the player, which chance leaves at zero.
+    """
+    con = duckdb.connect()
+    con.execute("SET memory_limit = '4GB'; SET threads = 4; SET preserve_insertion_order = false")
+    con.execute(f"""CREATE TEMP TABLE played AS
+        SELECT player, game_id, color, score, timestamp, plies[1:6] AS plies, month,
+            round((player_elo - opp_elo) / 20) AS gap,
+            CASE WHEN count(*) OVER past = 100
+                THEN player_elo - avg(player_elo) OVER past END AS form,
+            CASE WHEN timestamp - lag(timestamp) OVER games <= INTERVAL 1 HOUR
+                THEN lag(score) OVER games END AS previous
+        FROM read_parquet('{games}') WHERE month IN ('2025-06', '2025-07')
+        WINDOW games AS (PARTITION BY player ORDER BY timestamp, game_id),
+            past AS (PARTITION BY player ORDER BY timestamp, game_id
+                ROWS BETWEEN 100 PRECEDING AND 1 PRECEDING)""")
+    con.execute("DELETE FROM played WHERE month <> '2025-07' OR abs(gap) > 20")
+    con.execute("""CREATE TEMP TABLE rest AS SELECT *,
+        score - avg(score) OVER () AS raw,
+        score - avg(score) OVER (PARTITION BY gap) AS beyond_gap,
+        score - avg(score) OVER (PARTITION BY gap, color) AS beyond_both FROM played""")
+    row = con.execute(
+        "SELECT count(*), var_pop(score), count(DISTINCT player) FROM rest"
+    ).fetchone()
+    assert row
+    print(f"{row[0]} games of {row[2]} players")
+    rows = []
+    for name, group in OUTSIDE.items():
+        value = {"rating gap": "raw", "color": "beyond_gap"}.get(name, "beyond_both")
+        by, least = ("game_id", 50) if name == "the player" else ("player", 1000)
+        found = con.execute(f"""SELECT dense_rank() OVER (ORDER BY g) - 1, block, n, s FROM (
+            SELECT {group} AS g, hash({by}) % 20 AS block, count(*) AS n, sum({value}) AS s,
+                sum(count(*)) OVER (PARTITION BY {group}) AS total
+            FROM rest WHERE ({group}) IS NOT NULL GROUP BY 1, 2) WHERE total >= {least}""")
+        g, block, n, total = (np.asarray(c) for c in found.fetchnumpy().values())
+        counts, sums = np.zeros((g.max() + 1, 20)), np.zeros((g.max() + 1, 20))
+        counts[g, block.astype(int)], sums[g, block.astype(int)] = n, total
+
+        def share(use: np.ndarray, counts: np.ndarray = counts, sums: np.ndarray = sums) -> float:
+            n, s = counts[:, use], sums[:, use]
+            pairs = n.sum(1) ** 2 - (n**2).sum(1)
+            both = s.sum(1) ** 2 - (s**2).sum(1)
+            fine = pairs > 0
+            weight = n.sum(1)[fine]
+            return weight @ (both[fine] / pairs[fine]) / weight.sum() / row[1]
+
+        blocks = np.arange(20)
+        without = np.array([share(blocks[blocks != b]) for b in blocks])
+        rows.append(
+            {"factor": name, "groups": len(counts), "games": int(counts.sum())}
+            | {"share": share(blocks)}
+            | {"error": np.sqrt(19 / 20 * ((without - without.mean()) ** 2).sum())}
+        )
+    pl.DataFrame(rows).write_csv(out / "outside.csv", float_precision=5)
 
 
 def material(board: chess.Board, side: chess.Color) -> int:
@@ -377,7 +559,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["results", "advantage", "tactics", "structure"])
+    parser.add_argument(
+        "step", choices=["results", "advantage", "whole", "outside", "tactics", "structure"]
+    )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--raw", type=Path, help="the raw file of --job")
     parser.add_argument("--job", type=int, default=7)
@@ -391,6 +575,10 @@ def main() -> None:
         results(folder, args.out)
     elif args.step == "advantage":
         advantage(folder, args.out)
+    elif args.step == "whole":
+        whole(folder, args.out, args.raw, args.processes)
+    elif args.step == "outside":
+        outside(args.out, "data/games/*/*.parquet")
     elif args.step == "tactics":
         tactics(folder, args.out, args.raw, args.job, args.stockfish, args.processes)
     else:

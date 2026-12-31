@@ -1,4 +1,4 @@
-# What decides middlegames: blunders or strategy?
+# What decides games: blunders, strategy or something else?
 
 **Mostly blunders, at every level.** At moves 11 to 30, which settle more of the result than any
 other stage, single moves that lose two pawns or more account for 25% of who wins. All smaller
@@ -9,6 +9,9 @@ losses together, where most planning and strategy would show, account for 12%.
 blunder: small losses are the same size for all of them.
 
 **Pawn structure on its own says very little** about who wins.
+
+**Over the whole game, blunders settle a third of the result, quieter moves a quarter and the clock a
+fifth.** Endgames matter almost as much as middlegames. The choice of opening hardly matters.
 
 The games are the 19,741 rated blitz games of [critical.md](critical.md), scored by Stockfish 19.
 Ranges are 95%.
@@ -132,6 +135,60 @@ a knight or bishop as 3, a rook as 5 and a queen as 9. Each side starts with 39.
 At move 22, one side is ahead by 3 points or more in 32% of games: 54% under 1200, and 19% at 2000
 and above.
 
+## The whole game
+
+Shares of the differences between results. A blunder here loses 10 points or more of expected score
+out of 100. An endgame starts with 19 pieces left, counting pawns and kings. That matches the usual
+rule (at most six pieces besides pawns and kings) in 94% of positions.
+
+| | All | Under 1200 | 1200-1599 | 1600-1999 | 2000+ | 2200+ |
+|---|---:|---:|---:|---:|---:|---:|
+| Rating gap before the game | 3% | 2% | 2% | 3% | 4% | 6% |
+| Opening (moves 1-10): blunders | 4% | 7% | 4% | 2% | 1% | 1% |
+| Opening: other moves | 2% | 4% | 2% | 2% | 1% | 2% |
+| Middlegame: blunders | 18% | 17% | 19% | 18% | 16% | 15% |
+| Middlegame: other moves | 13% | 11% | 13% | 14% | 15% | 15% |
+| Endgame: blunders | 12% | 9% | 12% | 12% | 12% | 12% |
+| Endgame: other moves | 12% | 8% | 11% | 12% | 14% | 14% |
+| Clock: time used | 13% | 12% | 11% | 13% | 14% | 15% |
+| Clock: losing on time | 7% | 10% | 7% | 7% | 7% | 7% |
+| The end: resigning, mate or a draw | 17% | 21% | 18% | 15% | 14% | 14% |
+| **All blunders** | **33%** | **33%** | **36%** | **33%** | **30%** | **28%** |
+
+- **Endgames are not a side issue.** 67% of games reach one. In those, endgame moves settle 36% of
+  the result, more than the middlegame's 21%.
+- **The clock is a fifth of the result.** 24% of games end on time, and in 36% of those the player
+  who ran out was level or better on the board.
+- **Many blunders go unpunished.** The next move is a blunder too after 28% of blunders, against 3%
+  after other moves. Of 200 such pairs, 93% held up with 25 times as much search. Missing a chance is
+  as costly as giving one away.
+- **A blunder costs 21 points on average,** and a game has 2.9 of them. The loser made at least one in
+  83% of games, and more than the winner in 58%.
+- **At 2200 and above,** blunders (28% ± 3) and other moves (31% ± 3) settle about the same.
+
+## What is known outside the moves
+
+From 4.2 million games of 58,750 players in July 2025. Each row is beyond the rating gap and color.
+
+| | Share of the result |
+|---|---:|
+| Rating gap (up to 400 points) | 1.84% |
+| Color | 0.13% |
+| Opening: the first move of each side | 0.04% |
+| Opening: the first three moves of each side | 0.17% |
+| Form: rating against the last 100 games | 0.04% |
+| Result of the previous game, within an hour | 0.02% |
+| Hour of the day | 0.00% |
+| The player, beyond the rating | 0.00% |
+
+- **The opening is tiny.** Better single moves gain about 0.7 points per 100 games
+  ([lines.md](lines.md)), and a whole repertoire of good moves perhaps 2 to 3.5. Avoiding one average
+  blunder every 6 to 11 games is worth as much as such a repertoire.
+- **That is not the same as useless.** Among things to know before the game it is about as big as
+  color. It is also free once learned, while blunders are hard to stop.
+- **Ratings do their job.** Opponents are matched by rating, so the gap says little, and nothing
+  measurable is left that is specific to a player.
+
 ## Limits
 
 - **Small losses are only a stand-in for strategy.** They also hold minor tactics and the noise in
@@ -139,7 +196,11 @@ and above.
 - **Stockfish punishes what people may not.** Its two pawns can be a line that nobody at that level
   would find.
 - **Only three pawn features were tested.** Space, weak squares and pawn breaks were not.
+- **The end** is mostly positions that were already nearly decided. The model gives the winner less
+  than 100% until then, so this part is not a skill of its own.
+- **Openings of three moves** only count lines with at least 1,000 games, a third of all games.
 - **Blitz only.** With more time there should be fewer blunders, so strategy may count for more.
+- **No masters.** 854 games are at 2200 and above, and 200 at 2400 and above.
 - **Added after the first results:** the start and the end in the first table, and winning chances
   in the test of worse positions. In pawns that effect looked larger (15% against 8%), partly because
   scores grow faster in bad positions.
