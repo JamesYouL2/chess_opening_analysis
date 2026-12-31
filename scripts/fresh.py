@@ -1,7 +1,7 @@
 """Games that no repertoire was chosen from, to test them on: later months, and masters.
 
     lichess      rated blitz games of a later month, from the file at database.lichess.org
-    broadcasts   over-the-board games between players rated 2200 or more, from Lichess broadcasts
+    broadcasts   over-the-board games between players rated 2200 to 2899, from Lichess broadcasts
     explorer     how masters play and score in the positions of the repertoires (needs `lines`)
 
 The first two write rows like those of `chess_opening_analysis.extract`, for transpositions.py.
@@ -33,6 +33,7 @@ MONTHLY = "https://database.lichess.org/standard/lichess_db_standard_rated_{}.pg
 BROADCASTS = "Lichess/tournament-chess-games"
 REVISION = "03e83b60448d1e648f84186c08a2763bac628cdd"  # January 2020 to November 2025
 MASTER = 2200
+ENGINE = 2900  # above any human; tournaments of engines are broadcast as well
 EXPLORER = "https://explorer.lichess.org/masters?"
 SHOWN = 0.03  # share of a repertoire's games that reach a position, for the explorer
 # A file is a chain of frames, each after a small one that gives its size.
@@ -216,7 +217,8 @@ def broadcasts(raw: Path, out: Path, processes: int) -> None:
     con.execute(f"""CREATE TEMP TABLE games AS
         SELECT * EXCLUDE (movetext), {_PLIES} AS all_plies FROM read_parquet('{raw}/**/*.parquet')
         WHERE Variant = 'Standard' AND movetext LIKE '1. %'
-            AND WhiteElo >= {MASTER} AND BlackElo >= {MASTER}
+            AND least(WhiteElo, BlackElo) >= {MASTER} AND WhiteElo + BlackElo IS NOT NULL
+            AND greatest(WhiteElo, BlackElo) < {ENGINE}
             AND Result IN ('1-0', '0-1', '1/2-1/2')
         QUALIFY row_number() OVER (PARTITION BY White, Black, UTCDate, all_plies
             ORDER BY GameURL) = 1""")

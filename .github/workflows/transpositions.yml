@@ -38,7 +38,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync
       - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
-      - run: uv run pytest -q tests/test_transpositions.py tests/test_fresh.py
+      - run: uv run pytest -q tests/test_transpositions.py tests/test_fresh.py tests/test_masters.py
 
   split:
     needs: test
