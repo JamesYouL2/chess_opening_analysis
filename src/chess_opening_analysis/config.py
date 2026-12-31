@@ -120,6 +120,17 @@ class Learning:
 
 
 @dataclass(frozen=True)
+class Page:
+    model: str
+    lists: str
+    rating_games: int
+    min_games: int
+    own_games: int
+    punishable: int
+    top_rating: int
+
+
+@dataclass(frozen=True)
 class Config:
     months: list[str]
     revision: str
@@ -136,12 +147,14 @@ class Config:
     familiarity: Familiarity | None = None
     repertoire: Repertoire | None = None
     learning: Learning | None = None
+    page: Page | None = None
 
 
 __all__ = [
     "Config",
     "Familiarity",
     "Learning",
+    "Page",
     "Phase1",
     "Phase2",
     "Phase3",
@@ -168,4 +181,5 @@ def load(path: Path) -> Config:
         familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
         repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
         learning=Learning(**raw["learning"]) if "learning" in raw else None,
+        page=Page(**raw["page"]) if "page" in raw else None,
     )

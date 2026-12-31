@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which chess openings score best?</title>
+<meta name="description" content="See which openings score best in Lichess blitz, and how your own openings compare.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Which chess openings score best?</h1>
+  <p class="lead">Enter a Lichess username to compare your openings with the moves that score best in
+  blitz. The results come from almost every rated blitz game on Lichess in May, July and August 2025, and
+  compare players with themselves, so it does not matter that stronger players choose other openings.</p>
+  <form id="form">
+    <label>Lichess username
+      <input id="player" name="player" required pattern="[A-Za-z0-9_\-]{2,30}" autocomplete="off"
+        autocapitalize="none" spellcheck="false">
+    </label>
+    <label>Recent blitz games
+      <select id="games" name="games">
+        <option value="500">500 (20 seconds)</option>
+        <option value="1000" selected>1,000 (40 seconds)</option>
+        <option value="2000">2,000 (80 seconds)</option>
+        <option value="5000">5,000 (3 to 4 minutes)</option>
+      </select>
+    </label>
+    <button id="go">Make my report</button>
+    <button id="stop" type="button" hidden>Use the games so far</button>
+  </form>
+  <p id="status" role="status"></p>
+  <progress id="progress" hidden></progress>
+</header>
+<main>
+  <div id="report"></div>
+
+  <section>
+    <h2>The best moves for everyone</h2>
+    <p>Points per 100 games over the usual move. One point is one more win in 100 games. Moves in the
+    same cell are too close to call.</p>
+    <div class="scroll"><table id="lists"></table></div>
+    <p class="note">The right column shows how players do who already have 30 or more games with a
+    move. People keep playing what suits them, so practice may not get you the same.</p>
+  </section>
+
+  <section>
+    <h2>What matters, and what does not</h2>
+    <dl>
+      <dt>Less popular moves do a little better</dt>
+      <dd>The most common moves, such as 1.e4 and 1...e5, are beaten by several others, usually by 1 to
+      3 points per 100 games. Surprise explains about a fifth of that.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/surprise.md">More</a></dd>
+      <dt>Your rating hardly changes the best choice</dt>
+      <dd>Choosing by rating adds less than 0.1 points. From 2200 up, though, most of Black’s
+      gains against 1.e4 are gone.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/repertoire.md">More</a></dd>
+      <dt>Your style hardly changes it either</dt>
+      <dd>Choosing by playing style adds about 0.015 points.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/phase_5.md">More</a></dd>
+      <dt>Less theory is not better by itself</dt>
+      <dd>You can avoid a lot of theory without losing points, but only with the right moves.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/theory.md">More</a></dd>
+      <dt>No opening clearly teaches more than another</dt>
+      <dd>Players who took up 1...c6 did slightly better in their other games, but were already doing so
+      before.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/learning.md">More</a></dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>How far to trust this</h2>
+    <ul>
+      <li>These are comparisons, not proof that changing openings would help. Players who switched and
+      kept a new move did no better later on.</li>
+      <li>All of it is blitz. Slower games may differ.</li>
+      <li>The gains are small. Playing something you enjoy and know well matters more.</li>
+      <li>Only the first move or two are covered, not whole openings.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p>Your browser gets the games straight from Lichess. Nothing about you is stored or sent anywhere
+  else. This site is not part of Lichess.</p>
+  <p><a href="https://github.com/JamesYouL2/chess_opening_analysis">Code and full reports</a></p>
+</footer>
+</body>
+</html>
