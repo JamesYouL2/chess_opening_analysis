@@ -29,6 +29,8 @@ move trees, and a comparison of your own openings with the best moves.
   they are gone. ([transpositions](reports/transpositions.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
+- **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
+  1.b4 do well for players who know them and badly for newcomers. ([specialists](reports/specialists.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
@@ -55,6 +57,7 @@ These are comparisons of games that were played, not proof that changing opening
 |---|---|
 | [transpositions](reports/transpositions.md) | Which repertoires do best with move orders merged? Do gambits work? Does it hold in 2026 and among masters? |
 | [repertoire](reports/repertoire.md) | Which first moves are best for new players and for specialists? |
+| [specialists](reports/specialists.md) | Do players who know an opening well need different moves? |
 | [lines](reports/lines.md) | Are some moves better at moves 2 to 5? |
 | [punishable](reports/punishable.md) | Which opening moves can be punished? |
 | [critical](reports/critical.md) | Where are games won, and does Stockfish agree? |
@@ -119,6 +122,7 @@ ones are in `reports/`.
 | [learning](.github/workflows/learning.yml) | What players gain in their other games |
 | [critical](.github/workflows/critical.yml) | Stockfish on every position of 20,000 games |
 | [transpositions](.github/workflows/transpositions.yml) | Whole repertoires, gambits, and the tests on 2026 and masters |
+| [specialists](.github/workflows/specialists.yml) | The same for specialists, from the games of a recent run of transpositions |
 | [masters](.github/workflows/masters.yml) | Repertoires from the Lichess masters database |
 
 ### The page

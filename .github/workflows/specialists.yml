@@ -9,9 +9,6 @@ on:
         description: Run of transpositions.yml from the last two days whose games to count
       counts:
         description: Or an earlier run of this workflow, to only estimate again
-  push: # temporary, until this file is on main
-    branches: [masters-database]
-    paths: [.github/workflows/specialists.yml]
 
 permissions:
   contents: read
@@ -44,7 +41,7 @@ jobs:
 
   collect:
     needs: test
-    if: ${{ !inputs.counts && github.event_name != 'push' }} # temporary, like the push above
+    if: ${{ !inputs.counts }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -93,7 +90,7 @@ jobs:
           pattern: known-*
           path: data/transpositions
           merge-multiple: true
-          run-id: ${{ inputs.counts || (github.event_name == 'push' && '53053687044') || github.run_id }}
+          run-id: ${{ inputs.counts || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
