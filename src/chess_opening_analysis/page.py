@@ -97,6 +97,7 @@ def main() -> None:
             "ownGames": settings.own_games,
             "specialistFrom": repertoire.specialist_from,
             "punishable": settings.punishable,
+            "margin": settings.margin,
             "topRating": settings.top_rating,
         },
         "positions": positions(Path(settings.lists), repertoire.common_share),

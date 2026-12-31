@@ -1,0 +1,146 @@
+# Which moves score best at moves 2 to 5? search and confirm divide the games of each period by
+# player, summarize (a bucket of players each) -> estimate. Takes about 40 minutes, most of it
+# for getting April and May from Hugging Face.
+name: Deeper lines
+
+on:
+  workflow_dispatch:
+  # Temporary: manual runs only work once this file is on the default branch.
+  push:
+    paths: [.github/workflows/lines.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lines-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Bump together with the bucket list below.
+  BUCKETS: "12"
+  ARGS: --config config.every.toml --data-dir data
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  search:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          # June's files are five times larger, because they have full move lists.
+          - { month: 2025-06, part: 1/4 }
+          - { month: 2025-06, part: 2/4 }
+          - { month: 2025-06, part: 3/4 }
+          - { month: 2025-06, part: 4/4 }
+          - { month: 2025-07, part: 1/2 }
+          - { month: 2025-07, part: 2/2 }
+          - { month: 2025-08, part: 1/2 }
+          - { month: 2025-08, part: 2/2 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Download and verify
+        run: >
+          uv run chess-opening-fetch $ARGS --no-combine
+          --months ${{ matrix.month }} --part ${{ matrix.part }}
+      - name: Split by player
+        run: >
+          uv run chess-opening-lines split $ARGS --memory-limit 10GB --buckets $BUCKETS
+          --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-search-${{ strategy.job-index }}
+          path: data/lines/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  confirm:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        month: ["2025-04", "2025-05"]
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6] # about 11 files each, at 2 minutes a file
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Extract from Hugging Face
+        run: >
+          uv run chess-opening-analysis $ARGS --extract-only
+          --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - name: Split by player
+        run: >
+          uv run chess-opening-lines split $ARGS --memory-limit 10GB
+          --buckets $BUCKETS --month ${{ matrix.month }} --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: split-confirm-${{ strategy.job-index }}
+          path: data/lines/split
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  summarize:
+    needs: [search, confirm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        bucket: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: split-*
+          path: data/lines/split
+          merge-multiple: true
+      # Only this bucket is needed, and the disk is small.
+      - run: find data/lines/split -mindepth 2 -maxdepth 2 ! -name "bucket=${{ matrix.bucket }}" -exec rm -r {} +
+      - run: uv run chess-opening-lines summarize $ARGS --memory-limit 10GB --bucket ${{ matrix.bucket }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: summary-${{ matrix.bucket }}
+          path: |
+            data/lines/search
+            data/lines/confirm
+          retention-days: 14
+          if-no-files-found: error
+
+  estimate:
+    needs: summarize
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: data/lines
+          merge-multiple: true
+      - run: uv run chess-opening-lines estimate $ARGS --buckets $BUCKETS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/lines/results
+          retention-days: 90
+          if-no-files-found: error

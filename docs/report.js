@@ -50,7 +50,7 @@ const median = (values) => {
   const half = sorted.length / 2;
   return (sorted[Math.floor(half)] + sorted[Math.ceil(half) - 1]) / 2;
 };
-const overlap = (a, b) => a[1] <= b[2] && b[1] <= a[2];
+const overlap = (a, b, margin) => a[1] <= b[2] + margin && b[1] <= a[2] + margin;
 
 /**
  * Judge every move at a position, for a player with these games (none for the general lists).
@@ -59,9 +59,11 @@ const overlap = (a, b) => a[1] <= b[2] && b[1] <= a[2];
  * of players new to it otherwise. `verdict`: "avoid" if clearly worse than the usual move, "good"
  * for the best move now and all whose intervals overlap with it, "later" if specialists do clearly
  * better than that. The best is the one with the highest lower bound, so that a move with little
- * data cannot tie with everything.
+ * data cannot tie with everything. Differences below `settings.margin` count as none, as the
+ * ranges cover chance but not hidden biases.
  */
 export function judge(position, games, settings) {
+  const { margin } = settings;
   const own = new Map();
   for (const game of games) {
     const move = game.plies[position.prefix.length];
@@ -94,9 +96,11 @@ export function judge(position, games, settings) {
   });
   const best = moves.filter((m) => m.listed).sort((a, b) => b.edge[1] - a.edge[1])[0];
   for (const move of moves) {
-    if (move.listed && move.edge[2] >= 0 && overlap(move.edge, best.edge)) move.verdict = "good";
-    else if (!move.known && move.expert && move.expert[1] > best.edge[2]) move.verdict = "later";
-    else if (move.edge && move.edge[2] < 0) move.verdict = "avoid";
+    const worse = move.edge && move.edge[2] < -margin;
+    if (move.listed && !worse && overlap(move.edge, best.edge, margin)) move.verdict = "good";
+    else if (!move.known && move.expert && move.expert[1] > best.edge[2] + margin) {
+      move.verdict = "later";
+    } else if (worse) move.verdict = "avoid";
   }
   return { moves, best };
 }

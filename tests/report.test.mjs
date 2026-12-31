@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { buildReport, judge, numbered, parseGame } from "../docs/report.js";
 
 const settings = {
-  ratingGames: 3, minGames: 10, ownGames: 30, specialistFrom: 30, punishable: 60, topRating: 2200,
+  ratingGames: 3, minGames: 10, ownGames: 30, specialistFrom: 30, punishable: 60, margin: 0, topRating: 2200,
 };
 const line = Array.from({ length: 1201 }, (_, i) => i / 1200);
 const expected = { white: { "180+0": line, other: line.map(() => 0.5) }, black: { other: line } };
@@ -77,6 +77,13 @@ test("a move with little data does not make bad moves look good", () => {
   const { best, moves: judged } = judge({ ...first, moves }, [], settings);
   assert.equal(best.name, "e4");
   assert.deepEqual(verdicts(judged), { e4: "good", a3: "good", h3: "avoid" });
+});
+
+test("differences within the margin count as none", () => {
+  const moves = { e4: both([0, 0, 0]), c4: both([1.5, 1.4, 1.6]), d4: both([1, 0.9, 1.1]), h3: both([-0.5, -0.6, -0.4]) };
+  const judged = (margin) => verdicts(judge({ ...first, moves }, [], { ...settings, margin }).moves);
+  assert.deepEqual(judged(0), { e4: null, c4: "good", d4: null, h3: "avoid" });
+  assert.deepEqual(judged(0.5), { e4: null, c4: "good", d4: "good", h3: null });
 });
 
 test("the report adds up what the main moves could gain", () => {

@@ -74,7 +74,8 @@ function positionSection(p, average, settings) {
       el("td", {}, tag),
       el("td", { class: "number" }, move.games ? count(move.games) : "–"),
       el("td", { class: "number" }, move.edge
-        ? move.usual ? "0" : `${signed(move.edge[0])} (${signed(move.edge[1])} to ${signed(move.edge[2])})`
+        ? move.usual ? "0" : `${signed(move.edge[0])} (${signed(move.edge[1] - settings.margin)} to ` +
+            `${signed(move.edge[2] + settings.margin)})`
         : "not enough data"),
       el("td", { class: "number" }, move.own
         ? `${signed(move.own[0] - mean)} ± ${move.own[1].toFixed(1)}`
@@ -113,7 +114,7 @@ function showReport(player, games, data) {
       el("p", { class: "total" }, el("b", {}, `${signed(report.total)} points per 100 games`),
         ` is what the best moves would add in all, or roughly ` +
         `${Math.round(RATING_PER_POINT * report.total)} rating points, if other players’ results ` +
-        `held for you.`),
+        `held for you. This is a rough figure.`),
       el("div", { class: "scroll" }, el("table", {},
         head("Position", el("th", { scope: "col", class: "extra" }, "Games"), "You mostly play", "Good now", "Gain"), summary)),
     );
@@ -131,10 +132,10 @@ function showReport(player, games, data) {
       el("h2", {}, "Position by position"),
       el("p", {}, "Moves you have played 30 or more times are judged by the results of players who " +
         "also know them well, and other moves by those of players new to them."),
-      el("p", {}, el("b", {}, "Others’ result"), " is points per 100 games over the usual move, with a " +
-        "95% range. ", el("b", {}, "Your result"), " compares your games with your own average with " +
-        "that color, allowing for the opponents’ ratings. Its range is wide, so trust it only " +
-        "when the difference is large."),
+      el("p", {}, el("b", {}, "Others’ result"), " is points per 100 games over the usual move. The " +
+        "range allows for chance, and for half a point of bias that we cannot rule out. ", el("b", {}, "Your result"), " compares your games with your own average with " +
+        "that color, allowing for the opponents’ ratings. Do not choose an opening by it: showing " +
+        "that one move is 2 points better for you would take about 17,000 games."),
       ...report.positions.map((p) => positionSection(p, report.average, settings)),
     );
   }

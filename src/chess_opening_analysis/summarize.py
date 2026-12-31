@@ -22,7 +22,8 @@ from chess_opening_analysis.nodes import NODE_PARAMETERS, PRIOR_GAMES, node_game
 FILES_AT_ONCE = 8
 
 _SPLIT = """
-    SELECT player, color, player_elo, opp_elo, time_control, score, timestamp, plies[1:3] AS plies,
+    SELECT player, color, player_elo, opp_elo, time_control, score, timestamp,
+        plies[1:$plies] AS plies,
         -- Not hash(), so that machines agree whatever their DuckDB version.
         ('0x' || left(md5(player), 8))::BIGINT % $buckets AS bucket
     FROM read_parquet($files, hive_partitioning = false)
@@ -31,7 +32,12 @@ _SPLIT = """
 
 
 def split(
-    files: Sequence[Path], out: Path, buckets: int, train: bool, memory_limit: str = "3GB"
+    files: Sequence[Path],
+    out: Path,
+    buckets: int,
+    train: bool,
+    memory_limit: str = "3GB",
+    plies: int = 3,
 ) -> None:
     """Write `out/bucket=N/`, and counts of the training games for the expected score."""
     shutil.rmtree(out, ignore_errors=True)
@@ -43,7 +49,7 @@ def split(
                 f"COPY ({_SPLIT}) TO '{out}' (FORMAT parquet, COMPRESSION zstd, "
                 f"PARTITION_BY (bucket), FILENAME_PATTERN 'files_{i:03}_{{i}}', "
                 "OVERWRITE_OR_IGNORE)",
-                {"files": paths[i : i + FILES_AT_ONCE], "buckets": buckets},
+                {"files": paths[i : i + FILES_AT_ONCE], "buckets": buckets, "plies": plies},
             )
         written = fetch_row(
             con,
@@ -62,14 +68,21 @@ def split(
 
 
 def split_month(
-    data: Path, month: str, part: str, out: Path, buckets: int, counts: bool, memory_limit: str
+    data: Path,
+    month: str,
+    part: str,
+    out: Path,
+    buckets: int,
+    counts: bool,
+    memory_limit: str,
+    plies: int = 3,
 ) -> None:
     """Split the local files of one month. `part` names the output, as in fetching."""
     files = sorted((data / f"games/month={month}").glob("*.parquet"))
     if not files:
         raise FileNotFoundError(f"no files for {month} in {data}")
     label = f"{month}-{part.replace('/', '-of-')}"
-    split(files, out / "split" / label, buckets, counts, memory_limit)
+    split(files, out / "split" / label, buckets, counts, memory_limit, plies)
     print(f"split {len(files)} files of {month}", flush=True)
 
 
