@@ -22,8 +22,9 @@ points per 100 games beyond what the rating gap and the color predict.
 
 import argparse
 import json
+from array import array
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from multiprocessing import Pool
@@ -203,13 +204,13 @@ Policy = dict[int, str]  # the move in each position
 
 @dataclass
 class Total:
-    """`Games` of some of the players together."""
+    """`Games` of some of the players together. Arrays, as lists take four times the memory."""
 
-    count: list[float]
-    points: list[float]
-    played: list[float]
-    scored: list[float]
-    means: dict[float, list[float]] = field(default_factory=dict)  # by prior, once asked for
+    count: Sequence[float]
+    points: Sequence[float]
+    played: Sequence[float]
+    scored: Sequence[float]
+    means: dict[float, Sequence[float]] = field(default_factory=dict)  # by prior, once asked for
 
 
 @dataclass
@@ -223,7 +224,7 @@ class Games:
 
     def of(self, use: np.ndarray | list) -> Total:
         every = (self.count, self.points, self.played, self.scored)
-        return Total(*(x[:, use].sum(axis=1).tolist() for x in every))
+        return Total(*(array("d", x[:, use].sum(axis=1).tobytes()) for x in every))
 
     def views(self) -> tuple[list[Total], list[Total], Total]:
         """The two halves, each group of players, and everyone."""
@@ -278,12 +279,13 @@ class Tree:
             for edge, child in moves.values():
                 self.into[child].append((edge, node))
 
-    def means(self, games: Total, prior: float) -> list[float]:
+    def means(self, games: Total, prior: float) -> Sequence[float]:
         """Each position's average, drawn towards that of the positions before it."""
         if prior in games.means:
             return games.means[prior]
         count, points, played = games.count, games.points, games.played
-        means = games.means[prior] = []
+        means = array("d")
+        games.means[prior] = means
         for node, into in enumerate(self.into):  # positions are in the order of their half-moves
             weight = sum(played[edge] for edge, _ in into)
             if weight:
@@ -513,38 +515,55 @@ def tree(folder: Path, out: Path, color: str, draws: int, processes: int) -> Non
     case = Case(folder, color)
     with Pool(processes) as pool:
         null = pool.map(case.chance, np.random.SeedSequence(1).spawn(draws), 1)
-    rows, levels = [], []
+    rows: dict[tuple[str, str], dict] = {}
+    levels: dict[tuple[str, str, str], dict] = {}
+    policies: dict[tuple[str, str], list[Policy]] = {}
     for kind, t in case.trees.items():
-        views = {name: t.games(sums).views() for name, sums in case.lines.sums.items()}
-        halves, _, every = views["all"]
-        for start in case.starts(kind):
-            measure = partial(compare, t, start)
-            policies = [t.solve(half, start) for half in halves]
-            row: dict = {"color": color, "kind": kind, "start": " ".join(start) or "free choice"}
-            chance = np.array([x[kind, " ".join(start)] for x in null])
-            best, new, other = (measure(views[x], policies) for x in ("all", "new", "other"))
-            usual, other_usual = measure(views["all"]), measure(views["other"])
-            policy = t.solve(every, start)
-            pawns = t.reached(every, policy, start, case.pawns) if kind != "by order" else None
-            rows.append(
-                row
-                | {"repertoire": best[0], "error": max(best[1], chance.std())}
-                | {"chance": chance.mean(), "new_players": new[0], "new_error": new[1]}
-                | {"other": other[0], "other_error": other[1], "other_usual": other_usual[0]}
-                | {"usual_play": usual[0], "usual_error": usual[1], "pawns": pawns}
-            )
-            if kind == "by order":
+        starts = {" ".join(start): start for start in case.starts(kind)}
+        # One set of games at a time, as all of them do not fit in memory.
+        for name, sums in case.lines.sums.items():
+            if kind == "by order" and name.startswith("level"):
                 continue
-            for i, level in enumerate(LEVEL_NAMES):
-                view = views[f"level {i}"]
-                own = [t.solve(half, start) for half in view[0]]
-                row |= {"level": level, "games": int(view[2].count[t.at(start)])}
-                names = {"usual": None, "repertoire": policies, "chosen": own}
-                for name, used in names.items():
-                    row[name], row[f"{name}_error"] = measure(view, used)
-                levels.append(row.copy())
-    pl.DataFrame(rows).write_csv(out / f"repertoires-{color}.csv", float_precision=3)
-    pl.DataFrame(levels).write_csv(out / f"levels-{color}.csv", float_precision=3)
+            views = t.games(sums).views()
+            halves, _, every = views
+            for text, start in starts.items():
+                at = kind, text
+                known: dict = {"color": color, "kind": kind, "start": text or "free choice"}
+                if name == "all":
+                    policies[at] = [t.solve(half, start) for half in halves]
+                usual, best = compare(t, start, views), compare(t, start, views, policies[at])
+                if name == "all":
+                    chance = np.array([x[at] for x in null])
+                    pawns = None
+                    if kind != "by order":
+                        pawns = t.reached(every, t.solve(every, start), start, case.pawns)
+                    rows[at] = known | {
+                        "repertoire": best[0], "error": max(best[1], chance.std()),
+                        "chance": chance.mean(), "new_players": None, "new_error": None,
+                        "other": None, "other_error": None, "other_usual": None,
+                        "usual_play": usual[0], "usual_error": usual[1], "pawns": pawns,
+                    }  # fmt: skip
+                elif name == "new":
+                    rows[at] |= {"new_players": best[0], "new_error": best[1]}
+                elif name == "other":
+                    rows[at] |= {"other": best[0], "other_error": best[1], "other_usual": usual[0]}
+                else:
+                    own = compare(t, start, views, [t.solve(half, start) for half in halves])
+                    level = LEVEL_NAMES[int(name.split()[1])]
+                    levels[*at, level] = (
+                        known
+                        | {"level": level, "games": int(every.count[t.at(start)])}
+                        | {"usual": usual[0], "usual_error": usual[1]}
+                        | {"repertoire": best[0], "repertoire_error": best[1]}
+                        | {"chosen": own[0], "chosen_error": own[1]}
+                    )
+            del views, halves, every  # before the next set is made
+    by_level = [
+        levels[*at, level] for at in rows for level in LEVEL_NAMES if (*at, level) in levels
+    ]
+    table = pl.DataFrame(list(rows.values()))
+    table.write_csv(out / f"repertoires-{color}.csv", float_precision=3)
+    pl.DataFrame(by_level).write_csv(out / f"levels-{color}.csv", float_precision=3)
 
 
 def newcomers(folder: Path, out: Path, color: str, draws: int, processes: int) -> None:
