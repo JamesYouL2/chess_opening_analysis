@@ -154,3 +154,13 @@ max_detectable = 10.0 # rating points
 black_vs_e4 = ["c6", "e5", "c5", "e6", "d5"]
 white_move_1 = ["d4", "c4", "e4", "Nf3"]
 black_vs_d4 = ["d5", "Nf6", "c5", "e6", "g6", "e5"]
+
+# Phase 6: the page that reports on one player. Moves are "new" or "specialist" as in [repertoire].
+[page]
+model = "reports/phase_2" # expected scores
+lists = "reports/repertoire"
+rating_games = 50 # the player's rating is the median over the last ones
+min_games = 10 # at a position, for advice on it
+own_games = 30 # with a move, to show the player's own result with it
+punishable = 60 # centipawns given up, as in reports/punishable.md
+top_rating = 2200 # from here on, Black's gains against 1.e4 are gone (Phase 2)

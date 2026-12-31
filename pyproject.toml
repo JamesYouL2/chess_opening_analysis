@@ -24,6 +24,7 @@ chess-opening-learning = "chess_opening_analysis.learning:main"
 chess-opening-familiarity = "chess_opening_analysis.familiarity:main"
 chess-opening-surprise = "chess_opening_analysis.surprise:main"
 chess-opening-repertoire = "chess_opening_analysis.repertoire:main"
+chess-opening-page = "chess_opening_analysis.page:main"
 chess-opening-theory = "chess_opening_analysis.theory:main"
 chess-opening-feasibility = "chess_opening_analysis.feasibility:main"
 

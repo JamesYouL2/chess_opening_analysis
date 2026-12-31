@@ -93,4 +93,12 @@ in their other games after taking up a move, compared with players who took up a
 
 `uv run chess-opening-theory` compares how well moves score with how much theory they have.
 
+### The page
+
+[jamesyoul2.github.io/chess_opening_analysis](https://jamesyoul2.github.io/chess_opening_analysis/)
+compares a Lichess player's openings with the best moves. It is served from `docs/`, and the
+browser does all the work. After changing the lists or `[page]` in `config.every.toml`, run
+`uv run chess-opening-page` to update `docs/data.json`. To try it locally:
+`python3 -m http.server -d docs`. Lichess refuses headless browsers, so test in a normal one.
+
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.
