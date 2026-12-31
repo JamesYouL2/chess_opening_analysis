@@ -141,52 +141,75 @@ def in_order(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+# Moves for players new to the lines: the "same" as for everyone, as those "chosen" from their games
+# alone did worse.
+NEWCOMERS = "same"
+
+
+def moves_of(lines: pl.DataFrame, start: list[str]) -> list[dict[str, Any]]:
+    return in_order(
+        [
+            {
+                "after": line["after"] or "",
+                "move": line["move"],
+                "share": line["reached"],
+                "score": line["move"] and [line["average"], line["error"]],
+                "pawns": line["pawns"],
+                "also": (line["also"] or "").split(),
+                "joins": line["joins"],
+                "unsure": line["agree"] == 0 and not line["also"],
+            }
+            for line in lines.iter_rows(named=True)
+            if len((line["after"] or "").split()) >= len(start)
+        ]
+    )
+
+
 def repertoires(folder: Path) -> dict[str, Any]:
-    """Whole repertoires to move 5, with sound moves only and with any, and known gambits."""
-    scores = pl.read_csv(folder / "repertoires.csv").filter(pl.col("start") != "free choice")
-    lines = pl.read_csv(folder / "lines.csv", infer_schema_length=None)
-    levels = pl.read_csv(folder / "levels.csv")
+    """Whole repertoires to move 5, with sound moves only and with any, and known gambits.
+
+    Each for everyone, and for players new to the lines.
+    """
+
+    def table(name: str) -> pl.DataFrame:
+        return pl.read_csv(folder / f"{name}.csv", infer_schema_length=None)
+
+    scores, lines, levels = table("repertoires"), table("lines"), table("levels")
+    fresh, fresh_lines = table("newcomers"), table("newcomer-lines").filter(moves=NEWCOMERS)
     groups = []
     for key, (title, color, first) in GROUPS.items():
         starts: dict[str, dict[str, Any]] = {}
         own = pl.col("start").str.count_matches(" ") == (1 if first else 0)
         here = scores.filter(own, pl.col("start").str.starts_with(first), color=color)
-        for row in here.iter_rows(named=True):
+        for row in here.filter(pl.col("start") != "free choice").iter_rows(named=True):
             kind = {"best": "any", "sound": "sound"}.get(row["kind"])
             if kind is None:
                 continue
             start = row["start"].split()
-            entry = starts.setdefault(row["start"], {"start": start, "sound": None})
-            entry["usual"] = row["usual_play"]
-            found = lines.filter(color=color, kind=row["kind"], start=row["start"])
-            entry[kind] = {
-                "score": [row["repertoire"], round(1.96 * row["error"], 3)],
-                "fresh": [row["new_players"], round(1.96 * row["new_error"], 3)],
-                "pawns": row["pawns"],
-                "levels": [
-                    [value, round(1.96 * error, 3)]
-                    for value, error in levels.filter(
-                        color=color, kind=row["kind"], start=row["start"]
-                    )
-                    .select("repertoire", "repertoire_error")
-                    .iter_rows()
-                ],
-                "lines": in_order(
-                    [
-                        {
-                            "after": line["after"] or "",
-                            "move": line["move"],
-                            "share": line["reached"],
-                            "score": line["move"] and [line["average"], line["error"]],
-                            "pawns": line["pawns"],
-                            "also": (line["also"] or "").split(),
-                            "joins": line["joins"],
-                            "unsure": line["agree"] == 0 and not line["also"],
-                        }
-                        for line in found.iter_rows(named=True)
-                        if len((line["after"] or "").split()) >= len(start)
-                    ]
+            same = {"color": color, "kind": row["kind"], "start": row["start"]}
+            new = fresh.row(
+                by_predicate=pl.all_horizontal(
+                    pl.col(name) == value for name, value in same.items()
                 ),
+                named=True,
+            )
+            entry = starts.setdefault(row["start"], {"start": start, "sound": None})
+            entry["usual"] = {"everyone": row["usual_play"], "new": new["usual"]}
+            rated = levels.filter(**same).select("repertoire", "repertoire_error")
+            entry[kind] = {
+                "everyone": {
+                    "score": [row["repertoire"], round(1.96 * row["error"], 3)],
+                    "pawns": row["pawns"],
+                    "levels": [
+                        [value, round(1.96 * error, 3)] for value, error in rated.iter_rows()
+                    ],
+                    "lines": moves_of(lines.filter(**same), start),
+                },
+                "new": {
+                    "score": [new[NEWCOMERS], round(1.96 * new[f"{NEWCOMERS}_error"], 3)],
+                    "pawns": new[f"{NEWCOMERS}_pawns"],
+                    "lines": moves_of(fresh_lines.filter(**same), start),
+                },
             }
         groups.append({"id": key, "title": title, "starts": list(starts.values())})
     gambits = [

@@ -77,7 +77,8 @@ def test_repertoires_can_be_followed() -> None:
     assert [len(group["starts"]) for group in data["groups"]] == [4, 10, 10]
     for group in data["groups"]:
         kinds = [start[kind] for start in group["starts"] for kind in ("sound", "any")]
-        for line in (line for kind in kinds if kind for line in kind["lines"]):
+        found = [kind[players] for kind in kinds if kind for players in ("everyone", "new")]
+        for line in (line for repertoire in found for line in repertoire["lines"]):
             board = after(line["after"])
             if line["move"]:
                 assert board.turn == (group["id"] == "white")

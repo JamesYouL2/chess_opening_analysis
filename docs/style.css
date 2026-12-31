@@ -58,7 +58,8 @@ tbody th { font-weight: 600; }
 .tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--line); margin-top: 1.25rem; }
 .tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); }
 .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
-.choice { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 1rem 0; padding: 0; border: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 3rem; margin: 1rem 0; }
+.choice { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: 0; border: 0; }
 .choice legend { padding: 0; font-size: .9rem; color: var(--soft); }
 .choice label { display: flex; flex: none; align-items: center; gap: .45rem; min-height: 2.5rem; font-size: 1rem; color: var(--ink); }
 .choice input[type="radio"] { width: 1.1rem; min-height: 0; height: 1.1rem; margin: 0; accent-color: var(--accent); }

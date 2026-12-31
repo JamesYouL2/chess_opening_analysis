@@ -2,6 +2,7 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
+import polars as pl
 import pytest
 import transpositions as tr
 
@@ -105,3 +106,25 @@ def test_games_are_divided_and_counted(tmp_path: Path) -> None:
     games, points = main.sums["other"]
     assert games[0].sum() == 5000
     assert np.abs(points).max() < 1e-6
+
+
+def test_newcomers_get_moves_that_suit_them(tmp_path: Path, monkeypatch) -> None:
+    """Regulars do well with one move, and players new to the line with the other."""
+    found = lines({"e4 e5 Nf3": (100_000, 5.0), "e4 e5 Nc3": (100_000, 1.0)})
+    games, _ = found.sums["all"]
+    wins = {"e4 e5 Nf3": -2.0, "e4 e5 Nc3": 3.0}
+    totals = np.array(
+        [sum(v * games[0] / 2 for k, v in wins.items() if k.startswith(x)) for x in found.names]
+    )
+    found.sums["new"] = (games / 2, totals / 2)
+    pawns = {tr.epd(x): 0.0 for x in found.names}
+    monkeypatch.setattr(tr, "read", lambda *_: found)
+    monkeypatch.setattr(tr, "stockfish", lambda *_: pawns)
+    monkeypatch.setattr(tr, "STARTS", {"white": [("e4",)]})
+    tr.newcomers(tmp_path, tmp_path, "white", draws=2, processes=1)
+    table = pl.read_csv(tmp_path / "newcomers-white.csv")
+    assert table["same"].to_list() == pytest.approx([-2, -2])
+    assert table["chosen"].to_list() == pytest.approx([3, 3])
+    assert table["gain"].to_list() == pytest.approx([5, 5])
+    moves = pl.read_csv(tmp_path / "newcomer-lines-white.csv").filter(after="e4 e5", kind="best")
+    assert dict(moves.select("moves", "move").iter_rows()) == {"same": "Nf3", "chosen": "Nc3"}

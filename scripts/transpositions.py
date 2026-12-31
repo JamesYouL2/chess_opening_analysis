@@ -6,6 +6,7 @@
     tree         best repertoires to move 5, chosen on half of the players and scored on the others
     prepare      what each further move of a repertoire adds, up to move 8
     lines        the moves of those repertoires, and how much merging the orders matters
+    newcomers    the same for players new to the lines: with moves chosen from their games alone
     gambits      how well-known gambits score for the side that offers them
     sidesteps    ways to avoid the Nimzo-Indian and the Benoni
     combine      one table for both colors, from the results of a run (--data is their folder)
@@ -464,9 +465,11 @@ class Case:
     def starts(self, kind: str) -> list[tuple[str, ...]]:
         return [x for x in STARTS[self.color] if self.trees[kind].allows(x)]
 
-    def chance(self, seed: np.random.SeedSequence) -> dict[tuple[str, str], float]:
+    def chance(
+        self, seed: np.random.SeedSequence, players: str = "all"
+    ) -> dict[tuple[str, str], float]:
         """What the repertoires would score if results were random."""
-        sums = self.lines.scramble(self.lines.sums["all"], np.random.default_rng(seed))
+        sums = self.lines.scramble(self.lines.sums[players], np.random.default_rng(seed))
         out = {}
         for kind, t in self.trees.items():
             games = t.games(sums)
@@ -522,6 +525,53 @@ def tree(folder: Path, out: Path, color: str, draws: int, processes: int) -> Non
                 levels.append(row.copy())
     pl.DataFrame(rows).write_csv(out / f"repertoires-{color}.csv", float_precision=3)
     pl.DataFrame(levels).write_csv(out / f"levels-{color}.csv", float_precision=3)
+
+
+def newcomers(folder: Path, out: Path, color: str, draws: int, processes: int) -> None:
+    """Repertoires for players new to the lines, all scored on their games.
+
+    `same` has the moves chosen from everyone's games, and `chosen` those from the games of new
+    players alone; `gain` is the difference. The page uses the second only if they gain on average.
+    How often a line comes up is counted in everyone's games.
+    """
+    case = Case(folder, color)
+    del case.trees["by order"]
+    with Pool(processes) as pool:
+        seeds = np.random.SeedSequence(2).spawn(draws)
+        null = pool.map(partial(case.chance, players="new"), seeds, 1)
+    rows, moves = [], []
+    for kind, t in case.trees.items():
+        games = {name: t.games(case.lines.sums[name]) for name in ("all", "new")}
+        views = {name: g.views() for name, g in games.items()}
+        for start in filter(None, case.starts(kind)):
+            row: dict = {"color": color, "kind": kind, "start": " ".join(start)}
+            chance = np.array([x[kind, " ".join(start)] for x in null])
+            new = views["new"]
+            usual = compare(t, start, new)
+            found = {"color": color, "kind": kind, "start": " ".join(start)}
+            row |= {"usual": usual[0], "usual_error": usual[1], "chance": chance.mean()}
+            alone = {}
+            for name, source in (("same", "all"), ("chosen", "new")):
+                halves, _, every = views[source]
+                alone[name] = [t.solve(half, start) for half in halves]
+                score, error = compare(t, start, new, alone[name])
+                policy = t.solve(every, start)  # last, as `choices` needs its options
+                row |= {name: score, f"{name}_error": max(error, chance.std())}
+                row |= {f"{name}_pawns": t.reached(views["all"][2], policy, start, case.pawns)}
+                moves += [
+                    found | {"moves": name} | x
+                    for x in choices(
+                        t, games["new"], views["all"][2], policy, alone[name], start, case.pawns
+                    )
+                ]
+            row["gain"], row["gain_error"] = tested(
+                partial(gain, t, start, alone["chosen"], alone["same"]), new
+            )
+            rows.append(row)
+    pl.DataFrame(rows).write_csv(out / f"newcomers-{color}.csv", float_precision=3)
+    pl.DataFrame(moves, infer_schema_length=None).write_csv(
+        out / f"newcomer-lines-{color}.csv", float_precision=4
+    )
 
 
 def compare(
@@ -801,7 +851,8 @@ def sidesteps(folder: Path, out: Path) -> None:
 
 def combine(folder: Path, out: Path) -> None:
     """The tables of a run in one folder, White's rows before Black's."""
-    for name in ("repertoires", "levels", "prepare", "lines", "orders", "book"):
+    both = "repertoires levels prepare lines orders book newcomers newcomer-lines"
+    for name in both.split():
         parts = [next(folder.glob(f"*/{name}-{color}.csv")) for color in ("white", "black")]
         (header, *white), (same, *black) = (x.read_text().splitlines() for x in parts)
         assert header == same
@@ -923,7 +974,8 @@ def depth(out: Path, processes: int) -> None:
 
 
 STEPS = [
-    "split", "collect", "evaluate", "tree", "prepare", "lines", "gambits", "sidesteps",
+    "split", "collect", "evaluate", "tree", "prepare", "lines", "newcomers",
+    "gambits", "sidesteps",
     "combine", "families", "depth",
 ]  # fmt: skip
 
@@ -960,6 +1012,8 @@ def main() -> None:
             prepare(args.data, args.out, args.color)
         case "lines":
             list_lines(args.data, args.out, args.color)
+        case "newcomers":
+            newcomers(args.data, args.out, args.color, args.draws, args.processes)
         case "gambits":
             gambits(args.data, args.out)
         case "sidesteps":
