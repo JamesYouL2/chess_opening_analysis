@@ -118,7 +118,7 @@ function repertoirePanel(group, state, redraw) {
   return parts;
 }
 
-function gambitsTable(gambits) {
+function gambitsTable(gambits, title) {
   const body = el("tbody");
   for (const gambit of gambits) {
     body.append(row([
@@ -134,17 +134,23 @@ function gambitsTable(gambits) {
     ]));
   }
   return el("div", { class: "scroll" }, el("table", {},
-    head("Gambit", "Moves", "Score", "All moves there", "New to it", LEVELS[0], LEVELS[3], "Stockfish", "Games"), body));
+    head(title, "Moves", "Score", "All moves there", "New to it", LEVELS[0], LEVELS[3], "Stockfish", "Games"), body));
 }
 
 function gambitsPanel(gambits) {
   return [
-    el("p", {}, "How well-known gambits score for the side that offers them, whatever follows. ",
-      el("b", {}, "All moves there"), " is the average in the position where the gambit is offered. " +
-      "The gambit does better than usual if its score is clearly higher than that."),
-    ...["white", "black"].flatMap((color) => [
-      el("h3", {}, color === "white" ? "For White" : "For Black"),
-      gambitsTable(gambits.filter((gambit) => gambit.color === color)),
+    el("p", {}, "A gambit here gives up more than half a pawn from the starting position, by Stockfish: " +
+      "below about −0.2 for White or −0.8 for Black, as White starts at +0.3."),
+    el("p", {}, "The scores are for the side that offers it, whatever follows. ",
+      el("b", {}, "All moves there"), " is the average in the position where it is offered. " +
+      "The move does better than usual if its score is clearly higher than that."),
+    ...[false, true].flatMap((sound) => [
+      ...(sound ? [el("p", {}, "The openings below are called gambits, but are sound by the same rule.")] : []),
+      ...["White", "Black"].flatMap((side) => [
+        el("h3", {}, sound ? `Sound openings for ${side}` : `Gambits for ${side}`),
+        gambitsTable(gambits.filter((x) => x.sound === sound && x.color === side.toLowerCase()),
+          sound ? "Opening" : "Gambit"),
+      ]),
     ]),
   ];
 }

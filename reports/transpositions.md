@@ -23,7 +23,8 @@ best future, while opponents answer as they really do. It is chosen on half of t
 on the other half. The same steps on random results give about zero, and their spread is part of the
 ranges.
 
-"Sound" means never more than half a pawn worse than the starting position, by Stockfish 19.
+"Sound" means never more than half a pawn worse than the starting position, by Stockfish 19. With
+gambits allowed there is no such rule, except that no move may allow a forced mate.
 
 ## White
 
@@ -64,8 +65,8 @@ set before seeing this: use them only if they do better.
 
 | Reply | Usual play | Sound | Gambits allowed | New players, sound | New players, gambits |
 |---|---:|---:|---:|---:|---:|
-| 1...e5 | -0.6 | **+5.5 ± 0.2** | +6.9 ± 0.5 | +5.3 ± 0.2 | +6.0 ± 0.4 |
-| 1...Nc6 | +0.4 | **+5.3 ± 0.3** | +6.0 ± 0.3 | +4.9 ± 0.3 | +5.5 ± 0.4 |
+| 1...e5 | -0.6 | **+5.5 ± 0.2** | +6.8 ± 0.5 | +5.3 ± 0.2 | +6.0 ± 0.4 |
+| 1...Nc6 | +0.4 | **+5.3 ± 0.3** | +6.0 ± 0.3 | +4.9 ± 0.3 | +5.4 ± 0.4 |
 | 1...d5 | +1.0 | **+5.1 ± 0.3** | +6.7 ± 1.0 | +4.8 ± 0.3 | +5.9 ± 0.9 |
 | 1...e6 | +1.2 | **+4.5 ± 0.3** | +4.4 ± 0.4 | +4.1 ± 0.3 | +4.0 ± 0.4 |
 | 1...c5 | +0.8 | **+4.2 ± 0.4** | +4.2 ± 0.4 | +3.6 ± 0.4 | +3.6 ± 0.5 |
@@ -96,7 +97,7 @@ set before seeing this: use them only if they do better.
 | 1...e5 | +1.4 | not sound | +5.5 ± 0.6 | | +4.9 ± 0.6 |
 | 1...b6 | +0.1 | not sound | +1.8 ± 0.4 | | +1.5 ± 0.3 |
 
-- **1...c5:** 2.d5 Nf6 3.c4 b5 is a Benko Gambit, 2.dxc5 e6, and 2.Nf3 cxd4.
+- **1...c5:** 2.d5 Nf6 3.c4 b5 is a Benko Gambit (sound, despite its name), 2.dxc5 e6, and 2.Nf3 cxd4.
 - **1...Nf6** aims for the same Benko: 2.c4 c5 3.d5 b5.
 - **1...e5** is the Englund Gambit with 2.dxe5 d6. Stockfish has Black 1.7 pawns down.
 
@@ -104,36 +105,66 @@ Against 1.c4 a sound repertoire scores +1.2 ± 0.6, and against 1.Nf3 +2.2 ± 0.
 
 ## Do gambits work?
 
-The score of the side that offers it, whatever follows. "All moves there" is the average in the same
-position. The page has all 29.
+**A gambit here gives up more than half a pawn from the starting position, by Stockfish 19.** White starts
+at +0.34, so that is below -0.16 for White or -0.84 for Black. By this rule 17 of the 29 openings tested
+are gambits. The other 12, such as the Queen's Gambit and the Benko, are gambits in name only.
+
+The tables show the score of the side that offers it, whatever follows. "All moves there" is the
+average in the same position.
 
 | Gambit | Score | All moves there | New players | Below 1400 | 2200 and up | Stockfish |
 |---|---:|---:|---:|---:|---:|---:|
 | **White** | | | | | | |
 | Vienna | +5.2 ± 0.2 | +1.7 | +4.9 ± 0.2 | +6.6 ± 0.3 | +2.0 ± 1.0 | -0.2 |
-| Göring | +4.3 ± 0.4 | +2.4 | +3.5 ± 0.4 | +5.2 ± 0.7 | +0.3 ± 1.0 | -0.1 |
 | Danish | +3.5 ± 0.1 | +1.3 | +1.9 ± 0.1 | +3.7 ± 0.3 | -1.2 ± 0.9 | -0.5 |
-| Queen's | +1.9 ± 0.0 | +1.5 | +1.9 ± 0.0 | +2.6 ± 0.1 | +0.3 ± 0.2 | +0.2 |
+| Halloween | +2.8 ± 0.6 | +0.5 | +2.0 ± 0.7 | +3.4 ± 0.7 | -2.4 ± 1.4 | -1.7 |
+| Alapin (French) | +2.1 ± 0.6 | -1.3 | +1.7 ± 0.8 | +0.5 ± 2.4 | +1.9 ± 3.2 | -0.5 |
 | Blackmar-Diemer | +1.1 ± 0.2 | +1.5 | +0.2 ± 0.2 | -0.3 ± 0.2 | -0.1 ± 0.9 | -0.6 |
 | King's | +0.9 ± 0.1 | +0.6 | +0.8 ± 0.1 | +2.4 ± 0.1 | -1.8 ± 0.6 | -0.4 |
 | Smith-Morra | +0.5 ± 0.1 | -0.8 | 0.0 ± 0.2 | +0.7 ± 0.6 | -0.5 ± 0.6 | -0.2 |
+| Tennison | -0.2 ± 0.2 | -1.4 | -1.2 ± 0.2 | -1.1 ± 0.4 | -2.1 ± 1.9 | -0.8 |
+| Cochrane | -0.7 ± 0.7 | 0.0 | -0.6 ± 0.7 | -0.6 ± 1.7 | -1.7 ± 2.3 | -0.7 |
+| Wing (Sicilian) | -0.9 ± 0.3 | -0.8 | -1.4 ± 0.3 | -2.6 ± 0.8 | -0.5 ± 0.7 | -0.3 |
 | **Black** | | | | | | |
+| Portuguese | +4.3 ± 0.5 | +0.7 | +4.1 ± 0.7 | +0.4 ± 3.3 | +3.7 ± 0.9 | -0.9 |
 | Rousseau | +4.2 ± 0.2 | -0.1 | +3.3 ± 0.3 | +4.2 ± 0.4 | +1.5 ± 2.5 | -1.4 |
 | Stafford | +3.8 ± 0.2 | +0.7 | +3.1 ± 0.3 | +5.3 ± 0.3 | +2.0 ± 1.4 | -1.8 |
-| Schliemann | +3.7 ± 0.4 | -0.9 | +2.5 ± 0.5 | +2.1 ± 1.0 | +4.8 ± 0.7 | -0.6 |
-| Benko | +3.7 ± 0.2 | +2.5 | +3.7 ± 0.3 | +1.4 ± 1.7 | +1.8 ± 0.6 | -0.4 |
+| Englund with 2...d6 | +2.5 ± 0.1 | +1.1 | +1.1 ± 0.2 | +2.5 ± 0.3 | -0.5 ± 1.2 | -1.7 |
 | Elephant | +2.2 ± 0.2 | -0.6 | +0.6 ± 0.2 | +0.1 ± 0.3 | +4.2 ± 0.5 | -0.9 |
 | Englund | +1.4 ± 0.1 | -0.6 | +1.0 ± 0.1 | +1.3 ± 0.1 | -0.1 ± 0.6 | -1.5 |
 | Latvian | +0.9 ± 0.3 | -0.6 | -0.3 ± 0.2 | -0.5 ± 0.5 | +2.8 ± 1.9 | -1.7 |
 
-- **Most beat the usual moves.** The Blackmar-Diemer does not.
-- **Some work at once:** the Vienna, Queen's, Benko and King's score about the same for newcomers.
-- **Others need study:** newcomers lose most of the gain in the Elephant, and all of it in the
-  Latvian.
-- **Most of White's gambits fade as ratings rise.** The Elephant and Schliemann do better, probably because
-  only players who know them well play them at that level.
+- **Most beat the usual moves.** The Blackmar-Diemer, the Cochrane and the Wing do not.
+- **Two of White's work at once:** the Vienna and the King's score about the same for newcomers.
+- **Others need study:** newcomers lose about half of the Danish's score, most of the Elephant's, and
+  all of the Smith-Morra's and the Latvian's.
+- **White's fade as ratings rise.** From 2200 up only the Vienna still clearly gains. The Elephant does
+  better there, probably because only players who know it well play it at that level.
 - **The repertoires with gambits assume the follow-up too.** Their figures for new players count
   only newcomers who also found the later moves.
+
+### Gambits in name only
+
+| Opening | Score | All moves there | New players | Below 1400 | 2200 and up | Stockfish |
+|---|---:|---:|---:|---:|---:|---:|
+| **White** | | | | | | |
+| Göring | +4.3 ± 0.4 | +2.4 | +3.5 ± 0.4 | +5.2 ± 0.7 | +0.3 ± 1.0 | -0.1 |
+| Staunton | +3.6 ± 0.5 | +0.4 | +3.6 ± 0.5 | +0.4 ± 1.4 | +2.3 ± 1.2 | +0.1 |
+| Scotch | +2.7 ± 0.1 | +2.4 | +2.4 ± 0.2 | +4.1 ± 0.3 | +0.1 ± 0.7 | -0.1 |
+| Queen's | +1.9 ± 0.0 | +1.5 | +1.9 ± 0.0 | +2.6 ± 0.1 | +0.3 ± 0.2 | +0.2 |
+| Evans | +1.0 ± 0.3 | -0.4 | +0.8 ± 0.3 | +2.1 ± 0.7 | -2.2 ± 1.1 | -0.1 |
+| **Black** | | | | | | |
+| Icelandic | +5.5 ± 0.3 | +4.6 | +5.1 ± 0.3 | +6.5 ± 0.6 | +5.4 ± 2.3 | -0.5 |
+| Schliemann | +3.7 ± 0.4 | -0.9 | +2.5 ± 0.5 | +2.1 ± 1.0 | +4.8 ± 0.7 | -0.6 |
+| Benko | +3.7 ± 0.2 | +2.5 | +3.7 ± 0.3 | +1.4 ± 1.7 | +1.8 ± 0.6 | -0.4 |
+| Scandinavian with 2...c6 | +2.0 ± 0.2 | +0.7 | +0.5 ± 0.2 | +0.6 ± 0.3 | +1.5 ± 0.9 | -0.8 |
+| Budapest | +1.3 ± 0.2 | +0.3 | +1.5 ± 0.2 | +1.9 ± 0.9 | +0.1 ± 0.5 | -0.7 |
+| From's | +0.5 ± 0.3 | -0.2 | +0.5 ± 0.3 | +1.0 ± 0.7 | -2.3 ± 0.7 | -0.2 |
+| Albin | +0.4 ± 0.2 | -1.9 | +0.2 ± 0.2 | -0.3 ± 0.6 | +1.4 ± 1.0 | -0.6 |
+
+- **All 12 beat the usual moves.**
+- **Some are close to the line.** The Göring gives up 0.48 pawns, and the Smith-Morra and the Vienna,
+  counted as gambits above, 0.51 and 0.54. A longer search could move them.
 
 ## Does it depend on rating?
 
@@ -255,6 +286,10 @@ moves.
 - **Some rare lines rest on a few players.** After 1.e4 d5 2.exd5 c6 3.dxc6, the repertoire with
   gambits picks 3...Qc7, two pawns down. In the 5% sample 12 players made up all 255 of its games. The
   scores of new players are safer there, as each player counts for at most 10 games in a line.
+- **Games that ended before move 5 are missing.** So lines where a quick loss is common look a little
+  better than they are. An earlier version even recommended 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 with gambits allowed,
+  which allows 4.Qxf7 mate: only the opponents who missed it were counted. Moves that allow a forced mate
+  are now left out, which changed no score by more than 0.1 points.
 - **"New" players** may have known a line before June 2025.
 - **Small next to blunders.** Going from usual play to one of the best repertoires gains about 3 to 6
   points per 100 games. That is worth avoiding one average blunder every 3 to 7 games.

@@ -19,6 +19,7 @@ from chess_opening_analysis.expected import MAX_DIFF
 from chess_opening_analysis.nodes import NODES
 
 KINDS = ("new", "specialist")
+GAMBIT = 0.5  # pawns given up from the starting position; with less, only the name is a gambit
 
 
 def pool(values: list[tuple[float, float, float]]) -> tuple[float, float, float]:
@@ -223,6 +224,7 @@ def repertoires(folder: Path) -> dict[str, Any]:
             "levels": [[row[f"level {i}"], row[f"level {i} error"]] for i in range(4)],
             "before": row["before"],
             "pawns": row["pawns"],
+            "sound": row["drop"] <= GAMBIT,
         }
         for row in pl.read_csv(folder / "gambits.csv").iter_rows(named=True)
     ]
