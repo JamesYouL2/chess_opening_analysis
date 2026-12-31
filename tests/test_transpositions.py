@@ -1,0 +1,107 @@
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import pytest
+import transpositions as tr
+
+# Two orders to the same position, where White's third move matters.
+QUEEN = "d4 d5 Nf3"
+KNIGHT = "Nf3 d5 d4"
+
+
+def lines(results: dict[str, tuple[float, float]]) -> tr.Lines:
+    """Lines with games and points a game, the same in every group. Shorter lines add up."""
+    totals: dict[str, np.ndarray] = {}
+    for line, (games, points) in results.items():
+        moves = line.split()
+        for ply in range(len(moves) + 1):
+            start = " ".join(moves[:ply])
+            totals[start] = totals.get(start, np.zeros(2)) + np.array([games, games * points])
+    names = sorted(totals, key=lambda x: (len(x.split()), x))
+    before = np.array([names.index(x.rpartition(" ")[0]) if x else -1 for x in names])
+    table = np.array([totals[x] for x in names])
+    sums = tuple(np.repeat(table[:, [i]], tr.BLOCKS, axis=1) for i in range(2))
+    return tr.Lines(names, before, {"all": (sums[0], sums[1])})
+
+
+def solved(results: dict, start: tuple[str, ...] = (), pawns: dict | None = None):
+    found = lines(results)
+    t = tr.Tree(found, "white")
+    t.pawns = pawns or {}
+    halves, _, _ = t.games(found.sums["all"]).views()
+    policy = t.solve(halves[0], start)
+    return t, policy, t.score(halves[1], policy, start)
+
+
+def test_orders_are_merged_and_the_best_moves_found() -> None:
+    results = {
+        f"{QUEEN} Nf6 c4": (30_000, 2.0),
+        f"{QUEEN} Nf6 g3": (30_000, -2.0),
+        f"{KNIGHT} Nf6 g3": (30_000, -2.0),
+        f"{KNIGHT} e6 c4": (10_000, 1.0),
+    }
+    t, policy, score = solved(results, ("Nf3",))
+    node = t.at(tuple(QUEEN.split()))
+    assert node == t.at(tuple(KNIGHT.split()))
+    assert policy[t.at((*KNIGHT.split(), "Nf6"))] == "c4"  # known only from the other order
+    # Opponents answer as they do in both orders together.
+    assert score == pytest.approx((9 * 2 + 1 * 1) / 10)
+
+
+def test_sound_repertoires_leave_out_bad_moves() -> None:
+    results = {"e4 e5 f4": (30_000, 5.0), "e4 e5 Nf3": (30_000, 1.0)}
+    pawns = {tr.epd(x): 0.0 for x in ("", "e4", "e4 e5", "e4 e5 Nf3")} | {tr.epd("e4 e5 f4"): -0.6}
+    assert solved(results)[2] == pytest.approx(5)
+    t, _, score = solved(results, pawns=pawns)
+    assert score == pytest.approx(1)
+    assert t.allows(("e4",))
+    t.pawns = pawns | {tr.epd("e4"): -0.6}
+    assert not t.allows(("e4",))
+
+
+def test_random_results_keep_the_games_and_add_up() -> None:
+    found = lines({"e4 e5 Nf3": (3000, 1.0), "e4 c5": (2000, 1.0), "d4 d5": (4000, 1.0)})
+    games, points = found.scramble(found.sums["all"], np.random.default_rng(1))
+    assert (games == found.sums["all"][0]).all()
+    at = found.names.index
+    assert points[at("e4")] == pytest.approx(points[at("e4 e5")] + points[at("e4 c5")])
+    assert abs(points[0].sum()) < 5 * tr.SPREAD * np.sqrt(games[0].sum())
+
+
+def test_the_error_comes_from_the_spread_between_groups() -> None:
+    values = np.random.default_rng(1).normal(0, 2, tr.BLOCKS)
+    groups = [tr.Total([v], [], [], []) for v in values]
+    halves = [tr.Total([values[half].mean()], [], [], []) for half in tr.HALVES]
+    mean, error = tr.tested(lambda games, _: games.count[0], (halves, groups, None))
+    assert mean == pytest.approx(values.mean())
+    assert error == pytest.approx(values.std(ddof=1) / np.sqrt(tr.BLOCKS), rel=0.1)
+
+
+def test_games_are_divided_and_counted(tmp_path: Path) -> None:
+    """Results count beyond the average of equal games, and of the player's other color."""
+    con = duckdb.connect()
+    con.execute(f"""COPY (
+        SELECT 'game' || i // 2 AS game_id, 'player' || i % 50 AS player,
+            CASE WHEN i // 50 % 2 = 0 THEN 'white' ELSE 'black' END AS color,
+            1500 AS player_elo, 1500 AS opp_elo,
+            CASE WHEN i % 50 < 25 THEN 1.0 ELSE 0.0 END AS score,
+            TIMESTAMP '2025-06-01' + INTERVAL (i) MINUTE AS timestamp,
+            string_split('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7', ' ') AS plies,
+            CASE WHEN i < 5000 THEN 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5' END AS moves
+        FROM range(10000) t(i)) TO '{tmp_path}/games.parquet'""")
+    tr.split(tmp_path, f"{tmp_path}/games.parquet", "june", "1GB")
+    for block in range(tr.BLOCKS):
+        if list(tmp_path.glob(f"split/june/block={block}/*")):
+            tr.collect(tmp_path, block, "1GB")
+    main, deep = (tr.read(tmp_path, scope, "white") for scope in ("main", "deep"))
+    assert main.sums["all"][0][0].sum() == 5000
+    assert deep.sums["all"][0][0].sum() == 2500
+    assert max(len(x.split()) for x in main.names) == 10
+    assert max(len(x.split()) for x in deep.names) == 12
+    assert main.sums["new"][0][-1].sum() == 50 * tr.NEW
+    assert main.sums["level 1"][0][0].sum() == 5000
+    # Every player always scores the same, so nothing is left beyond their other color.
+    games, points = main.sums["other"]
+    assert games[0].sum() == 5000
+    assert np.abs(points).max() < 1e-6
