@@ -43,6 +43,7 @@ SPREAD = 48  # points, of the result of one game
 START = chess.Board().epd()
 NEW = 10  # first games of a player after the same three moves of each side
 SOUND = 0.5  # pawns that a sound repertoire may be worse than the starting position
+MATE = 20  # pawns that only a forced mate is worth
 OTHER = 20  # games with the other color, to compare a player with
 LEVELS = [1400, 1800, 2200]  # ratings that divide the players
 LEVEL_NAMES = ["below 1400", "1400 to 1799", "1800 to 2199", "2200 and up"]
@@ -238,6 +239,7 @@ class Tree:
         self.own = 0 if color == "white" else 1
         self.choice = CHOICE[scope]
         self.pawns: dict[str, float] = {}  # for the player; given to make a repertoire sound
+        self.mated: set[int] = set()  # positions never to choose, as the player gets mated
         self.name: list[str] = []
         self.ply: list[int] = []
         self.moves: list[dict[str, tuple[int, int]]] = []  # move: its number, and what it leads to
@@ -303,6 +305,8 @@ class Tree:
         return node
 
     def sound(self, node: int) -> bool:
+        if node in self.mated:
+            return False
         return not self.pawns or self.pawns.get(self.name[node], -99) >= self.pawns[START] - SOUND
 
     def allows(self, start: tuple[str, ...]) -> bool:
@@ -461,6 +465,11 @@ class Case:
         self.trees = {"best": merged, "sound": sound}
         if scope == "main":
             self.trees["by order"] = Tree(self.lines, color, scope, apart=True)
+        # Games that end before move 5 are not in the data. So the results of a move that allows a
+        # quick mate come only from opponents who missed it.
+        for kind, t in self.trees.items():
+            names = merged.names if kind == "by order" else t.name
+            t.mated = {i for i, name in enumerate(names) if self.pawns.get(name, 0) < -MATE}
 
     def starts(self, kind: str) -> list[tuple[str, ...]]:
         return [x for x in STARTS[self.color] if self.trees[kind].allows(x)]
@@ -747,7 +756,7 @@ def choices(
     return rows
 
 
-# From the side that offers the gambit.
+# Named gambits, for the side that offers them. Not all give up enough to be one: see `gambits`.
 GAMBITS = {
     "white": {
         "Queen's Gambit": "d4 d5 c4",
@@ -795,7 +804,11 @@ def measured(t: Tree, games: dict[str, Games], node: int) -> dict[str, float]:
 
 
 def gambits(folder: Path, out: Path) -> None:
-    """Each gambit's score, orders merged, next to the average of the position it is offered in."""
+    """Each gambit's score, orders merged, next to the average of the position it is offered in.
+
+    `drop` is how many pawns worse than the starting position it is. Up to `SOUND` it is a gambit in
+    name only.
+    """
     rows = []
     for color, named in GAMBITS.items():
         lines, pawns = read(folder, "main", color), stockfish(folder, color)
@@ -803,8 +816,10 @@ def gambits(folder: Path, out: Path) -> None:
         games = {name: t.games(sums) for name, sums in lines.sums.items()}
         for name, line in named.items():
             node, before = t.at(tuple(line.split())), t.at(tuple(line.split()[:-1]))
+            here = pawns[t.name[node]]
             rows.append(
-                {"color": color, "gambit": name, "line": line, "pawns": pawns[t.name[node]]}
+                {"color": color, "gambit": name, "line": line, "pawns": here}
+                | {"drop": pawns[START] - here}
                 | {"games": int(games["all"].count[node].sum())}
                 | {"before": average(games["all"].count[before], games["all"].points[before])[0]}
                 | measured(t, games, node)

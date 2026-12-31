@@ -128,3 +128,31 @@ def test_newcomers_get_moves_that_suit_them(tmp_path: Path, monkeypatch) -> None
     assert table["gain"].to_list() == pytest.approx([5, 5])
     moves = pl.read_csv(tmp_path / "newcomer-lines-white.csv").filter(after="e4 e5", kind="best")
     assert dict(moves.select("moves", "move").iter_rows()) == {"same": "Nf3", "chosen": "Nc3"}
+
+
+def test_no_repertoire_walks_into_mate(monkeypatch) -> None:
+    """The games where the opponent saw the mate are missing, so the move seems to do well."""
+    found = lines({"e4 e5 Nf3": (30_000, 1.0), "e4 e5 Ke2": (30_000, 9.0)})
+    pawns = {tr.epd(x): 0.0 for x in found.names} | {tr.epd("e4 e5 Ke2"): -29.99}
+    monkeypatch.setattr(tr, "read", lambda *_: found)
+    monkeypatch.setattr(tr, "stockfish", lambda *_: pawns)
+    case = tr.Case(Path(), "white")
+    assert set(case.trees) == set(tr.KINDS)
+    for t in case.trees.values():
+        policy = t.solve(t.games(found.sums["all"]).of(tr.EVERYONE), ("e4",))
+        assert policy[t.at(("e4", "e5"))] == "Nf3"
+
+
+def test_a_gambit_is_measured_from_the_starting_position(tmp_path: Path, monkeypatch) -> None:
+    named = {"white": {"Queen's": "d4 d5 c4"}, "black": {"Englund": "d4 e5"}}
+    found = lines({"d4 d5 c4": (3000, 1.0), "d4 e5": (3000, 1.0)})
+    white = {tr.epd("d4 d5 c4"): 0.2, tr.epd("d4 e5"): 1.5, tr.START: 0.3}
+    monkeypatch.setattr(tr, "GAMBITS", named)
+    monkeypatch.setattr(tr, "read", lambda *_: found)
+    monkeypatch.setattr(
+        tr, "stockfish", lambda _, c: {k: v if c == "white" else -v for k, v in white.items()}
+    )
+    tr.gambits(tmp_path, tmp_path)
+    table = pl.read_csv(tmp_path / "gambits.csv")
+    drops = dict(table.select("gambit", "drop").iter_rows())
+    assert drops == {"Queen's": pytest.approx(0.1), "Englund": pytest.approx(1.2)}
