@@ -1,0 +1,288 @@
+{
+ "games": 19741,
+ "positions": 1374726,
+ "lost_on_time": 0.2351957854212046,
+ "agreement": {
+  "all": {
+   "search": {
+    "moves": 1060,
+    "points_per_pawn": 1.0705058600140132,
+    "correlation": 0.33346944846658383,
+    "without_noise": 0.3561883118805811,
+    "points_per_pawn_range": [
+     0.3911749076635458,
+     1.7953996485925767
+    ],
+    "correlation_range": [
+     0.12694199254006186,
+     0.5437754579690378
+    ],
+    "without_noise_range": [
+     0.13819620422034018,
+     0.5687138813875999
+    ],
+    "rank_correlation": 0.2078267473817016
+   },
+   "may": {
+    "moves": 1056,
+    "points_per_pawn": 1.173898504699962,
+    "correlation": 0.3366824396962476,
+    "without_noise": 0.38355332019587385,
+    "points_per_pawn_range": [
+     0.5563993221304127,
+     1.8017137583391247
+    ],
+    "correlation_range": [
+     0.16019740681673697,
+     0.5209186153173146
+    ],
+    "without_noise_range": [
+     0.188215508083982,
+     0.5759425477180893
+    ],
+    "rank_correlation": 0.21513700763353832
+   }
+  },
+  "move 1 or 2 of each side": {
+   "search": {
+    "moves": 190,
+    "points_per_pawn": 1.3557329404130745,
+    "correlation": 0.40301872042735903,
+    "without_noise": 0.4363140078738617,
+    "points_per_pawn_range": [
+     0.5522833347571137,
+     2.429893142244339
+    ],
+    "correlation_range": [
+     0.1907839723049231,
+     0.6017368259698571
+    ],
+    "without_noise_range": [
+     0.20881659891195004,
+     0.6531960220046447
+    ],
+    "rank_correlation": 0.3885809972309687
+   },
+   "may": {
+    "moves": 188,
+    "points_per_pawn": 1.103384344266012,
+    "correlation": 0.33727857942306244,
+    "without_noise": 0.3962143035526426,
+    "points_per_pawn_range": [
+     0.32178083106028693,
+     2.11978113665063
+    ],
+    "correlation_range": [
+     0.114843699945684,
+     0.5709818565038115
+    ],
+    "without_noise_range": [
+     0.13838356612144606,
+     0.6706528991831768
+    ],
+    "rank_correlation": 0.3077976177012879
+   }
+  },
+  "later": {
+   "search": {
+    "moves": 870,
+    "points_per_pawn": 1.0365867100703665,
+    "correlation": 0.3243897930887047,
+    "without_noise": 0.3458519986487976,
+    "points_per_pawn_range": [
+     0.2795104136189538,
+     1.8114171267481036
+    ],
+    "correlation_range": [
+     0.08813421509420698,
+     0.5399325783570893
+    ],
+    "without_noise_range": [
+     0.09467673853917428,
+     0.5647664309144997
+    ],
+    "rank_correlation": 0.1706160648548258
+   },
+   "may": {
+    "moves": 868,
+    "points_per_pawn": 1.184939851149031,
+    "correlation": 0.33605419579947265,
+    "without_noise": 0.3813824696345299,
+    "points_per_pawn_range": [
+     0.4791008952134606,
+     1.8739335867036808
+    ],
+    "correlation_range": [
+     0.14403229398133732,
+     0.5220269626307598
+    ],
+    "without_noise_range": [
+     0.16680282163273946,
+     0.5783289792325931
+    ],
+    "rank_correlation": 0.1971315234185034
+   }
+  },
+  "white": {
+   "search": {
+    "moves": 542,
+    "points_per_pawn": 0.8670698115437241,
+    "correlation": 0.27592924980852723,
+    "without_noise": 0.2972026021378036,
+    "points_per_pawn_range": [
+     0.3635368125531501,
+     1.7541733562586885
+    ],
+    "correlation_range": [
+     0.14979701448938715,
+     0.4343309892148908
+    ],
+    "without_noise_range": [
+     0.16272764162294867,
+     0.4632375990162353
+    ],
+    "rank_correlation": 0.2990561456199033
+   },
+   "may": {
+    "moves": 539,
+    "points_per_pawn": 1.0551116070813114,
+    "correlation": 0.31237452707994984,
+    "without_noise": 0.36200485365421814,
+    "points_per_pawn_range": [
+     0.5546916090379896,
+     1.8995959255817365
+    ],
+    "correlation_range": [
+     0.19319007363312785,
+     0.4455472795867408
+    ],
+    "without_noise_range": [
+     0.22692007094589864,
+     0.5106179655565564
+    ],
+    "rank_correlation": 0.29378812907622015
+   }
+  },
+  "black": {
+   "search": {
+    "moves": 518,
+    "points_per_pawn": 1.2475229004365092,
+    "correlation": 0.3816691571211866,
+    "without_noise": 0.40498268223842765,
+    "points_per_pawn_range": [
+     0.016036808609450882,
+     2.1248865013809644
+    ],
+    "correlation_range": [
+     0.004396988501845689,
+     0.6577117176524097
+    ],
+    "without_noise_range": [
+     0.004718732064789524,
+     0.6841452366794176
+    ],
+    "rank_correlation": 0.1163349278745467
+   },
+   "may": {
+    "moves": 517,
+    "points_per_pawn": 1.27981196201614,
+    "correlation": 0.3572832504189161,
+    "without_noise": 0.4016852798580823,
+    "points_per_pawn_range": [
+     0.1672532763092859,
+     2.0512343437848157
+    ],
+    "correlation_range": [
+     0.0446606565612171,
+     0.608336751375931
+    ],
+    "without_noise_range": [
+     0.051451789617776196,
+     0.6586426279766333
+    ],
+    "rank_correlation": 0.14074959933367914
+   }
+  },
+  "half a pawn or less apart": {
+   "search": {
+    "moves": 832,
+    "points_per_pawn": 1.308487389537194,
+    "correlation": 0.18355395595693205,
+    "without_noise": 0.20201530421767339,
+    "points_per_pawn_range": [
+     0.6122289772656729,
+     2.039964429848464
+    ],
+    "correlation_range": [
+     0.08493933241485603,
+     0.2795546517384598
+    ],
+    "without_noise_range": [
+     0.09282575376081527,
+     0.3070411077283942
+    ],
+    "rank_correlation": 0.17591739704600592
+   },
+   "may": {
+    "moves": 829,
+    "points_per_pawn": 1.3875954330000877,
+    "correlation": 0.17567026354672965,
+    "without_noise": 0.20988614717833473,
+    "points_per_pawn_range": [
+     0.6985578262109907,
+     2.0837840986574085
+    ],
+    "correlation_range": [
+     0.08897931902682754,
+     0.255452608413339
+    ],
+    "without_noise_range": [
+     0.1053158251176708,
+     0.3036828001489341
+    ],
+    "rank_correlation": 0.16136645136029826
+   }
+  },
+  "more than half a pawn apart": {
+   "search": {
+    "moves": 228,
+    "points_per_pawn": 1.0180923437839877,
+    "correlation": 0.38502292533943666,
+    "without_noise": 0.3989222025394143,
+    "points_per_pawn_range": [
+     0.0473894415118248,
+     2.0309342989740475
+    ],
+    "correlation_range": [
+     0.021564989432092764,
+     0.6622187981525421
+    ],
+    "without_noise_range": [
+     0.023226930022960304,
+     0.6762499790491304
+    ],
+    "rank_correlation": 0.09969900999796909
+   },
+   "may": {
+    "moves": 227,
+    "points_per_pawn": 1.1146690364502359,
+    "correlation": 0.4086938748526498,
+    "without_noise": 0.440916105641993,
+    "points_per_pawn_range": [
+     0.2048692672156566,
+     2.0535297951189806
+    ],
+    "correlation_range": [
+     0.08143731822633388,
+     0.6695410129032959
+    ],
+    "without_noise_range": [
+     0.09321421125648281,
+     0.7066005232281214
+    ],
+    "rank_correlation": 0.12272715917064853
+   }
+  }
+ },
+ "positions_correlation": 0.13652134271438005
+}

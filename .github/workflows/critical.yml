@@ -4,9 +4,6 @@ name: Critical moves
 
 on:
   workflow_dispatch:
-  # Temporary: manual runs only work once this file is on the default branch.
-  push:
-    paths: [.github/workflows/critical.yml]
 
 permissions:
   contents: read

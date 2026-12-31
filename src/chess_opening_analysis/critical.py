@@ -253,17 +253,34 @@ def changes(positions: pl.DataFrame, chances: Chances) -> pl.DataFrame:
 
 
 def by_move(change: pl.DataFrame) -> pl.DataFrame:
-    """Points that players lose at each move, on average and in all games together."""
+    """How much each move swings the expected score, and how often it is a big mistake.
+
+    The average change says nothing: the model already expects typical play, so it is near zero.
+    `swing` is the typical size of a change (root mean square), and `all_games` the squared
+    changes of both players added up over all games, as a share of those of all moves and of the
+    final step from the last position to the result.
+    """
     games = change["game"].n_unique()
+    both = pl.col("by_board") + pl.col("by_clock")
+    sign = pl.when(pl.col("ply") % 2 == 1).then(1).otherwise(-1)
+    # The last move of each game leads to a position that the result then settles.
+    end = change.group_by("game").agg(
+        pl.all().sort_by("ply").last(),
+        settled=(pl.col("before") + both / 100).sort_by("ply").last(),
+    )
+    final = (end["result"] - end["settled"]).to_numpy() * 100
+    total = change.select((both**2).sum()).item() + (final**2).sum()
     return (
-        change.group_by("move")
+        change.with_columns(both=both * sign)
+        .group_by("move")
         .agg(
             reached=pl.col("game").n_unique() / games,
-            lost_by_board=-pl.col("by_board").mean(),
-            lost_by_clock=-pl.col("by_clock").mean(),
+            swing=(pl.col("both") ** 2).mean().sqrt(),
+            swing_by_board=(pl.col("by_board") ** 2).mean().sqrt(),
+            swing_by_clock=(pl.col("by_clock") ** 2).mean().sqrt(),
             # Big mistakes: a tenth of a win or more at once.
             blunders=(pl.col("by_board") <= -10).mean(),
-            all_games=-pl.col("by_board").sum() / games,
+            all_games=(pl.col("both") ** 2).sum() / total,
         )
         .sort("move")
     )
@@ -290,59 +307,108 @@ def turning_points(change: pl.DataFrame) -> pl.DataFrame:
 
 
 def mistake_costs(change: pl.DataFrame, bands: Sequence[int]) -> pl.DataFrame:
-    """What losing one to two pawns at once costs in real results, from a level position."""
+    """What losing pawns at once costs in real results, from a level position.
+
+    `cost` is how much worse players then did than expected before the move, compared with those
+    who lost less than 0.3 pawns. `predicted` is the same for the expected score after the move,
+    which results should confirm.
+    """
     level = change.filter(pl.col("pawns_before").abs() <= 1).with_columns(
         rating_band=pl.col("rating").cut(list(bands), left_closed=True).cast(pl.String),
         stage=pl.col("move").cut([5, 10, 15, 20, 30]).cast(pl.String),
+        lost=pl.col("lost_pawns").cut([0.3, 0.6, 1, 2, 3, 5], left_closed=True).cast(pl.String),
         mistake=pl.col("lost_pawns").is_between(1, 2),
         fine=pl.col("lost_pawns") < 0.3,
+        real=100 * (pl.col("result") - pl.col("before")),
+        model=pl.col("by_board") + pl.col("by_clock"),
     )
-    parts = []
-    for keys in (["stage"], ["rating_band"]):
-        parts.append(
-            level.group_by(keys)
-            .agg(
-                mistakes=pl.col("mistake").sum(),
-                share=pl.col("mistake").mean(),
-                after_mistake=100 * pl.col("result").filter("mistake").mean(),
-                otherwise=100 * pl.col("result").filter("fine").mean(),
-                error=100
-                * pl.col("result").filter("mistake").std()
-                / pl.col("mistake").sum().sqrt(),
-                # What the model expected the mistake to cost, which the results should confirm.
-                predicted=-pl.col("by_board").filter("mistake").mean(),
-            )
-            .with_columns(cost=pl.col("otherwise") - pl.col("after_mistake"))
-            .rename({keys[0]: "group"})
-            .sort("group")
+    rows = []
+
+    def add(kind: str, group: str, table: pl.DataFrame, test: pl.Expr) -> None:
+        bad, good = table.filter(test), table.filter("fine")
+        if len(bad) < 2 or not len(good):
+            return
+        rows.append(
+            {
+                "kind": kind,
+                "group": group,
+                "mistakes": len(bad),
+                "share": len(bad) / len(table),
+                "score_after": 100 * bad["result"].mean(),  # pyright: ignore[reportOperatorIssue]
+                "cost": good["real"].mean() - bad["real"].mean(),  # pyright: ignore[reportOperatorIssue]
+                "error": bad["real"].std() / len(bad) ** 0.5,  # pyright: ignore[reportOperatorIssue]
+                "predicted": good["model"].mean() - bad["model"].mean(),  # pyright: ignore[reportOperatorIssue]
+            }
         )
-    return pl.concat(parts)
+
+    for kind in ("stage", "rating_band"):
+        for (group,), table in level.sort("move", "rating").group_by(kind, maintain_order=True):
+            add(kind, str(group), table, pl.col("mistake"))
+    worse = level.filter(~pl.col("fine"))
+    for (group,), table in worse.sort("lost_pawns").group_by("lost", maintain_order=True):
+        add("lost", str(group), pl.concat([table, level.filter("fine")]), pl.col("lost") == group)
+    return pl.DataFrame(rows)
 
 
-def agreement(table: pl.DataFrame) -> dict[str, float]:
+def agreement(table: pl.DataFrame, seed: int, draws: int = 1000) -> dict[str, Any]:
     """How the edges of opening moves follow Stockfish's opinion of them.
 
     `pawns` is the move's score less that of the usual move. The correlation is also given as it
-    would be without the noise in the edges, which hides part of any real one.
+    would be without the noise in the edges, which hides part of any real one. Ranges come from
+    drawing positions again, as the moves of one are all compared with the same usual move.
     """
     x, y, error = (table[c].to_numpy() for c in ("pawns", "edge", "error"))
-    w = 1 / (error**2 + 1)  # the edges themselves differ by about a point
+    _, position = np.unique(table["position"].to_numpy(), return_inverse=True)
+    rng = np.random.default_rng(seed)
+    count = position.max() + 1
+    found = _agreement(x, y, error, np.ones(len(x)))
+    again = np.array(
+        [
+            _agreement(
+                x, y, error, np.bincount(rng.integers(0, count, count), None, count)[position]
+            )
+            for _ in range(draws)
+        ]
+    )
+    names = ("points_per_pawn", "correlation", "without_noise")
+    return (
+        {"moves": len(table)}
+        | {name: float(value) for name, value in zip(names, found, strict=True)}
+        | {
+            f"{name}_range": np.nanquantile(again[:, i], [0.025, 0.975]).tolist()
+            for i, name in enumerate(names)
+        }
+        | {"rank_correlation": table.select(pl.corr("pawns", "edge", method="spearman")).item()}
+    )
+
+
+def _agreement(
+    x: np.ndarray, y: np.ndarray, error: np.ndarray, times: np.ndarray
+) -> tuple[float, float, float]:
+    w = times / (error**2 + 1)  # the edges themselves differ by about a point
     w = w / w.sum()
     x, y = x - w @ x, y - w @ y
-    slope = (w @ (x * y)) / (w @ x**2)
-    residual = y - slope * x
-    slope_error = np.sqrt(((w * x * residual) ** 2).sum()) / (w @ x**2)
-    seen = (w @ (x * y)) / np.sqrt((w @ x**2) * (w @ y**2))
-    true_variance = w @ y**2 - w @ error**2
-    return {
-        "moves": len(table),
-        "points_per_pawn": float(slope),
-        "points_per_pawn_95": float(1.96 * slope_error),
-        "correlation": float(seen),
-        "without_noise": float((w @ (x * y)) / np.sqrt((w @ x**2) * true_variance))
-        if true_variance > 0
-        else float("nan"),
-    }
+    both, spread = w @ (x * y), w @ x**2
+    true = w @ y**2 - w @ error**2
+    without_noise = both / np.sqrt(spread * true) if true > 0 else np.nan
+    return both / spread, both / np.sqrt(spread * (w @ y**2)), without_noise
+
+
+def pawn_worth(positions: pl.DataFrame, moves: Sequence[int]) -> pl.DataFrame:
+    """Points per 100 games that a pawn is worth after each move, between equally rated players.
+
+    Only up to 3 pawns either way, where it is close to a straight line.
+    """
+    rows = []
+    for move in moves:
+        here = positions.filter(pl.col("ply") == 2 * move, pl.col("pawns").abs() <= 3)
+        x = here.select(pl.lit(1.0).alias("one"), "pawns", "difference").to_numpy()
+        y = 100 * here["score"].to_numpy()
+        inverse = np.linalg.pinv(x.T @ x)
+        slope = inverse @ x.T @ y
+        error = np.sqrt(inverse[1, 1] * np.var(y - x @ slope))
+        rows.append({"move": move, "points_per_pawn": slope[1], "error": error})
+    return pl.DataFrame(rows)
 
 
 def critical_positions(
@@ -371,7 +437,7 @@ def critical_positions(
         table.group_by("position", maintain_order=True)
         .agg(
             pl.col("plies", "position_share").first(),
-            usual=pl.col("move").first(),
+            usual=pl.col("move").filter("usual").first(),
             best=pl.col("move").sort_by("expected", descending=True).first(),
             given_up=pl.col("may").sort_by("expected", descending=True).first()
             - (weight * pl.col("may")).sum(),
@@ -419,6 +485,9 @@ def estimate(folder: Path, out: Path, settings: config.Critical) -> None:
     pl.concat(curves).write_csv(out / "decided.csv", float_precision=4)
     pl.concat(losses).filter(pl.col("move") <= 80).write_csv(out / "by_move.csv", float_precision=4)
     pl.DataFrame(turns, infer_schema_length=None).write_csv(out / "turns.csv", float_precision=4)
+    pawn_worth(positions, [3, 4, 5, 6, 8, 10, 15, 20, 30]).write_csv(
+        out / "pawns.csv", float_precision=3
+    )
     mistake_costs(change, settings.bands).write_csv(out / "mistakes.csv", float_precision=3)
 
     chosen = pl.read_csv(Path(settings.lines) / "positions.csv")
@@ -444,8 +513,8 @@ def estimate(folder: Path, out: Path, settings: config.Critical) -> None:
     }
     may = moves.drop("edge", "error").rename({"may": "edge", "may_error": "error"})
     answers = {
-        name: {"search": agreement(moves.filter(test))}
-        | {"may": agreement(may.drop_nulls("edge").filter(test))}
+        name: {"search": agreement(moves.filter(test), settings.seed)}
+        | {"may": agreement(may.drop_nulls("edge").filter(test), settings.seed)}
         for name, test in groups.items()
     }
     lines = pl.read_csv(Path(settings.lines) / "moves.csv")
