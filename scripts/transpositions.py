@@ -1,6 +1,7 @@
 """Which repertoire steers best into good positions, once transpositions are merged?
 
     collect      counts every order of moves to move 5, into data/transpositions
+    evaluate     has Stockfish score the common positions
     tree         best repertoires to move 5, chosen on half of the players and scored on the others
     families     where 1.d4, 1.c4 and 1.Nf3 move orders lead by move 5, and how White scores there
     sidesteps    ways to avoid the Nimzo-Indian and the Benoni, with Stockfish's opinion
@@ -12,6 +13,7 @@ gap and the color predict.
 
 import argparse
 from collections import defaultdict
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -29,16 +31,20 @@ PRIOR = 1000  # games that the average of the position before counts for
 BLOCKS = 20  # of players; even ones are one half, odd ones the other
 SPREAD = 48  # points, of the result of one game
 START = chess.Board().epd()
+NEW = 10  # first games of a player after the same three moves of each side
+SOUND = 0.5  # pawns that a sound repertoire may be worse than the starting position
 FIRST = {"white": ["e4", "d4", "c4", "Nf3"], "black": ["e4", "d4", "c4", "Nf3"]}
 
 
 def connect() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
     con.execute("SET memory_limit = '4GB'; SET threads = 4; SET preserve_insertion_order = false")
-    con.execute(f"""CREATE TEMP TABLE played AS SELECT color, plies, block,
+    con.execute(f"""CREATE TEMP TABLE played AS SELECT color, plies, block, nth <= {NEW} AS new,
             100 * (score - avg(score) OVER (PARTITION BY color, gap, level)) AS points
         FROM (SELECT game_id, color, plies, score, (hash(player) % {BLOCKS})::INT AS block,
-                round((player_elo - opp_elo) / 20) AS gap, player_elo // 200 AS level
+                round((player_elo - opp_elo) / 20) AS gap, player_elo // 200 AS level,
+                row_number() OVER (PARTITION BY player, color, plies[1:6]
+                    ORDER BY timestamp, game_id) AS nth
             FROM read_parquet('{GAMES}') WHERE abs(player_elo - opp_elo) <= 400)""")
     return con
 
@@ -59,9 +65,11 @@ def collect(folder: Path) -> None:
     con = connect()
     for color in ("white", "black"):
         parts = [
-            con.execute(f"""SELECT line, block, n, s FROM (
+            con.execute(f"""SELECT line, block, n, s, n_new, s_new FROM (
                 SELECT array_to_string(plies[1:{ply}], ' ') AS line, block, count(*) AS n,
-                    sum(points) AS s, sum(count(*)) OVER (PARTITION BY line) AS total
+                    sum(points) AS s, count(*) FILTER (new) AS n_new,
+                    coalesce(sum(points) FILTER (new), 0) AS s_new,
+                    sum(count(*)) OVER (PARTITION BY line) AS total
                 FROM played WHERE color = '{color}' AND len(plies) >= {ply} GROUP BY 1, 2)
                 WHERE total >= {LEAST}""").fetchnumpy()
             for ply in range(DEPTH + 1)
@@ -70,9 +78,12 @@ def collect(folder: Path) -> None:
         table.write_parquet(folder / f"{color}.parquet")
 
 
-def read(folder: Path, color: str) -> Lines:
+def read(folder: Path, color: str, new: bool = False) -> Lines:
+    """All games, or only those of players who are new to a line."""
     lines: Lines = {}
-    for line, block, n, s in pl.read_parquet(folder / f"{color}.parquet").iter_rows():
+    columns = ["line", "block", *(["n_new", "s_new"] if new else ["n", "s"])]
+    table = pl.read_parquet(folder / f"{color}.parquet", columns=columns).select(columns)
+    for line, block, n, s in table.iter_rows():
         counts, sums = lines.setdefault(line, (np.zeros(BLOCKS), np.zeros(BLOCKS)))
         counts[block], sums[block] = n, s
     # Lines whose start was too rare cannot be followed.
@@ -97,6 +108,7 @@ class Tree:
 
     def __init__(self, lines: Lines, names: dict[str, str], color: str) -> None:
         self.own = 0 if color == "white" else 1
+        self.pawns: dict[str, float] = {}  # for the player; given to make a repertoire sound
 
         def empty() -> dict:
             return defaultdict(lambda: np.zeros(BLOCKS))
@@ -115,7 +127,9 @@ class Tree:
                 self.moves[ply - 1, parent][move] = name
                 self.played[ply - 1, parent, move] += counts
                 self.scored[ply - 1, parent, move] += sums
-                self.orders.append((ply, name, int(counts.sum()), sums.sum() / counts.sum()))
+                self.orders.append(
+                    (ply, name, int(counts.sum()), sums.sum() / max(counts.sum(), 1))
+                )
 
     def mean(self, ply: int, name: str, use: np.ndarray, before: float, prior: float) -> float:
         n, s = self.count[ply][name][use].sum(), self.points[ply][name][use].sum()
@@ -149,6 +163,7 @@ class Tree:
                     move: self._value(ply + 1, child, use, mean, prior, learn, None, None, done)
                     for move, child in moves.items()
                     if self.count[ply + 1][child][use].sum() >= CHOICE
+                    and (not self.pawns or self.pawns.get(child, -99) >= self.pawns[START] - SOUND)
                 }
                 if options:
                     learn[ply, name] = max(options, key=lambda m: options[m])
@@ -172,16 +187,79 @@ class Tree:
         return value
 
 
-def compare(t: Tree, color: str) -> dict[str, tuple[float, float]]:
-    """Each first move's repertoire and usual play, in the half of players it was not chosen on."""
+def reached(t: Tree, policy: dict, first: str | None, pawns: dict[str, float]) -> float:
+    """Stockfish's score for the player after move 5, or where the common positions end."""
+    everyone, done = np.arange(BLOCKS), {}
+
+    def value(ply: int, name: str, before: float) -> float:
+        if (ply, name) in done:
+            return done[ply, name]
+        here = pawns.get(name, before)
+        moves = t.moves.get((ply, name), {})
+        out = here
+        if ply == 0 and first:
+            out = value(1, moves[first], here)
+        elif ply % 2 == t.own:
+            if (ply, name) in policy:
+                out = value(ply + 1, moves[policy[ply, name]], here)
+        elif moves:
+            part = {m: t.played[ply, name, m][everyone].sum() for m in moves}
+            total = t.count[ply][name].sum()
+            out = sum(n * value(ply + 1, moves[m], here) for m, n in part.items()) / total
+            out += (1 - sum(part.values()) / total) * here
+        done[ply, name] = out
+        return out
+
+    return value(0, START, 0.0)
+
+
+def score_positions(path: str, positions: list[str]) -> list[tuple[str, float]]:
+    out = []
+    with chess.engine.SimpleEngine.popen_uci(path) as engine:
+        for name in positions:
+            info = engine.analyse(chess.Board(f"{name} 0 1"), chess.engine.Limit(nodes=150_000))
+            out.append((name, info["score"].white().score(mate_score=3000) / 100))  # pyright: ignore[reportOptionalOperand, reportTypedDictNotRequiredAccess]
+    return out
+
+
+def evaluate(folder: Path, path: str, processes: int) -> None:
+    """Positions common enough to be chosen in a half of the players."""
+    wanted = {START}
+    for color in ("white", "black"):
+        lines = read(folder, color)
+        t = Tree(lines, {line: epd(line) for line in lines}, color)
+        for level in t.count:
+            for name, n in level.items():
+                if max(n[::2].sum(), n[1::2].sum()) >= CHOICE:
+                    wanted.add(name)
+    todo = sorted(wanted)
+    print(f"{len(todo)} positions", flush=True)
+    work = partial(score_positions, path)
+    with Pool(processes) as pool:
+        parts = pool.map(work, [todo[i : i + 50] for i in range(0, len(todo), 50)], 1)
+    table = pl.DataFrame([x for y in parts for x in y], schema=["epd", "pawns"], orient="row")
+    table.write_parquet(folder / "pawns.parquet")
+
+
+def compare(t: Tree, color: str, new: Tree) -> dict[str, tuple[float, float, float]]:
+    """Each first move's repertoire, in the half of players that it was not chosen on.
+
+    With all games, with those of players new to a line, and what the first move usually scores.
+    """
     halves = [np.arange(0, BLOCKS, 2), np.arange(1, BLOCKS, 2)]
     found = {}
     for first in [*([None] if color == "white" else []), *FIRST[color]]:
-        best, usual = [], []
+        best, fresh, usual = [], [], []
         for learn, test in (halves, halves[::-1]):
-            best.append(t.score(test, t.solve(learn, first), first))
+            policy = t.solve(learn, first)
+            best.append(t.score(test, policy, first))
+            fresh.append(new.score(test, policy, first))
             usual.append(t.mean(1, t.moves[0, START][first], test, 0, 0) if first else 0.0)
-        found[first or "free choice"] = (float(np.mean(best)), float(np.mean(usual)))
+        found[first or "free choice"] = (
+            float(np.mean(best)),
+            float(np.mean(fresh)),
+            float(np.mean(usual)),
+        )
     return found
 
 
@@ -189,27 +267,39 @@ def tree(folder: Path, out: Path, draws: int) -> None:
     """`error` is the spread of the same calculation over random results, whose mean is `chance`."""
     rng = np.random.default_rng(1)
     rows, moves, orders, book = [], [], [], []
+    scores = dict(pl.read_parquet(folder / "pawns.parquet").iter_rows())
     for color in ("white", "black"):
-        lines = read(folder, color)
+        lines, fresh = read(folder, color), read(folder, color, new=True)
         merged = {line: epd(line) for line in lines}
         apart = {line: line or START for line in lines}
-        random = [scramble(lines, rng) for _ in range(draws)]
-        for merge, names in ((True, merged), (False, apart)):
-            t = Tree(lines, names, color)
-            found = compare(t, color)
-            null = [compare(Tree(x, names, color), color) for x in random]
-            for first, (best, usual) in found.items():
+        pawns = {k: v if color == "white" else -v for k, v in scores.items()}
+        random = [(scramble(lines, rng), scramble(fresh, rng)) for _ in range(draws)]
+        for kind, names in (("best", merged), ("sound", merged), ("by order", apart)):
+
+            def build(x: Lines, names: dict = names, kind: str = kind, color: str = color) -> Tree:
+                t = Tree(x, names, color)
+                t.pawns = pawns if kind == "sound" else {}  # noqa: B023
+                return t
+
+            t = build(lines)
+            found = compare(t, color, build(fresh))
+            null = [compare(build(x), color, build(y)) for x, y in random]
+            for first, (best, new, usual) in found.items():
                 chance = np.array([x[first] for x in null])
+                start = None if first == "free choice" else first
+                policy = t.solve(np.arange(BLOCKS), start)
                 rows.append(
-                    {"color": color, "merged": merge, "first": first, "repertoire": best}
+                    {"color": color, "kind": kind, "first": first, "repertoire": best}
                     | {"error": chance[:, 0].std(), "chance": chance[:, 0].mean()}
-                    | {"usual_play": usual, "usual_error": chance[:, 1].std()}
+                    | {"new_players": new, "new_error": chance[:, 1].std()}
+                    | {"usual_play": usual, "usual_error": chance[:, 2].std()}
+                    | {"pawns": reached(t, policy, start, pawns) if names is merged else None}
                 )
-            book.append({"color": color, "merged": merge} | coverage(t))
-            if merge:
+                if names is merged and start:
+                    moves += [{"kind": kind} | x for x in choices(t, policy, color, first)]
+            book.append({"color": color, "kind": kind} | coverage(t))
+            if kind == "best":
                 orders.append({"color": color} | order_effect(t))
-                for first in FIRST[color]:
-                    moves += choices(t, t.solve(np.arange(BLOCKS), first), color, first)
     pl.DataFrame(rows).write_csv(out / "repertoires.csv", float_precision=3)
     pl.DataFrame(moves).write_csv(out / "lines.csv", float_precision=4)
     pl.DataFrame(orders).write_csv(out / "orders.csv", float_precision=4)
@@ -318,7 +408,7 @@ def families(out: Path, processes: int) -> None:
     table = con.execute("""SELECT array_to_string(plies, ' '), count(*), sum(points),
             sum(points ** 2)
         FROM (SELECT * FROM played WHERE color = 'white' AND len(plies) = 10
-            AND plies[1] IN ('d4', 'c4', 'Nf3') USING SAMPLE 1500000 ROWS (reservoir, 1))
+            AND plies[1] IN ('d4', 'c4', 'Nf3'))
         GROUP BY 1""").fetchall()  # fmt: skip
     con.close()
     with Pool(processes) as pool:
@@ -409,7 +499,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["collect", "tree", "families", "sidesteps"])
+    parser.add_argument("step", choices=["collect", "evaluate", "tree", "families", "sidesteps"])
     parser.add_argument("--data", type=Path, default=Path("data/transpositions"))
     parser.add_argument("--draws", type=int, default=20, help="sets of random results")
     parser.add_argument("--stockfish", default="stockfish")
@@ -419,6 +509,8 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     if args.step == "collect":
         collect(args.data)
+    elif args.step == "evaluate":
+        evaluate(args.data, args.stockfish, args.processes)
     elif args.step == "tree":
         tree(args.data, args.out, args.draws)
     elif args.step == "families":
