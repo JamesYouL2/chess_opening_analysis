@@ -5,35 +5,35 @@ import { numbered, written } from "./report.js";
 
 const COMMON = 0.03; // share of games from which a line is always shown
 const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
+const PLAYERS = { everyone: "Everyone", new: "Players new to the lines" };
 const LEVELS = ["Below 1400", "1400–1799", "1800–2199", "2200 and up"];
 const split = (line) => line.split(" ").filter(Boolean);
 const range = ([value, error]) => `${signed(value)} ± ${error.toFixed(1)}`;
 const number = (...children) => el("td", { class: "number" }, ...children);
-const value = (start, kind) => start[kind]?.score[0] ?? -99;
+const value = (start, { kind, players }) => start[kind]?.[players].score[0] ?? -99;
 
 /** The own move that a repertoire starts with: "1.d4", or "1...c5". */
 const name = (start) => numbered({ prefix: start.start.slice(0, -1) }, start.start.at(-1));
 
 function startsTable(group, state, redraw) {
   const body = el("tbody");
-  const { kind } = state;
-  for (const start of [...group.starts].sort((a, b) => value(b, kind) - value(a, kind))) {
+  const { kind, players } = state;
+  for (const start of [...group.starts].sort((a, b) => value(b, state) - value(a, state))) {
     const chosen = start === state.start;
     const button = el("button", { type: "button", class: "pick", "aria-pressed": chosen }, name(start));
     button.addEventListener("click", () => redraw({ start, focus: true }));
     const line = row([
       el("th", { scope: "row" }, button),
-      number(signed(start.usual)),
-      number(start.sound ? range(start.sound.score) : "–"),
-      number(range(start.any.score)),
-      number(start[kind] ? range(start[kind].fresh) : "–"),
-      number(start[kind] ? signed(start[kind].pawns) : "–"),
+      number(signed(start.usual[players])),
+      number(start.sound ? range(start.sound[players].score) : "–"),
+      number(range(start.any[players].score)),
+      number(start[kind] ? signed(start[kind][players].pawns) : "–"),
     ]);
     if (chosen) line.className = "chosen";
     body.append(line);
   }
   return el("div", { class: "scroll" }, el("table", {},
-    head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "New to the lines", "Stockfish"),
+    head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "Stockfish"),
     body));
 }
 
@@ -78,23 +78,35 @@ function linesTable(lines, start) {
     head("If they play", "Play", "About as good", "How often", "Average score", "Stockfish"), body));
 }
 
-function repertoirePanel(group, state, redraw) {
-  const choice = el("fieldset", { class: "choice" }, el("legend", {}, "Which moves may it use?"));
-  for (const [kind, label] of Object.entries(KINDS)) {
-    const input = el("input", { type: "radio", name: "kind", value: kind });
-    input.checked = kind === state.kind;
-    input.addEventListener("change", () => redraw({ kind }));
+/** A set of radio buttons for `name`, one of the settings in `state`. */
+function selector(name, title, options, state, redraw) {
+  const choice = el("fieldset", { class: "choice" }, el("legend", {}, title));
+  for (const [option, label] of Object.entries(options)) {
+    const input = el("input", { type: "radio", name, value: option });
+    input.checked = option === state[name];
+    input.addEventListener("change", () => redraw({ [name]: option }));
     choice.append(el("label", {}, input, label));
   }
-  const { start, kind } = state;
-  const parts = [choice, startsTable(group, state, redraw), el("h3", { tabindex: -1 }, `The moves after ${written(start.start)}`)];
-  const found = start[kind];
+  return choice;
+}
+
+function repertoirePanel(group, state, redraw) {
+  const { start, kind, players } = state;
+  const choices = el("div", { class: "choices" },
+    selector("kind", "Which moves may it use?", KINDS, state, redraw),
+    selector("players", "Who is it for?", PLAYERS, state, redraw));
+  if (players === "new") {
+    choices.append(el("p", {}, "The moves stay the same: those chosen from newcomers' games alone did worse. " +
+      "The scores are for each player's first 10 games in a line."));
+  }
+  const parts = [choices, startsTable(group, state, redraw), el("h3", { tabindex: -1 }, `The moves after ${written(start.start)}`)];
+  const found = start[kind]?.[players];
   if (!found) {
     parts.push(el("p", {}, `${name(start)} already leaves you more than half a pawn worse than the ` +
       "starting position, by Stockfish, so it has no sound repertoire. Allow gambits to see its moves."));
     return parts;
   }
-  parts.splice(2, 0, el("h3", {}, `${name(start)} by rating`), levelsTable(found.levels));
+  if (found.levels) parts.splice(2, 0, el("h3", {}, `${name(start)} by rating`), levelsTable(found.levels));
   const common = found.lines.filter((line) => line.share >= COMMON);
   const rare = found.lines.length - common.length;
   parts.push(linesTable(state.all ? found.lines : common, start));
@@ -140,9 +152,9 @@ function gambitsPanel(gambits) {
 export function showRepertoires(data, root) {
   const tabs = [
     ...data.groups.map((group) => {
-      const state = { kind: "sound", start: null, all: false };
+      const state = { kind: "sound", players: "everyone", start: null, all: false };
       return { id: group.id, title: group.title, draw: (redraw) => {
-        state.start ??= [...group.starts].sort((a, b) => value(b, state.kind) - value(a, state.kind))[0];
+        state.start ??= [...group.starts].sort((a, b) => value(b, state) - value(a, state))[0];
         return repertoirePanel(group, state, (change) => {
           Object.assign(state, change);
           redraw(change);
@@ -167,7 +179,8 @@ export function showRepertoires(data, root) {
     const draw = (change = {}) => {
       panel.replaceChildren(...tabs[index].draw(draw));
       // The control just used was replaced: keep the keyboard where it was.
-      if (change.kind) panel.querySelector(`input[value="${change.kind}"]`).focus();
+      const option = change.kind ?? change.players;
+      if (option) panel.querySelector(`input[value="${option}"]`).focus();
       if (change.start) panel.querySelector('.pick[aria-pressed="true"]').focus();
       if ("all" in change) panel.querySelector("p > button").focus();
     };
