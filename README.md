@@ -100,8 +100,10 @@ tests the best moves again on May 2025. It takes about 40 minutes.
 to find where games are won and lost, and compares its opinion of opening moves with their results:
 [report](reports/critical.md).
 
-`scripts/` has three quick checks on the results: [form](reports/form.md) (losing streaks),
+`scripts/` has quick checks on the results: [form](reports/form.md) (losing streaks),
 [clock](reports/clock.md) (time) and [decided](reports/decided.md) (how much openings matter).
+[middlegame](reports/middlegame.md) splits what decides games into blunders, small losses and pawn
+structure, by rating.
 
 ### The page
 
