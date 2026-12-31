@@ -34,7 +34,7 @@ export function parseGame(game, player, expected) {
     rating: own.rating,
     time: game.createdAt,
     over: score - curve[diff + MAX_DIFF],
-    plies: moves.slice(0, 3),
+    plies: moves.slice(0, 9),
   };
 }
 
@@ -50,7 +50,7 @@ const median = (values) => {
   const half = sorted.length / 2;
   return (sorted[Math.floor(half)] + sorted[Math.ceil(half) - 1]) / 2;
 };
-const overlap = (a, b) => a[1] <= b[2] && b[1] <= a[2];
+const overlap = (a, b, margin) => a[1] <= b[2] + margin && b[1] <= a[2] + margin;
 
 /**
  * Judge every move at a position, for a player with these games (none for the general lists).
@@ -59,9 +59,11 @@ const overlap = (a, b) => a[1] <= b[2] && b[1] <= a[2];
  * of players new to it otherwise. `verdict`: "avoid" if clearly worse than the usual move, "good"
  * for the best move now and all whose intervals overlap with it, "later" if specialists do clearly
  * better than that. The best is the one with the highest lower bound, so that a move with little
- * data cannot tie with everything.
+ * data cannot tie with everything. Differences below `settings.margin` count as none, as the
+ * ranges cover chance but not hidden biases.
  */
 export function judge(position, games, settings) {
+  const { margin } = settings;
   const own = new Map();
   for (const game of games) {
     const move = game.plies[position.prefix.length];
@@ -94,11 +96,39 @@ export function judge(position, games, settings) {
   });
   const best = moves.filter((m) => m.listed).sort((a, b) => b.edge[1] - a.edge[1])[0];
   for (const move of moves) {
-    if (move.listed && move.edge[2] >= 0 && overlap(move.edge, best.edge)) move.verdict = "good";
-    else if (!move.known && move.expert && move.expert[1] > best.edge[2]) move.verdict = "later";
-    else if (move.edge && move.edge[2] < 0) move.verdict = "avoid";
+    const worse = move.edge && move.edge[2] < -margin;
+    if (move.listed && !worse && overlap(move.edge, best.edge, margin)) move.verdict = "good";
+    else if (!move.known && move.expert && move.expert[1] > best.edge[2] + margin) {
+      move.verdict = "later";
+    } else if (worse) move.verdict = "avoid";
   }
   return { moves, best };
+}
+
+/** "1.e4 e5 2.Nf3": the moves of a position. */
+export function written(prefix) {
+  return prefix.map((move, i) => (i % 2 ? move : `${i / 2 + 1}.${move}`)).join(" ");
+}
+
+/** Positions at moves 2 to 5 that the player reaches, and mostly does not play the best move. */
+export function laterMoves(games, data) {
+  const found = [];
+  for (const line of data.lines) {
+    const { prefix } = line;
+    const color = prefix.length % 2 ? "black" : "white";
+    const counts = new Map();
+    let total = 0;
+    for (const { color: own, plies } of games) {
+      if (own !== color || !prefix.every((move, i) => plies[i] === move)) continue;
+      const move = plies[prefix.length];
+      counts.set(move, (counts.get(move) ?? 0) + 1);
+      total += 1;
+    }
+    if (total < data.settings.minGames) continue;
+    const [main] = [...counts].sort((a, b) => b[1] - a[1])[0];
+    if (main !== line.move) found.push({ line, games: total, main });
+  }
+  return found.sort((a, b) => b.games * b.line.edge[0] - a.games * a.line.edge[0]);
 }
 
 /** The whole report. `games` come from parseGame, newest first. */
@@ -147,5 +177,6 @@ export function buildReport(games, data) {
     positions,
     missing,
     total,
+    later: laterMoves(games, data),
   };
 }

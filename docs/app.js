@@ -1,4 +1,4 @@
-import { TITLES, buildReport, judge, numbered, parseGame } from "./report.js";
+import { TITLES, buildReport, judge, numbered, parseGame, written } from "./report.js";
 
 const RATING_PER_POINT = 7; // rating points that go with one more point per 100 games
 const $ = (id) => document.getElementById(id);
@@ -44,6 +44,53 @@ function showLists(data) {
   $("lists").replaceChildren(head("Position", "New to the move", "30 or more games with it"), body);
 }
 
+function given(line, settings) {
+  if (line.cost < settings.punishable) return "";
+  return `Gives up ${(line.cost / 100).toFixed(1)} pawns after ${numbered(line, line.reply, 1)}.`;
+}
+
+function range(edge, margin) {
+  return `${signed(edge[0])} (${signed(edge[1] - margin)} to ${signed(edge[2] + margin)})`;
+}
+
+const GENERAL_LINES = 12;
+
+function showLines(data) {
+  const { settings } = data;
+  const body = el("tbody");
+  for (const line of data.lines.slice(0, GENERAL_LINES)) {
+    body.append(row([
+      el("th", { scope: "row" }, written(line.prefix)),
+      el("td", {}, el("b", {}, numbered(line, line.move))),
+      numbered(line, line.usual),
+      el("td", { class: "number" }, range(line.edge, settings.margin)),
+      el("td", { class: "note" }, given(line, settings)),
+    ]));
+  }
+  $("lines").replaceChildren(head("After", "Try", "Instead of", "Gain", "Note"), body);
+}
+
+function laterSection(later, settings) {
+  const body = el("tbody");
+  for (const { line, games, main } of later) {
+    body.append(row([
+      el("th", { scope: "row" }, written(line.prefix)),
+      el("td", { class: "number" }, count(games)),
+      numbered(line, main),
+      el("td", {}, el("b", {}, numbered(line, line.move))),
+      el("td", { class: "number" }, `${range(line.edge, settings.margin)} over ${numbered(line, line.usual)}`),
+      el("td", { class: "note" }, given(line, settings)),
+    ]));
+  }
+  return [
+    el("h2", {}, "Moves 2 to 5"),
+    el("p", {}, "Positions you often reach where another move did better for players new to it. The " +
+      "ones that would help you most come first."),
+    el("div", { class: "scroll" }, el("table", {},
+      head("After", "Your games", "You mostly play", "Try", "Others’ result", "Note"), body)),
+  ];
+}
+
 const VERDICTS = { good: "Good now", later: "With practice", avoid: "Avoid" };
 
 function explain(position, move, settings) {
@@ -74,7 +121,7 @@ function positionSection(p, average, settings) {
       el("td", {}, tag),
       el("td", { class: "number" }, move.games ? count(move.games) : "–"),
       el("td", { class: "number" }, move.edge
-        ? move.usual ? "0" : `${signed(move.edge[0])} (${signed(move.edge[1])} to ${signed(move.edge[2])})`
+        ? move.usual ? "0" : range(move.edge, settings.margin)
         : "not enough data"),
       el("td", { class: "number" }, move.own
         ? `${signed(move.own[0] - mean)} ± ${move.own[1].toFixed(1)}`
@@ -113,7 +160,7 @@ function showReport(player, games, data) {
       el("p", { class: "total" }, el("b", {}, `${signed(report.total)} points per 100 games`),
         ` is what the best moves would add in all, or roughly ` +
         `${Math.round(RATING_PER_POINT * report.total)} rating points, if other players’ results ` +
-        `held for you.`),
+        `held for you. This is a rough figure.`),
       el("div", { class: "scroll" }, el("table", {},
         head("Position", el("th", { scope: "col", class: "extra" }, "Games"), "You mostly play", "Good now", "Gain"), summary)),
     );
@@ -131,13 +178,14 @@ function showReport(player, games, data) {
       el("h2", {}, "Position by position"),
       el("p", {}, "Moves you have played 30 or more times are judged by the results of players who " +
         "also know them well, and other moves by those of players new to them."),
-      el("p", {}, el("b", {}, "Others’ result"), " is points per 100 games over the usual move, with a " +
-        "95% range. ", el("b", {}, "Your result"), " compares your games with your own average with " +
-        "that color, allowing for the opponents’ ratings. Its range is wide, so trust it only " +
-        "when the difference is large."),
+      el("p", {}, el("b", {}, "Others’ result"), " is points per 100 games over the usual move. The " +
+        "range allows for chance, and for half a point of bias that we cannot rule out. ", el("b", {}, "Your result"), " compares your games with your own average with " +
+        "that color, allowing for the opponents’ ratings. Do not choose an opening by it: showing " +
+        "that one move is 2 points better for you would take about 17,000 games."),
       ...report.positions.map((p) => positionSection(p, report.average, settings)),
     );
   }
+  if (report.later.length) parts.push(...laterSection(report.later.slice(0, 10), settings));
   $("report").replaceChildren(...parts);
 }
 
@@ -210,6 +258,7 @@ async function run(data) {
 
 const data = await (await fetch("data.json")).json();
 showLists(data);
+showLines(data);
 $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   run(data);

@@ -41,17 +41,34 @@
     <h2>The best moves for everyone</h2>
     <p>Points per 100 games over the usual move. One point is one more win in 100 games. Moves in the
     same cell are too close to call.</p>
+    <p class="caution"><b>The precision is low.</b> Treat these numbers as good to about half a point
+    either way, even though they come from millions of games. More games remove chance, but not
+    hidden differences between the times when people choose one move or the other.</p>
     <div class="scroll"><table id="lists"></table></div>
     <p class="note">The right column shows how players do who already have 30 or more games with a
     move. People keep playing what suits them, so practice may not get you the same.</p>
   </section>
 
   <section>
+    <h2>The best moves a little later</h2>
+    <p>The same for moves 2 to 5. We tested 250 common positions. These are the moves that would
+    help most often, for players new to them. Each was chosen on July and August and held up in May.</p>
+    <div class="scroll"><table id="lines"></table></div>
+    <p class="note"><a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/main/reports/lines.md">All
+    71 picks and how they were tested</a></p>
+  </section>
+
+  <section>
     <h2>What matters, and what does not</h2>
     <dl>
+      <dt>Most games are decided after the opening</dt>
+      <dd>After move 5, the position says almost nothing about who will win. A player who is a pawn or
+      more ahead after move 12 still scores only 65%.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/main/reports/decided.md">More</a></dd>
       <dt>Less popular moves do a little better</dt>
       <dd>The most common moves, such as 1.e4 and 1...e5, are beaten by several others, usually by 1 to
-      3 points per 100 games. Surprise explains about a fifth of that.
+      3 points per 100 games. Surprise explains about a fifth of that, and saving time
+      on the clock perhaps a quarter. The two overlap.
       <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/beba9b26eae77877ade6c8964df3c4a48f9e0911/reports/surprise.md">More</a></dd>
       <dt>Your rating hardly changes the best choice</dt>
       <dd>Choosing by rating adds less than 0.1 points. From 2200 up, though, most of Black’s
@@ -76,8 +93,11 @@
       <li>These are comparisons, not proof that changing openings would help. Players who switched and
       kept a new move did no better later on.</li>
       <li>All of it is blitz. Slower games may differ.</li>
+      <li>We looked for one such difference: people trying another opening after a losing streak, when
+      their rating is too low. It did not explain the gains.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/main/reports/form.md">More</a></li>
       <li>The gains are small. Playing something you enjoy and know well matters more.</li>
-      <li>Only the first move or two are covered, not whole openings.</li>
+      <li>Moves are covered one at a time, up to move 5, and not as whole openings.</li>
     </ul>
   </section>
 </main>

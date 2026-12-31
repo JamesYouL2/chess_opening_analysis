@@ -120,13 +120,32 @@ class Learning:
 
 
 @dataclass(frozen=True)
+class Lines:
+    model: str
+    positions: str
+    min_plies: int
+    max_plies: int
+    position_share: float
+    move_share: float
+    search: list[str]
+    confirm: list[str]
+    new_below: int
+    min_players: int
+    margin: float
+    beats: float
+    confirm_beats: float
+
+
+@dataclass(frozen=True)
 class Page:
     model: str
     lists: str
+    lines: str
     rating_games: int
     min_games: int
     own_games: int
     punishable: int
+    margin: float
     top_rating: int
 
 
@@ -147,6 +166,7 @@ class Config:
     familiarity: Familiarity | None = None
     repertoire: Repertoire | None = None
     learning: Learning | None = None
+    lines: Lines | None = None
     page: Page | None = None
 
 
@@ -154,6 +174,7 @@ __all__ = [
     "Config",
     "Familiarity",
     "Learning",
+    "Lines",
     "Page",
     "Phase1",
     "Phase2",
@@ -181,5 +202,6 @@ def load(path: Path) -> Config:
         familiarity=Familiarity(**raw["familiarity"]) if "familiarity" in raw else None,
         repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
         learning=Learning(**raw["learning"]) if "learning" in raw else None,
+        lines=Lines(**raw["lines"]) if "lines" in raw else None,
         page=Page(**raw["page"]) if "page" in raw else None,
     )

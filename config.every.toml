@@ -155,12 +155,34 @@ black_vs_e4 = ["c6", "e5", "c5", "e6", "d5"]
 white_move_1 = ["d4", "c4", "e4", "Nf3"]
 black_vs_d4 = ["d5", "Nf6", "c5", "e6", "g6", "e5"]
 
+# Moves 2 to 5: is there more to gain deeper in the opening than at the first move? Fixed before any
+# result was seen. Positions and moves were chosen by popularity alone, in the local 5% sample.
+[lines]
+model = "reports/phase_2" # expected scores
+positions = "reports/lines/positions.csv"
+min_plies = 2 # half-moves already played
+max_plies = 8
+position_share = 0.0025 # of the player's games with that color
+move_share = 0.03 # of games at the position
+search = ["2025-06", "2025-07", "2025-08"] # the first month only counts earlier games
+confirm = ["2025-04", "2025-05"] # the same
+new_below = 10 # earlier games with the move at the position. Only such games count for it
+min_players = 50 # with the move and another one, in a bucket
+# A move is a pick if it has the highest expected edge at its position and beats the usual move by
+# more than `margin` (points per 100 games) with probability `beats`. It is confirmed if May alone
+# puts it above the usual move with a one-sided confidence of `confirm_beats`.
+margin = 0.5
+beats = 0.95
+confirm_beats = 0.95
+
 # Phase 6: the page that reports on one player. Moves are "new" or "specialist" as in [repertoire].
 [page]
 model = "reports/phase_2" # expected scores
 lists = "reports/repertoire"
+lines = "reports/lines"
 rating_games = 50 # the player's rating is the median over the last ones
 min_games = 10 # at a position, for advice on it
 own_games = 30 # with a move, to show the player's own result with it
 punishable = 60 # centipawns given up, as in reports/punishable.md
+margin = 0.5 # points per 100 games that hidden biases could add; a judgment, not an estimate
 top_rating = 2200 # from here on, Black's gains against 1.e4 are gone (Phase 2)

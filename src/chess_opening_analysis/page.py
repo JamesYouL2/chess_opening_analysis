@@ -72,6 +72,35 @@ def positions(lists: Path, common_share: float) -> list[dict[str, Any]]:
     return list(nodes.values())
 
 
+def later_moves(folder: Path) -> list[dict[str, Any]]:
+    """The confirmed picks at moves 2 to 5, those that matter in most games first."""
+    picks = (
+        pl.read_csv(folder / "moves.csv")
+        .filter("confirmed")
+        .join(pl.read_csv(folder / "cost.csv"), on=["position", "move"], validate="1:1")
+    )
+    out = []
+    for row in picks.iter_rows(named=True):
+        edge = pool(
+            [
+                (value, value - 1.96 * sd, value + 1.96 * sd)
+                for value, sd in ((row["expected"], row["sd"]), (row["may"], row["may_error"]))
+            ]
+        )
+        out.append(
+            {
+                "prefix": row["position"].split(),
+                "usual": row["usual"],
+                "move": row["move"],
+                "edge": [round(value, 3) for value in edge],
+                "share": row["position_share"],
+                "cost": row["given_up"],
+                "reply": row["best_reply"],
+            }
+        )
+    return sorted(out, key=lambda line: -line["share"] * line["edge"][0])
+
+
 def expected(model: Path) -> dict[str, dict[str, list[float]]]:
     """Expected scores by color and time control, for rating differences from -600 to 600."""
     curves = pl.read_parquet(model / "expected.parquet").sort("diff")
@@ -97,9 +126,11 @@ def main() -> None:
             "ownGames": settings.own_games,
             "specialistFrom": repertoire.specialist_from,
             "punishable": settings.punishable,
+            "margin": settings.margin,
             "topRating": settings.top_rating,
         },
         "positions": positions(Path(settings.lists), repertoire.common_share),
+        "lines": later_moves(Path(settings.lines)),
         "expected": expected(Path(settings.model)),
     }
     args.out.write_text(json.dumps(data, separators=(",", ":")) + "\n")

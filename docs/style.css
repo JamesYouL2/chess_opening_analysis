@@ -50,6 +50,7 @@ tbody th { font-weight: 600; }
 .number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .note { color: var(--soft); font-size: .9rem; }
 .total { padding: .9rem 1.1rem; background: var(--good); border-radius: .5rem; }
+.caution { padding: .8rem 1.1rem; border-left: 4px solid var(--accent); background: var(--panel); }
 .tag { padding: .1rem .5rem; border-radius: 1rem; font-size: .82rem; white-space: nowrap; }
 .good { background: var(--good); }
 .later { background: var(--later); }
