@@ -34,7 +34,7 @@ export function parseGame(game, player, expected) {
     rating: own.rating,
     time: game.createdAt,
     over: score - curve[diff + MAX_DIFF],
-    plies: moves.slice(0, 3),
+    plies: moves.slice(0, 9),
   };
 }
 
@@ -105,6 +105,32 @@ export function judge(position, games, settings) {
   return { moves, best };
 }
 
+/** "1.e4 e5 2.Nf3": the moves of a position. */
+export function written(prefix) {
+  return prefix.map((move, i) => (i % 2 ? move : `${i / 2 + 1}.${move}`)).join(" ");
+}
+
+/** Positions at moves 2 to 5 that the player reaches, and mostly does not play the best move. */
+export function laterMoves(games, data) {
+  const found = [];
+  for (const line of data.lines) {
+    const { prefix } = line;
+    const color = prefix.length % 2 ? "black" : "white";
+    const counts = new Map();
+    let total = 0;
+    for (const { color: own, plies } of games) {
+      if (own !== color || !prefix.every((move, i) => plies[i] === move)) continue;
+      const move = plies[prefix.length];
+      counts.set(move, (counts.get(move) ?? 0) + 1);
+      total += 1;
+    }
+    if (total < data.settings.minGames) continue;
+    const [main] = [...counts].sort((a, b) => b[1] - a[1])[0];
+    if (main !== line.move) found.push({ line, games: total, main });
+  }
+  return found.sort((a, b) => b.games * b.line.edge[0] - a.games * a.line.edge[0]);
+}
+
 /** The whole report. `games` come from parseGame, newest first. */
 export function buildReport(games, data) {
   const { settings } = data;
@@ -151,5 +177,6 @@ export function buildReport(games, data) {
     positions,
     missing,
     total,
+    later: laterMoves(games, data),
   };
 }

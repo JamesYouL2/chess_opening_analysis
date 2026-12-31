@@ -93,6 +93,12 @@ in their other games after taking up a move, compared with players who took up a
 
 `uv run chess-opening-theory` compares how well moves score with how much theory they have.
 
+[lines.yml](.github/workflows/lines.yml) does the same at 250 common positions at moves 2 to 5, and
+tests the best moves again on May 2025. It takes about 40 minutes.
+
+`scripts/` has three quick checks on the results: [form](reports/form.md) (losing streaks),
+[clock](reports/clock.md) (time) and [decided](reports/decided.md) (how much openings matter).
+
 ### The page
 
 [jamesyoul2.github.io/chess_opening_analysis](https://jamesyoul2.github.io/chess_opening_analysis/)

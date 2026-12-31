@@ -1,0 +1,72 @@
+position,move,given_up,value,best_reply
+Nf3 e6,g3,1,22,d5
+d4 c5,c3,63,5,Nf6
+d4 d6,Nf3,5,50,Nf6
+d4 e5,c3,163,-10,e4
+d4 f5,Bg5,0,66,g6
+d4 g6,Nf3,32,26,Nf6
+e4 d6,Nc3,17,32,c5
+c4 e5 Nc3,Bb4,14,-18,Nd5
+d4 Nf6 Nc3,c5,65,-60,d5
+d4 Nf6 c4,e5,50,-74,dxe5
+d4 d5 Bf4,c5,0,2,e3
+d4 d5 Nc3,c5,14,-14,e4
+d4 d5 c4,e5,50,-73,dxe5
+d4 d5 e4,Nc6,106,-41,e5
+d4 e6 Bf4,c5,6,-13,e3
+d4 e6 c4,f5,21,-47,Nc3
+e4 Nc6 Nf3,d5,49,-67,exd5
+e4 c5 Nf3,e6,12,-40,d4
+e4 c5 c3,g6,32,-43,d4
+e4 d5 exd5,Nf6,0,-66,d4
+e4 e5 Qh5,Nf6,17,13,Qxe5+
+e4 e5 f4,d5,42,8,exd5
+d4 d5 c4 Nf6,cxd5,0,71,g6
+d4 d5 c4 dxc4,e3,8,26,Nf6
+d4 e5 dxe5 Nc6,Nc3,81,61,Nxe5
+d4 e5 dxe5 d6,Bf4,39,116,Nc6
+e4 Nf6 e5 Nd5,Nc3,71,27,Nxc3
+e4 c5 Nf3 Nc6,c3,9,16,Nf6
+e4 c5 Nf3 d6,c3,33,-4,Nf6
+e4 c5 Nf3 e6,c3,9,26,Nf6
+e4 c6 Bc4 d5,Bb3,61,-83,dxe4
+e4 c6 Nc3 d5,d4,15,28,dxe4
+e4 c6 Nf3 d5,d3,0,22,dxe4
+e4 c6 d4 d5,f3,20,20,Qb6
+e4 d5 exd5 Nf6,Nf3,8,65,Qxd5
+e4 e5 Bc4 Bc5,Qh5,33,-10,Qe7
+e4 e5 Bc4 Nf6,d4,36,-32,exd4
+e4 e5 Nc3 Nc6,f4,50,-38,exf4
+e4 e5 Nf3 Bc5,Nxe5,0,192,d6
+e4 e5 Nf3 Nc6,d4,11,9,exd4
+e4 e5 Nf3 Qf6,c3,29,98,d6
+e4 e5 Nf3 d5,d4,66,36,exd4
+e4 e5 d4 exd4,c3,29,-29,dxc3
+e4 e6 d4 d5,Nc3,13,34,Nf6
+d4 d5 Bf4 Nc6 e3,f6,49,-79,Bd3
+d4 d5 Bf4 Nf6 e3,Bf5,1,-11,Bd3
+d4 d5 c4 Nf6 Nc3,Bf5,49,-61,Qb3
+d4 d5 c4 e6 Nc3,c5,1,-25,cxd5
+e4 c5 d4 cxd4 c3,d5,29,-13,exd5
+e4 c6 d4 d5 e5,c5,9,-37,Nf3
+e4 e5 Bc4 Nc6 Nf3,Nd4,115,-133,Nxd4
+e4 e5 Bc4 Nf6 d3,c6,0,-5,Nf3
+e4 e5 Nc3 Nc6 Nf3,Bc5,50,-58,Nxe5
+e4 e5 Nf3 Nc6 Bc4,Nd4,115,-133,Nxd4
+e4 e5 Nf3 Nc6 Nc3,Bb4,45,-53,Nd5
+e4 e5 Nf3 Nc6 c3,d5,3,20,d3
+e4 e5 Nf3 Nc6 d4,d6,70,-77,d5
+e4 e5 Nf3 Nf6 Nc3,d5,65,-76,exd5
+e4 e5 Nf3 d6 Bc4,Be6,17,-49,Bxe6
+e4 e5 d4 exd4 c3,d5,25,-4,exd5
+e4 e5 f4 Nc6 Nf3,d5,16,-28,exd5
+e4 c6 d4 d5 Nc3 dxe4,f3,99,-65,exf3
+e4 c6 d4 d5 exd5 cxd5,c4,6,18,Nf6
+e4 d5 exd5 Nf6 Nc3 Nxd5,Bc4,5,20,e6
+e4 d5 exd5 Qxd5 Nc3 Qa5,b4,65,-6,Qxb4
+e4 e5 Nf3 Nc6 Nc3 Nf6,d4,2,7,exd4
+e4 e5 Nf3 d6 d4 exd4,c3,58,-1,Nf6
+e4 e5 Nf3 Nc6 Bc4 Bc5 O-O,d6,12,-28,c3
+e4 e5 Nf3 Nc6 d4 exd4 Bc4,d6,34,-38,Nxd4
+e4 e5 Nf3 Nc6 d4 exd4 Nxd4,Nf6,0,-9,Nc3
+e4 e6 Nf3 d5 exd5 exd5 d4 Nf6,c4,24,-10,Bb4+

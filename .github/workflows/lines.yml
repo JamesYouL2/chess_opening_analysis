@@ -5,9 +5,6 @@ name: Deeper lines
 
 on:
   workflow_dispatch:
-  # Temporary: manual runs only work once this file is on the default branch.
-  push:
-    paths: [.github/workflows/lines.yml]
 
 permissions:
   contents: read

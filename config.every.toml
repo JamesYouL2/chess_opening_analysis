@@ -179,6 +179,7 @@ confirm_beats = 0.95
 [page]
 model = "reports/phase_2" # expected scores
 lists = "reports/repertoire"
+lines = "reports/lines"
 rating_games = 50 # the player's rating is the median over the last ones
 min_games = 10 # at a position, for advice on it
 own_games = 30 # with a move, to show the player's own result with it

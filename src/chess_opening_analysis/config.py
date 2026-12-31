@@ -140,6 +140,7 @@ class Lines:
 class Page:
     model: str
     lists: str
+    lines: str
     rating_games: int
     min_games: int
     own_games: int

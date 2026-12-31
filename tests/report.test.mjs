@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildReport, judge, numbered, parseGame } from "../docs/report.js";
+import { buildReport, judge, laterMoves, numbered, parseGame, written } from "../docs/report.js";
 
 const settings = {
   ratingGames: 3, minGames: 10, ownGames: 30, specialistFrom: 30, punishable: 60, margin: 0, topRating: 2200,
 };
-const line = Array.from({ length: 1201 }, (_, i) => i / 1200);
-const expected = { white: { "180+0": line, other: line.map(() => 0.5) }, black: { other: line } };
+const curve = Array.from({ length: 1201 }, (_, i) => i / 1200);
+const expected = { white: { "180+0": curve, other: curve.map(() => 0.5) }, black: { other: curve } };
 const both = (edge) => ({ new: { edge, listed: true }, specialist: { edge, listed: true } });
 const first = {
   node: "white_move_1",
@@ -24,7 +24,13 @@ const reply = {
   node: "black_vs_e4", prefix: ["e4"], usual: "e5",
   moves: { e5: both([0, 0, 0]), c6: both([2, 1.8, 2.2]) },
 };
-const data = { settings, expected, positions: [first, reply] };
+const line = (prefix, move, edge) => ({ prefix, move, usual: "Bc4", edge: [edge, 1, 3] });
+const lines = [
+  line(["e4", "e5", "Nf3", "Nc6"], "d4", 2),
+  line(["e4", "c6", "d4", "d5"], "Nc3", 3),
+  line(["e4", "e5", "Nf3"], "Nc6", 1),
+];
+const data = { settings, expected, positions: [first, reply], lines };
 
 const played = (n, plies, color = "white", over = 0) =>
   Array.from({ length: n }, (_, i) => ({ color, rating: 1500 + i, time: i, over, plies }));
@@ -42,7 +48,7 @@ const game = (change = {}) => ({
 
 test("a game is read from the player's side", () => {
   const white = parseGame(game(), "SomeOne", expected);
-  assert.deepEqual(white.plies, ["e4", "e5", "Nf3"]);
+  assert.deepEqual(white.plies, "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O".split(" "));
   assert.equal(white.color, "white");
   assert.equal(white.over, 1 - 900 / 1200);
   const black = parseGame(game(), "other", expected);
@@ -104,6 +110,19 @@ test("little data is said to be so", () => {
   assert.deepEqual(report.missing.map((p) => p.node), ["black_vs_e4"]);
   const few = judge(first, played(29, ["e4"]), settings).moves.find((m) => m.name === "e4");
   assert.equal(few.own, null);
+});
+
+test("later moves show positions where the player mostly plays something else", () => {
+  const italian = ["e4", "e5", "Nf3", "Nc6", "Bc4"];
+  const games = [
+    ...played(12, italian),
+    ...played(3, ["e4", "e5", "Nf3", "Nc6", "d4"]),
+    ...played(20, ["e4", "c6", "d4", "d5", "Nc3"]), // already plays it
+    ...played(9, ["e4", "e5", "Nf3", "d6"], "black"), // too few
+  ];
+  const found = laterMoves(games, data);
+  assert.deepEqual(found.map((f) => [f.line.move, f.games, f.main]), [["d4", 15, "Bc4"]]);
+  assert.equal(written(italian), "1.e4 e5 2.Nf3 Nc6 3.Bc4");
 });
 
 test("moves get their number", () => {
