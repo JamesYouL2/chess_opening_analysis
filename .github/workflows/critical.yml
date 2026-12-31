@@ -1,0 +1,103 @@
+# Where are games won and lost, and does Stockfish agree with the results?
+# score (a sample of games from one raw file each) and openings -> estimate.
+name: Critical moves
+
+on:
+  workflow_dispatch:
+  # Temporary: manual runs only work once this file is on the default branch.
+  push:
+    paths: [.github/workflows/critical.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: critical-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  ARGS: --config config.every.toml --data-dir data --stockfish ./engine
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  score:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix: # as many as `jobs` in the config
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - run: uv run chess-opening-critical score $ARGS --job ${{ matrix.job }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: games-${{ matrix.job }}
+          path: data/critical/games
+          retention-days: 90
+          if-no-files-found: error
+
+  openings:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - run: uv run chess-opening-critical openings $ARGS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openings
+          path: data/critical/openings.parquet
+          retention-days: 90
+          if-no-files-found: error
+
+  estimate:
+    needs: [score, openings]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: games-*
+          path: data/critical/games
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: openings
+          path: data/critical
+      - run: uv run chess-opening-critical estimate $ARGS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/critical/results
+          retention-days: 90
+          if-no-files-found: error

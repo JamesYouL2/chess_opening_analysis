@@ -137,6 +137,20 @@ class Lines:
 
 
 @dataclass(frozen=True)
+class Critical:
+    month: str
+    jobs: int
+    games: int
+    nodes: int
+    opening_nodes: int
+    bands: list[int]
+    lists: str
+    lines: str
+    move_share: float
+    seed: int
+
+
+@dataclass(frozen=True)
 class Page:
     model: str
     lists: str
@@ -167,11 +181,13 @@ class Config:
     repertoire: Repertoire | None = None
     learning: Learning | None = None
     lines: Lines | None = None
+    critical: Critical | None = None
     page: Page | None = None
 
 
 __all__ = [
     "Config",
+    "Critical",
     "Familiarity",
     "Learning",
     "Lines",
@@ -203,5 +219,6 @@ def load(path: Path) -> Config:
         repertoire=Repertoire(**raw["repertoire"]) if "repertoire" in raw else None,
         learning=Learning(**raw["learning"]) if "learning" in raw else None,
         lines=Lines(**raw["lines"]) if "lines" in raw else None,
+        critical=Critical(**raw["critical"]) if "critical" in raw else None,
         page=Page(**raw["page"]) if "page" in raw else None,
     )
