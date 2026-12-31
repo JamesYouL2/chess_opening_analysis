@@ -30,9 +30,10 @@ def test_experience_counts_earlier_games_of_both_years(tmp_path: Path) -> None:
             sp.collect(tmp_path, block, "1GB")
     # Each player has 50 games with White in 2025 and 20 in 2026.
     found = tr.read(tmp_path, "main", "white", 1)
-    assert set(found.sums) == {"all", "known", "known_other"}
+    assert set(found.sums) == {"all", "known", "known_other", "rest"}
     assert found.sums["all"][0][0].sum() == 50 * 50
     assert found.sums["known"][0][0].sum() == 50 * 20
+    assert found.sums["rest"][0][0].sum() == 50 * sp.KNOWN
     later = tr.read(tmp_path / "later", "main", "white", 1)
     assert later.sums["all"][0][0].sum() == later.sums["known"][0][0].sum() == 50 * 20
     table = sp.read(tmp_path, "black")

@@ -82,6 +82,9 @@ jobs:
       matrix:
         step: [moves, newcomers, policies]
         color: [white, black]
+        players: [known, rest]
+        exclude:
+          - { step: moves, players: rest } # it has all of them
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -109,24 +112,25 @@ jobs:
       - name: Best first and second moves
         if: matrix.step == 'moves'
         run: uv run python scripts/specialists.py moves --color ${{ matrix.color }} --out results
-      - name: Repertoires for specialists
+      - name: Repertoires for specialists, or for everyone else
         if: matrix.step == 'newcomers'
         run: >
-          uv run python scripts/transpositions.py newcomers --players known
+          uv run python scripts/transpositions.py newcomers --players ${{ matrix.players }}
           --color ${{ matrix.color }} --processes 3 --out results
-      - name: Repertoires of everyone and of specialists, on specialists in 2026
+      - name: Repertoires of everyone and of these players alone, on such players in 2026
         if: matrix.step == 'policies'
         run: |
-          for players in all known; do
+          for players in all ${{ matrix.players }}; do
             uv run python scripts/transpositions.py policies --players $players --name $players \
               --color ${{ matrix.color }} --out policies
           done
-          uv run python scripts/transpositions.py check --players known --sources all,known \
-            --data data/transpositions/later --policies policies --name specialists \
+          uv run python scripts/transpositions.py check --players ${{ matrix.players }} \
+            --sources all,${{ matrix.players }} --data data/transpositions/later --policies policies \
+            --name ${{ matrix.players == 'known' && 'specialists' || 'others' }} \
             --color ${{ matrix.color }} --out results
       - uses: actions/upload-artifact@v7
         with:
-          name: results-${{ matrix.step }}-${{ matrix.color }}
+          name: results-${{ matrix.step }}-${{ matrix.players }}-${{ matrix.color }}
           path: results
           retention-days: 90
           if-no-files-found: error
