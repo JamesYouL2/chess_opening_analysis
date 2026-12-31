@@ -24,6 +24,7 @@ PLIES = 10
 LEAST = 100  # games of a move, to be compared
 SPREAD = 35  # points, of the result of one game between masters
 REAL = 1  # points, about how far moves in a position really differ
+SHOWN = 0.03  # share of a repertoire's games that reach a position, for its moves to count
 BLITZ_HALF = 12  # groups of players of `transpositions.py`, in each half here
 
 
@@ -244,6 +245,32 @@ def guide(table: pl.DataFrame, other: pl.DataFrame) -> tuple[float, float, float
     return float(top.sum() / bottom.sum()), float(low), float(high)
 
 
+def chosen(found: pl.DataFrame, path: Path) -> pl.DataFrame:
+    """How the common moves of the repertoires do, on average, against the others of masters."""
+    lines = pl.read_csv(path, infer_schema_length=None).with_columns(pl.col("after").fill_null(""))
+    lines = lines.filter(pl.col("reached") >= SHOWN, pl.col("move").is_not_null())
+    names = {line: x[-1] for line, x in positions(lines["after"].unique().to_list()).items()}
+    lines = lines.with_columns(before=pl.col("after").replace_strict(names))
+    lines = lines.unique(["color", "kind", "before", "move"])
+    others = pl.col("n").sum().over("before") - pl.col("n")
+    edges = found.with_columns(others=others, edge=pl.col("points") - rest("points"))
+    edges = edges.filter(pl.col("n") >= LEAST, pl.col("others") >= LEAST).with_columns(
+        weight=1 / (REAL**2 + pl.col("error") ** 2 + SPREAD**2 / pl.col("others"))
+    )
+    joined = lines.join(edges, on=["before", "move"], how="left")
+    weight = pl.col("weight")
+    return (
+        joined.group_by("color", "kind")
+        .agg(
+            moves=pl.len(),
+            common=weight.is_not_null().sum(),
+            edge=(pl.col("edge") * weight).sum() / weight.sum(),
+            edge_error=1 / weight.sum().sqrt(),
+        )
+        .sort("kind", "color", descending=True)
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -261,7 +288,11 @@ def main() -> None:
     if args.step == "evaluate":
         evaluate(played, args.stockfish, args.nodes, args.processes, args.pawns)
         return
-    table = compare(results(played), pl.read_parquet(args.pawns))
+    found = results(played)
+    chosen(found, args.out / "lines.csv").write_csv(
+        args.out / "masters-repertoires.csv", float_precision=3
+    )
+    table = compare(found, pl.read_parquet(args.pawns))
     lines = played.select(
         "before", after=pl.col("line").str.split(" ").list.head(pl.col("ply")).list.join(" ")
     )
