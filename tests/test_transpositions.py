@@ -156,3 +156,52 @@ def test_a_gambit_is_measured_from_the_starting_position(tmp_path: Path, monkeyp
     table = pl.read_csv(tmp_path / "gambits.csv")
     drops = dict(table.select("gambit", "drop").iter_rows())
     assert drops == {"Queen's": pytest.approx(0.1), "Englund": pytest.approx(1.2)}
+
+
+def test_saved_repertoires_are_scored_on_other_games(tmp_path: Path, monkeypatch) -> None:
+    """The moves come from one set of games, and the scores and answers from another."""
+    before = lines(
+        {
+            "e4 e5 Nf3": (100_000, 5.0),
+            "e4 e5 Nc3": (100_000, 1.0),
+            "e4 c5 c3": (100_000, 2.0),
+            "e4 c5 Nf3": (100_000, 0.0),
+        }
+    )
+    pawns = {tr.epd(x): 0.0 for x in before.names}
+    monkeypatch.setattr(tr, "STARTS", {"white": [("e4",)]})
+    monkeypatch.setattr(tr, "RIVALS", {"white": []})
+    monkeypatch.setattr(tr, "stockfish", lambda *_: pawns)
+    monkeypatch.setattr(tr, "read", lambda *_: before)
+    for name in ("published", "more"):
+        tr.save_policies(tmp_path, tmp_path, "white", name)
+    after = lines(
+        {"e4 e5 Nf3": (3000, 2.0), "e4 e5 Nc3": (3000, 4.0), "e4 c5 Nf3": (2000, 1.0)}
+    )  # nobody plays 2.c3
+    monkeypatch.setattr(tr, "read", lambda *_: after)
+    tr.check(tmp_path, tmp_path, tmp_path, "white", "fresh", 1)
+    for row in pl.read_csv(tmp_path / "check-fresh-white.csv").iter_rows(named=True):
+        assert row["count"] == 8000 * tr.BLOCKS
+        assert row["usual"] == pytest.approx((3 * 2 + 3 * 4 + 2 * 1) / 8)
+        assert row["more"] == pytest.approx((6 * 2 + 2 * 1) / 8)
+        assert row["more_gain"] == pytest.approx(row["more"] - row["usual"])
+        assert row["more_untested"] == pytest.approx(2 / 8)
+        assert row["difference"] == pytest.approx(0)
+
+
+def half_a_pawn(_: str, positions: list[str]) -> list[tuple[str, float]]:
+    return [(x, 0.5) for x in positions]
+
+
+def test_positions_are_evaluated_once(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(tr, "read", lambda *_: lines({"e4 e5 Nf3": (30_000, 1.0)}))
+    monkeypatch.setattr(tr, "score_positions", half_a_pawn)
+    (tmp_path / "pawns").mkdir()
+    old = pl.DataFrame({"epd": [tr.START, tr.epd("e4")], "pawns": [0.3, 0.4]})
+    old.write_parquet(tmp_path / "pawns/1.parquet")
+    tr.evaluate(tmp_path, "", 1, "1/1", "more")
+    found = tr.stockfish(tmp_path, "white")
+    assert found[tr.epd("e4")] == 0.4
+    assert found[tr.epd("e4 e5")] == 0.5
+    new = pl.read_parquet(tmp_path / "pawns/more-1.parquet")["epd"]
+    assert tr.START not in new

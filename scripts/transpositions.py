@@ -9,6 +9,8 @@
     newcomers    the same for players new to the lines: with moves chosen from their games alone
     gambits      how well-known gambits score for the side that offers them
     sidesteps    ways to avoid the Nimzo-Indian and the Benoni
+    policies     each repertoire's moves by position, to use on other games
+    check        saved policies, scored in games that they were not chosen from (see fresh.py)
     combine      one table for both colors, from the results of a run (--data is their folder)
     families     where 1.d4, 1.c4 and 1.Nf3 move orders lead by move 5, and how White scores there
     depth        how many games are still in a known position after moves 5, 8 and 10
@@ -19,6 +21,7 @@ points per 100 games beyond what the rating gap and the color predict.
 """
 
 import argparse
+import json
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -95,7 +98,7 @@ def split(folder: Path, games: str, name: str, memory: str) -> None:
         OVERWRITE_OR_IGNORE)""")
 
 
-def collect(folder: Path, block: int, memory: str) -> None:
+def collect(folder: Path, block: int, memory: str, keep: int = KEEP) -> None:
     """Games and points of every order of moves in a group of players.
 
     By level, for games of players new to a line (`new`), and beyond the same player's average with
@@ -127,7 +130,7 @@ def collect(folder: Path, block: int, memory: str) -> None:
                         sum(count(*)) OVER (PARTITION BY line) AS total
                     FROM played WHERE color = '{color}' AND len(plies) >= {ply}
                         {"AND deep" if scope == "deep" else ""} GROUP BY line, level)
-                    WHERE total >= {KEEP}""")
+                    WHERE total >= {keep}""")
             con.execute(f"""COPY counts TO '{folder}/counts/{scope}-{color}-{block:02}.parquet'
                 (FORMAT parquet, COMPRESSION zstd)""")
 
@@ -156,13 +159,15 @@ class Lines:
         return games, points
 
 
-def read(folder: Path, scope: str, color: str) -> Lines:
+def read(folder: Path, scope: str, color: str, least: int | None = None) -> Lines:
     """All games ("all"), those of players new to a line, and so on."""
     files = sorted((folder / "counts").glob(f"{scope}-{color}-*.parquet"))
-    table = pl.concat(
-        [pl.read_parquet(f).with_columns(block=pl.lit(int(f.stem[-2:]))) for f in files]
-    )
-    enough = table.group_by("line").agg(pl.col("n").sum()).filter(pl.col("n") >= LEAST[scope])
+    tables = [pl.scan_parquet(f).with_columns(block=pl.lit(int(f.stem[-2:]))) for f in files]
+    everything = pl.concat(tables)
+    games = everything.group_by("line").agg(pl.col("n").sum())
+    enough = games.filter(pl.col("n") >= (least or LEAST[scope])).collect(engine="streaming")
+    kept = everything.join(enough.lazy().select("line"), on="line", how="semi")
+    table = kept.collect(engine="streaming")
     ordered = enough.with_columns(ply=pl.col("line").str.count_matches(" ")).sort("ply", "line")
     # Lines whose start was too rare cannot be followed.
     where: dict[str, int] = {"": 0}
@@ -405,8 +410,11 @@ def score_positions(path: str, positions: list[str]) -> list[tuple[str, float]]:
     return out
 
 
-def evaluate(folder: Path, path: str, processes: int, part: str) -> None:
-    """Positions common enough to be chosen in a half of the players, and all named ones."""
+def evaluate(folder: Path, path: str, processes: int, part: str, name: str) -> None:
+    """Positions common enough to be chosen in a half of the players, and all named ones.
+
+    Those already in the folder are left as they are.
+    """
     wanted = {START}
     for named in GAMBITS.values():
         wanted |= {epd(line) for line in named.values()}
@@ -420,14 +428,17 @@ def evaluate(folder: Path, path: str, processes: int, part: str) -> None:
             most = np.maximum(*(count[:, half].sum(axis=1) for half in HALVES))
             wanted |= {t.name[i] for i in np.flatnonzero(most >= CHOICE[scope])}
     index, parts = map(int, part.split("/"))
+    known = folder / "pawns"
+    if list(known.glob("*.parquet")):  # from an earlier run
+        wanted -= set(pl.read_parquet(known / "*.parquet")["epd"])
     todo = sorted(wanted)[index - 1 :: parts]
-    print(f"{len(todo)} of {len(wanted)} positions", flush=True)
+    print(f"{len(todo)} of {len(wanted)} new positions", flush=True)
     work = partial(score_positions, path)
     with Pool(processes) as pool:
         found = pool.map(work, [todo[i : i + 50] for i in range(0, len(todo), 50)], 1)
     table = pl.DataFrame([x for y in found for x in y], schema=["epd", "pawns"], orient="row")
     (folder / "pawns").mkdir(parents=True, exist_ok=True)
-    table.write_parquet(folder / f"pawns/{index}.parquet")
+    table.write_parquet(folder / f"pawns/{name}-{index}.parquet")
 
 
 def stockfish(folder: Path, color: str) -> dict[str, float]:
@@ -829,6 +840,115 @@ def gambits(folder: Path, out: Path) -> None:
     )
 
 
+# Second moves to compare with the best play that follows, besides `STARTS`.
+RIVALS: dict[str, list[tuple[str, ...]]] = {
+    "white": [("d4", "d5", "Bf4"), ("d4", "d5", "c4")],
+    "black": [],
+}
+
+
+def save_policies(folder: Path, out: Path, color: str, name: str) -> None:
+    """Every repertoire's moves by position, as each half of the players would choose them."""
+    case = Case(folder, color)
+    del case.trees["by order"]
+    found = []
+    for kind, t in case.trees.items():
+        halves = t.games(case.lines.sums["all"]).views()[0]
+        for start in [*filter(None, case.starts(kind)), *RIVALS[color]]:
+            moves = [
+                {
+                    f"{t.ply[node]} {t.name[node]}": move
+                    for node, move in t.solve(half, start).items()
+                }
+                for half in halves
+            ]
+            found.append({"kind": kind, "start": " ".join(start), "moves": moves})
+    (out / f"policies-{name}-{color}.json").write_text(json.dumps(found))
+
+
+def located(t: Tree, moves: dict[str, str]) -> tuple[Policy, set[int]]:
+    """A saved policy for these games, and the positions where nobody played its move."""
+    policy, missing = {}, set()
+    for node, (ply, name) in enumerate(zip(t.ply, t.name, strict=True)):
+        if move := moves.get(f"{ply} {name}"):
+            if move in t.moves[node]:
+                policy[node] = move
+            else:
+                missing.add(node)
+    return policy, missing
+
+
+def untested(t: Tree, every: Total, start: tuple[str, ...], policy: Policy, missing: set) -> float:
+    """Share of a repertoire's games that reach a position where nobody played its move."""
+    share = [0.0] * len(t.name)
+    share[0] = 1.0
+    for node, moves in enumerate(t.moves):  # in the order of their half-moves
+        here, ply = share[node], t.ply[node]
+        if not here:
+            continue
+        if ply < len(start):
+            share[moves[start[ply]][1]] += here
+        elif ply % 2 == t.own:
+            if node in policy:
+                share[moves[policy[node]][1]] += here
+        else:
+            for edge, child in moves.values():
+                share[child] += here * every.played[edge] / every.count[node]
+    return sum(share[node] for node in missing)
+
+
+def check(folder: Path, policies: Path, out: Path, color: str, name: str, least: int) -> None:
+    """Saved repertoires, scored in games that they were not chosen from.
+
+    Moves chosen by one half of the players are scored on the other half. `usual` is what the start
+    scores in the same games, and `gain` what the repertoire adds to that. `more` is what the moves
+    from more months add to the published ones, and `untested` the share of games that reach a
+    position where nobody played the repertoire's move, so that all moves there count instead.
+
+    Set before any result: the moves from more months replace the published ones unless `difference`
+    is below zero on average over the repertoires, in the later months of Lichess.
+    """
+    lines = read(folder, "main", color, least)
+    t = Tree(lines, color)
+    views = t.games(lines.sums["all"]).views()
+    saved = {
+        path.stem.split("-")[1]: {
+            (x["kind"], x["start"]): x["moves"] for x in json.loads(path.read_text())
+        }
+        for path in sorted(policies.rglob(f"policies-*-{color}.json"))
+    }
+    rows = []
+    for kind, line in saved["more"]:
+        start = tuple(line.split())
+        try:
+            node = t.at(start)
+        except KeyError:
+            continue  # nobody played it
+        usual = compare(t, start, views)
+        row: dict = {"games": name, "color": color, "kind": kind, "start": line}
+        row |= {"count": int(views[2].count[node]), "usual": usual[0], "usual_error": usual[1]}
+        used = {}
+        for source in ("published", "more"):
+            both = [located(t, moves) for moves in saved[source][kind, line]]
+            used[source] = chosen = [policy for policy, _ in both]
+            row[source], row[f"{source}_error"] = compare(t, start, views, chosen)
+
+            def beyond(games: Total, i: int, node=node, start=start, use=chosen) -> float:
+                return t.score(games, use[i], start) - games.points[node] / max(
+                    games.count[node], 1
+                )
+
+            row[f"{source}_gain"], row[f"{source}_gain_error"] = tested(beyond, views)
+            row[f"{source}_untested"] = float(
+                np.mean([untested(t, views[2], start, *x) for x in both])
+            )
+        row["difference"], row["difference_error"] = tested(
+            partial(gain, t, start, used["more"], used["published"]), views
+        )
+        rows.append(row)
+    pl.DataFrame(rows).write_csv(out / f"check-{name}-{color}.csv", float_precision=3)
+
+
 SIDESTEPS = {
     "Nimzo": ("d4 Nf6 c4 e6", ["Nc3", "Nf3", "g3", "a3", "Bg5", "e3"]),
     "Benoni": ("d4 Nf6 c4 c5", ["d5", "Nf3", "e3", "dxc5", "Nc3"]),
@@ -867,12 +987,13 @@ def sidesteps(folder: Path, out: Path) -> None:
 def combine(folder: Path, out: Path) -> None:
     """The tables of a run in one folder, White's rows before Black's."""
     both = "repertoires levels prepare lines orders book newcomers newcomer-lines"
+    both += " check-fresh check-masters"
     for name in both.split():
         parts = [next(folder.glob(f"*/{name}-{color}.csv")) for color in ("white", "black")]
         (header, *white), (same, *black) = (x.read_text().splitlines() for x in parts)
         assert header == same
         (out / f"{name}.csv").write_text("\n".join([header, *white, *black]) + "\n")
-    for name in ("gambits", "sidesteps"):
+    for name in ("gambits", "sidesteps", "masters"):
         (out / f"{name}.csv").write_text(next(folder.glob(f"*/{name}.csv")).read_text())
 
 
@@ -990,7 +1111,7 @@ def depth(out: Path, processes: int) -> None:
 
 STEPS = [
     "split", "collect", "evaluate", "tree", "prepare", "lines", "newcomers",
-    "gambits", "sidesteps",
+    "gambits", "sidesteps", "policies", "check",
     "combine", "families", "depth",
 ]  # fmt: skip
 
@@ -1002,9 +1123,12 @@ def main() -> None:
     parser.add_argument("step", choices=STEPS)
     parser.add_argument("--data", type=Path, default=Path("data/transpositions"))
     parser.add_argument("--games", default=GAMES, help="files to split")
-    parser.add_argument("--name", default="all", help="of the split files")
+    parser.add_argument("--name", default="all", help="of the files made, or the games checked")
     parser.add_argument("--block", type=int, help="group of players to collect; all by default")
     parser.add_argument("--color", choices=["white", "black"], default="white")
+    parser.add_argument("--keep", type=int, default=KEEP, help="games of a line, to be counted")
+    parser.add_argument("--least", type=int, default=100, help="games of a line, to be checked")
+    parser.add_argument("--policies", type=Path, help="folder with saved policies, to check")
     parser.add_argument("--part", default="1/1", help="of the positions to evaluate, e.g. 2/4")
     parser.add_argument("--draws", type=int, default=100, help="sets of random results")
     parser.add_argument("--stockfish", default="stockfish")
@@ -1018,9 +1142,9 @@ def main() -> None:
             split(args.data, args.games, args.name, args.memory)
         case "collect":
             for block in EVERYONE.tolist() if args.block is None else [args.block]:
-                collect(args.data, block, args.memory)
+                collect(args.data, block, args.memory, args.keep)
         case "evaluate":
-            evaluate(args.data, args.stockfish, args.processes, args.part)
+            evaluate(args.data, args.stockfish, args.processes, args.part, args.name)
         case "tree":
             tree(args.data, args.out, args.color, args.draws, args.processes)
         case "prepare":
@@ -1033,6 +1157,10 @@ def main() -> None:
             gambits(args.data, args.out)
         case "sidesteps":
             sidesteps(args.data, args.out)
+        case "policies":
+            save_policies(args.data, args.out, args.color, args.name)
+        case "check":
+            check(args.data, args.policies, args.out, args.color, args.name, args.least)
         case "combine":
             combine(args.data, args.out)
         case "families":
