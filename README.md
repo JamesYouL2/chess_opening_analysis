@@ -106,7 +106,9 @@ to find where games are won and lost, and compares its opinion of opening moves 
 endgames, openings and more, by rating.
 [transpositions](reports/transpositions.md) finds the best repertoires for
 White and for Black against 1.e4 and 1.d4, with move orders merged, from every player's games
-([transpositions.yml](.github/workflows/transpositions.yml)), and scores well-known gambits.
+([transpositions.yml](.github/workflows/transpositions.yml)), and scores well-known gambits. It tests them
+on games from 2026 and on masters, whose moves it also compares with Stockfish
+([fresh.py](scripts/fresh.py), [masters.py](scripts/masters.py)).
 
 ### The page
 

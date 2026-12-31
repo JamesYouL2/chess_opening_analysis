@@ -1,0 +1,5 @@
+color,kind,moves,common,edge,edge_error
+white,sound,97,35,0.117,0.277
+black,sound,353,41,-0.517,0.260
+white,best,94,31,0.312,0.296
+black,best,432,36,-0.482,0.282
