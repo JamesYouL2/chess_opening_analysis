@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Which chess openings score best by Elo band, comparing players with themselves"
 requires-python = ">=3.13"
 dependencies = [
+    "chess>=2.1.0",
     "duckdb>=2.0.1",
     "huggingface-hub>=2.8.0",
     "numpy>=2.6.0",
@@ -25,6 +26,7 @@ chess-opening-familiarity = "chess_opening_analysis.familiarity:main"
 chess-opening-surprise = "chess_opening_analysis.surprise:main"
 chess-opening-repertoire = "chess_opening_analysis.repertoire:main"
 chess-opening-lines = "chess_opening_analysis.lines:main"
+chess-opening-critical = "chess_opening_analysis.critical:main"
 chess-opening-page = "chess_opening_analysis.page:main"
 chess-opening-theory = "chess_opening_analysis.theory:main"
 chess-opening-feasibility = "chess_opening_analysis.feasibility:main"

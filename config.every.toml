@@ -175,6 +175,22 @@ margin = 0.5
 beats = 0.95
 confirm_beats = 0.95
 
+# Where are games won and lost, and does Stockfish agree with the results? Descriptive, but these
+# were fixed before any result was seen. "Decided" is the share of the variance of results that is
+# known after a move. A mistake costs what it changes in the expected score, by a model of real
+# results that knows Stockfish's score, the move number, both ratings and both clocks.
+[critical]
+month = "2025-07" # raw files, which have clock times
+jobs = 20 # of evenly spread files
+games = 1000 # from each
+nodes = 40000 # of Stockfish, for each position
+opening_nodes = 2000000 # and after each opening move
+bands = [1200, 1600, 2000] # of the average rating of both players
+lists = "reports/repertoire"
+lines = "reports/lines"
+move_share = 0.02 # of moves at the first seven positions
+seed = 20250707
+
 # Phase 6: the page that reports on one player. Moves are "new" or "specialist" as in [repertoire].
 [page]
 model = "reports/phase_2" # expected scores

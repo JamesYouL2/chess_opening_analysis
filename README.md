@@ -96,6 +96,10 @@ in their other games after taking up a move, compared with players who took up a
 [lines.yml](.github/workflows/lines.yml) does the same at 250 common positions at moves 2 to 5, and
 tests the best moves again on May 2025. It takes about 40 minutes.
 
+[critical.yml](.github/workflows/critical.yml) has Stockfish score every position of 20,000 games
+to find where games are won and lost, and compares its opinion of opening moves with their results:
+[report](reports/critical.md).
+
 `scripts/` has three quick checks on the results: [form](reports/form.md) (losing streaks),
 [clock](reports/clock.md) (time) and [decided](reports/decided.md) (how much openings matter).
 
