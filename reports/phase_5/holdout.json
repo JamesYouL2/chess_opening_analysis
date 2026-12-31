@@ -1,0 +1,23 @@
+{
+ "passes": false,
+ "tests": {
+  "lower_error": true,
+  "beats_placebo": true,
+  "worthwhile": false,
+  "calibrated": true
+ },
+ "gain": 0.0032245043310934344,
+ "gain_se": 0.0012061590578009123,
+ "placebos_beaten": 1.0,
+ "placebo_mean": -0.0011323636940229044,
+ "placebo_95": -1.5858039456895555e-05,
+ "elo_gain": 0.19171019612210796,
+ "predicted_pick_gain": 0.0001480097309061852,
+ "picks_differ": 0.12311189882260479,
+ "style_slope": 0.8911205315026623,
+ "style_slope_interval": [
+  0.6049699082827027,
+  1.182270203049256
+ ],
+ "spread": 0.001
+}

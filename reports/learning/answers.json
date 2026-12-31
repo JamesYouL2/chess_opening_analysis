@@ -1,0 +1,38 @@
+[
+ {
+  "node": "black_vs_e4",
+  "main": true,
+  "placebo": 9.570128060273428,
+  "placebo_se": 2.683234974140443,
+  "after": 7.473295952011541,
+  "after_se": 2.279676628215634,
+  "late": 6.385391598637287,
+  "late_se": 2.8511198557615685,
+  "detectable": 7.028297668525953,
+  "answer": "differed already before the change"
+ },
+ {
+  "node": "white_move_1",
+  "main": true,
+  "placebo": -1.9152669015602442,
+  "placebo_se": 3.2438162404713498,
+  "after": -5.307952912065332,
+  "after_se": 2.6363045438241692,
+  "late": -2.4168763323975995,
+  "late_se": 3.6480065309600826,
+  "detectable": 8.127790077571984,
+  "answer": "no clear difference"
+ },
+ {
+  "node": "black_vs_d4",
+  "main": false,
+  "placebo": -1.5344674767184179,
+  "placebo_se": 2.8411564943340037,
+  "after": 0.4300917621818857,
+  "after_se": 2.602068867301456,
+  "late": -1.2895494499501614,
+  "late_se": 3.3319270670207235,
+  "detectable": 8.022240666525324,
+  "answer": "no clear difference"
+ }
+]

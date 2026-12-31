@@ -76,6 +76,9 @@ September in the same way, in about 5 minutes.
 [phase-4.yml](.github/workflows/phase-4.yml) computes style features from June's full games and
 measures how reliable they are.
 
+[phase-5.yml](.github/workflows/phase-5.yml) tests whether style changes which choices are best, from the
+stored results of the runs above.
+
 [familiarity.yml](.github/workflows/familiarity.yml) tests whether less common moves score better
 because opponents know them less. [surprise.yml](.github/workflows/surprise.yml) repeats that with
 a placebo: the same opponents' experience in games where the usual move was played.
@@ -84,5 +87,10 @@ a placebo: the same opponents' experience in games where the usual move was play
 down to moves played in 0.2% of games, with one list for players new to a move and one for
 specialists. Rarer moves need more evidence, and [confirm.yml](.github/workflows/confirm.yml) tests
 them again on May 2025.
+
+[learning.yml](.github/workflows/learning.yml) tests which openings teach the most: how players do
+in their other games after taking up a move, compared with players who took up a different one.
+
+`uv run chess-opening-theory` compares how well moves score with how much theory they have.
 
 The nodes are defined in `src/chess_opening_analysis/nodes.py`.

@@ -1,0 +1,80 @@
+# Does style add anything to Elo? Reads the stored results of finished runs of Phases 2 to 4, which
+# GitHub keeps for 14 days (90 for Phase 4). After that, run those again and give their numbers.
+name: Phase 5
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase_2: { description: Run of Phase 2, default: "52819952275" }
+      phase_3: { description: Run of Phase 3, default: "52824072296" }
+      phase_4: { description: Run of Phase 4, default: "52829314842" }
+
+permissions:
+  contents: read
+  actions: read # to download from other runs
+
+concurrency:
+  group: phase-5-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q
+
+  # One job, so that the holdout step can only run after the training step allows it.
+  style:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.phase_2 || '52819952275' }}
+          github-token: ${{ github.token }}
+          pattern: summary-*
+          path: data/phase_2/summary
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.phase_3 || '52824072296' }}
+          github-token: ${{ github.token }}
+          pattern: summary-*
+          path: data/phase_3/summary
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.phase_4 || '52829314842' }}
+          github-token: ${{ github.token }}
+          name: results
+          path: data/phase_4/results
+      - run: uv run chess-opening-phase5 train
+      # Uploaded before the holdout is opened, so that it is kept whatever happens next.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: train
+          path: data/phase_5/results
+          retention-days: 90
+          if-no-files-found: error
+      # The first run calculated this but crashed before writing or showing any of it.
+      - run: uv run chess-opening-phase5 holdout
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: data/phase_5/results
+          retention-days: 90
+          if-no-files-found: error
