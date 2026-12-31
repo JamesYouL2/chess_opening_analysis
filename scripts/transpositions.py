@@ -920,7 +920,7 @@ def untested(t: Tree, every: Total, start: tuple[str, ...], policy: Policy, miss
         elif ply % 2 == t.own:
             if node in policy:
                 share[moves[policy[node]][1]] += here
-        else:
+        elif every.count[node]:  # of players who may be a part of those with the line
             for edge, child in moves.values():
                 share[child] += here * every.played[edge] / every.count[node]
     return sum(share[node] for node in missing)

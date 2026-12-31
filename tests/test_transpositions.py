@@ -187,6 +187,16 @@ def test_saved_repertoires_are_scored_on_other_games(tmp_path: Path, monkeypatch
         assert row["more_gain"] == pytest.approx(row["more"] - row["usual"])
         assert row["more_untested"] == pytest.approx(2 / 8)
         assert row["difference"] == pytest.approx(0)
+    # Specialists may have no games in some of the positions.
+    games, points = (x.copy() for x in after.sums["all"])
+    for i, line in enumerate(after.names):
+        if line.startswith("e4 c5"):
+            games[i] = points[i] = 0
+    after.sums["known"] = (games, points)
+    sources = ("published", "more")
+    tr.check(tmp_path, tmp_path, tmp_path, "white", "known", 1, "known", sources)
+    table = pl.read_csv(tmp_path / "check-known-white.csv")
+    assert table["more_untested"].to_list() == pytest.approx([0, 0])
 
 
 def half_a_pawn(_: str, positions: list[str]) -> list[tuple[str, float]]:

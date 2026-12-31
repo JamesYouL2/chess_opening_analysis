@@ -44,7 +44,7 @@ jobs:
 
   collect:
     needs: test
-    if: ${{ !inputs.counts }}
+    if: ${{ !inputs.counts && github.event_name != 'push' }} # temporary, like the push above
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -93,7 +93,7 @@ jobs:
           pattern: known-*
           path: data/transpositions
           merge-multiple: true
-          run-id: ${{ inputs.counts || github.run_id }}
+          run-id: ${{ inputs.counts || (github.event_name == 'push' && '53053687044') || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
