@@ -104,6 +104,7 @@ to find where games are won and lost, and compares its opinion of opening moves 
 [clock](reports/clock.md) (time) and [decided](reports/decided.md) (how much openings matter).
 [middlegame](reports/middlegame.md) splits what decides games into blunders, small losses and pawn
 structure, by rating.
+[transpositions](reports/transpositions.md) looks for repertoires with move orders merged.
 
 ### The page
 

@@ -4,6 +4,7 @@
     evaluate     has Stockfish score the common positions
     tree         best repertoires to move 5, chosen on half of the players and scored on the others
     families     where 1.d4, 1.c4 and 1.Nf3 move orders lead by move 5, and how White scores there
+    depth        how many games are still in a known position after moves 5, 8 and 10
     sidesteps    ways to avoid the Nimzo-Indian and the Benoni, with Stockfish's opinion
 
 Uses the local sample (every game of 5% of players, June to September 2025). A position counts as
@@ -447,6 +448,36 @@ def families(out: Path, processes: int) -> None:
     )
 
 
+def positions_at(line: str) -> list[str]:
+    board, out = chess.Board(), []
+    for ply, move in enumerate(line.split()[:20], 1):
+        board.push_san(move)
+        if ply in (10, 16, 20):
+            out.append(board.epd())
+    return out
+
+
+def depth(out: Path, processes: int) -> None:
+    """Share of games whose position others in a random 400,000 also had, with orders merged."""
+    con = duckdb.connect()
+    con.execute("SET memory_limit = '3GB'; SET threads = 4")
+    games = con.execute("""SELECT moves[1:200]
+        FROM read_parquet('data/games/month=2025-06/*.parquet')
+        WHERE n_plies >= 20 AND color = 'white'
+        ORDER BY hash(game_id) LIMIT 400000""").fetchall()
+    con.close()
+    with Pool(processes) as pool:
+        found = pool.map(positions_at, [g[0] for g in games], 2000)
+    rows = []
+    for i, move in enumerate((5, 8, 10)):
+        _, where, counts = np.unique([x[i] for x in found], return_inverse=True, return_counts=True)
+        n = counts[where]
+        rows.append(
+            {"move": move, "games": len(n)} | {f"seen_{k}": (n >= k).mean() for k in (2, 10, 100)}
+        )
+    pl.DataFrame(rows).write_csv(out / "depth.csv", float_precision=4)
+
+
 SIDESTEPS = {
     "Nimzo": ("d4 Nf6 c4 e6", ["Nc3", "Nf3", "g3", "a3", "Bg5", "e3"]),
     "Benoni": ("d4 Nf6 c4 c5", ["d5", "Nf3", "e3", "dxc5", "Nc3"]),
@@ -499,7 +530,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["collect", "evaluate", "tree", "families", "sidesteps"])
+    parser.add_argument(
+        "step", choices=["collect", "evaluate", "tree", "families", "depth", "sidesteps"]
+    )
     parser.add_argument("--data", type=Path, default=Path("data/transpositions"))
     parser.add_argument("--draws", type=int, default=20, help="sets of random results")
     parser.add_argument("--stockfish", default="stockfish")
@@ -515,6 +548,8 @@ def main() -> None:
         tree(args.data, args.out, args.draws)
     elif args.step == "families":
         families(args.out, args.processes)
+    elif args.step == "depth":
+        depth(args.out, args.processes)
     else:
         sidesteps(args.out, args.stockfish)
 
