@@ -225,7 +225,7 @@ def decided(positions: pl.DataFrame, moves: Sequence[int]) -> pl.DataFrame:
 def changes(positions: pl.DataFrame, chances: Chances) -> pl.DataFrame:
     """How each move changed the mover's expected score, in points, by board and by clock."""
     # The position before the move in full: also whose turn it was.
-    moved = ["pawns", "ply", "white_to_move"]
+    moved = ["pawns", "ply", "white_to_move", "pieces"]
     before = positions.with_columns(
         pl.col(c).shift(1).over("game").alias(c) for c in [*moved, *CLOCK]
     )

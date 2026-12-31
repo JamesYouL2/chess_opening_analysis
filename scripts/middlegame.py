@@ -2,6 +2,7 @@
 
     results      splits results into what big mistakes, small losses and the clock settle
     tactics      whether mistakes at moves 11 to 30 lose material or allow mate within a few moves
+    advantage    whether players blunder when ahead, level or behind
     structure    material and pawn structure before move 22, and what they say about the result
 
 Needs the games of critical.yml in data/critical/games. The last two also need one raw file, that
@@ -124,6 +125,73 @@ def results(folder: Path, out: Path) -> None:
             )
     pl.concat(rows).write_csv(out / "losses.csv", float_precision=4)
     pl.DataFrame(before).write_csv(out / "pressure.csv", float_precision=4)
+
+
+def advantage(folder: Path, out: Path) -> None:
+    """Blunders by the mover's expected score before the move, in all moves of the game.
+
+    A blunder here loses 10 points or more of expected score. The model also knows how many pieces
+    are left, so that trading down when ahead is judged by how such positions really score.
+    """
+    positions = with_features(load(folder))
+    change = changes(positions, Chances(positions, [*BOARD, *CLOCK, "pieces"], 20250707))
+    before, lost = pl.col("before"), pl.col("lost_pawns")
+    change = change.sort("game", "ply").with_columns(
+        state=pl.when(before >= 0.65)
+        .then(pl.lit("ahead"))
+        .when(before > 0.35)
+        .then(pl.lit("even"))
+        .otherwise(pl.lit("behind")),
+        after=before + pl.col("by_board") / 100,
+        capture=pl.col("pieces") < pl.col("pieces").shift(1, fill_value=32).over("game"),
+        real=100 * (pl.col("result") - before),
+    )
+    rows, pawns_rows = [], []
+    for band in BANDS:
+        table = change.filter(in_band(band))
+        for size in (10, 20):
+            wrong = table.filter(pl.col("by_board") <= -size)
+            for state in ("ahead", "even", "behind"):
+                here, bad = table.filter(state=state), wrong.filter(state=state)
+                rows.append(
+                    {
+                        "rating_band": band,
+                        "points_lost": size,
+                        "position": state,
+                        "blunders": len(bad),
+                        "share_of_blunders": len(bad) / len(wrong),
+                        "share_of_moves": len(here) / len(table),
+                        "per_100_moves": 100 * len(bad) / len(here),
+                        "still_ahead": (bad["after"] >= 0.65).mean(),
+                        "now_behind": (bad["after"] <= 0.35).mean(),
+                    }
+                )
+        # Moves that lose two pawns or more: how many matter, and what they really cost.
+        wrong = table.filter(lost >= BLUNDER)
+        for state in ("ahead", "even", "behind"):
+            fine = table.filter(lost < 0.3, state=state)
+            for kind, test in (
+                ("all", pl.lit(True)),
+                ("captures", pl.col("capture")),
+                ("other moves", ~pl.col("capture")),
+            ):
+                bad = wrong.filter(test, state=state)
+                same = fine.filter(test)
+                pawns_rows.append(
+                    {
+                        "rating_band": band,
+                        "position": state,
+                        "kind": kind,
+                        "moves": len(bad),
+                        "share": len(bad) / len(wrong),
+                        "harmless": (bad["by_board"] > -5).mean(),
+                        "predicted": same["by_board"].mean() - bad["by_board"].mean(),  # pyright: ignore[reportOperatorIssue]
+                        "real": same["real"].mean() - bad["real"].mean(),  # pyright: ignore[reportOperatorIssue]
+                        "error": bad["real"].std() / len(bad) ** 0.5,  # pyright: ignore[reportOperatorIssue]
+                    }
+                )
+    pl.DataFrame(rows).write_csv(out / "advantage.csv", float_precision=4)
+    pl.DataFrame(pawns_rows).write_csv(out / "advantage_pawns.csv", float_precision=4)
 
 
 def material(board: chess.Board, side: chess.Color) -> int:
@@ -309,7 +377,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["results", "tactics", "structure"])
+    parser.add_argument("step", choices=["results", "advantage", "tactics", "structure"])
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--raw", type=Path, help="the raw file of --job")
     parser.add_argument("--job", type=int, default=7)
@@ -321,6 +389,8 @@ def main() -> None:
     folder = args.data_dir / "critical"
     if args.step == "results":
         results(folder, args.out)
+    elif args.step == "advantage":
+        advantage(folder, args.out)
     elif args.step == "tactics":
         tactics(folder, args.out, args.raw, args.job, args.stockfish, args.processes)
     else:
