@@ -1,0 +1,175 @@
+// The tabs with whole repertoires to move 5, from repertoires.json.
+
+import { count, el, head, row, signed } from "./html.js";
+import { numbered, written } from "./report.js";
+
+const COMMON = 0.03; // share of games from which a line is always shown
+const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
+const split = (line) => line.split(" ").filter(Boolean);
+const range = ([value, error]) => `${signed(value)} ± ${error.toFixed(1)}`;
+const number = (...children) => el("td", { class: "number" }, ...children);
+const value = (start, kind) => start[kind]?.score[0] ?? -99;
+
+/** The own move that a repertoire starts with: "1.d4", or "1...c5". */
+const name = (start) => numbered({ prefix: start.start.slice(0, -1) }, start.start.at(-1));
+
+function startsTable(group, state, redraw) {
+  const body = el("tbody");
+  const { kind } = state;
+  for (const start of [...group.starts].sort((a, b) => value(b, kind) - value(a, kind))) {
+    const chosen = start === state.start;
+    const button = el("button", { type: "button", class: "pick", "aria-pressed": chosen }, name(start));
+    button.addEventListener("click", () => redraw({ start, focus: true }));
+    const line = row([
+      el("th", { scope: "row" }, button),
+      number(signed(start.usual)),
+      number(start.sound ? range(start.sound.score) : "–"),
+      number(range(start.any.score)),
+      number(start[kind] ? range(start[kind].fresh) : "–"),
+      number(start[kind] ? signed(start[kind].pawns) : "–"),
+    ]);
+    if (chosen) line.className = "chosen";
+    body.append(line);
+  }
+  return el("div", { class: "scroll" }, el("table", {},
+    head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "New to the lines", "Stockfish"),
+    body));
+}
+
+function linesTable(lines, start) {
+  const body = el("tbody");
+  const shown = new Set([start.start.join(" ")]); // lines whose next moves may be listed below them
+  for (const line of lines) {
+    const prefix = split(line.after);
+    const position = { prefix };
+    const depth = Math.max(0, Math.floor((prefix.length - start.start.length - 1) / 2));
+    const whole = written(prefix);
+    // Below the line that it continues, the opponent's move is enough.
+    const text = shown.has(prefix.slice(0, -1).join(" "))
+      ? numbered({ prefix: prefix.slice(0, -1) }, prefix.at(-1)) : whole;
+    const after = el("th", { scope: "row", class: "line", style: `--depth: ${depth}`, title: whole }, text);
+    shown.add([...prefix, line.move ?? ""].join(" ").trim());
+    const share = number(`${Math.max(1, Math.round(100 * line.share))}%`);
+    const joins = line.joins ? `Same position as ${written(split(line.joins))}.` : "";
+    if (!line.move) {
+      body.append(row([after, el("td", { colspan: 2, class: "note" }, joins), share, "", ""]));
+      continue;
+    }
+    const also = line.also.map((move) => numbered(position, move)).join(", ");
+    body.append(row([
+      after,
+      el("td", {}, el("b", {}, numbered(position, line.move)),
+        ...(line.unsure ? [" ", el("span", { class: "tag later" }, "Unclear")] : []),
+        ...(joins ? [el("div", { class: "note" }, joins)] : [])),
+      el("td", {}, also),
+      share,
+      number(range(line.score)),
+      number(line.pawns === null ? "–" : signed(line.pawns)),
+    ]));
+  }
+  return el("div", { class: "scroll" }, el("table", {},
+    head("If they play", "Play", "About as good", "How often", "Average score", "Stockfish"), body));
+}
+
+function repertoirePanel(group, state, redraw) {
+  const choice = el("fieldset", { class: "choice" }, el("legend", {}, "Which moves may it use?"));
+  for (const [kind, label] of Object.entries(KINDS)) {
+    const input = el("input", { type: "radio", name: "kind", value: kind });
+    input.checked = kind === state.kind;
+    input.addEventListener("change", () => redraw({ kind }));
+    choice.append(el("label", {}, input, label));
+  }
+  const { start, kind } = state;
+  const parts = [choice, startsTable(group, state, redraw), el("h3", { tabindex: -1 }, `The moves after ${written(start.start)}`)];
+  const found = start[kind];
+  if (!found) {
+    parts.push(el("p", {}, `${name(start)} already leaves you more than half a pawn worse than the ` +
+      "starting position, by Stockfish, so it has no sound repertoire. Allow gambits to see its moves."));
+    return parts;
+  }
+  const common = found.lines.filter((line) => line.share >= COMMON);
+  const rare = found.lines.length - common.length;
+  parts.push(linesTable(state.all ? found.lines : common, start));
+  if (rare) {
+    const more = el("button", { type: "button" }, state.all ? "Hide the rarer lines" : `Show ${rare} rarer lines`);
+    more.addEventListener("click", () => redraw({ all: !state.all }));
+    parts.push(el("p", {}, more));
+  }
+  return parts;
+}
+
+function gambitsPanel(gambits) {
+  const body = el("tbody");
+  for (const gambit of gambits) {
+    body.append(row([
+      el("th", { scope: "row" }, gambit.name),
+      gambit.color === "white" ? "White" : "Black",
+      written(split(gambit.line)),
+      number(range(gambit.score)),
+      number(signed(gambit.before)),
+      number(range(gambit.fresh)),
+      number(signed(gambit.pawns)),
+      number(count(gambit.games)),
+    ]));
+  }
+  return [
+    el("p", {}, "How well-known gambits score for the side that offers them, whatever follows. ",
+      el("b", {}, "All moves there"), " is the average in the position where the gambit is offered. " +
+      "The gambit does better than usual if its score is clearly higher than that."),
+    el("div", { class: "scroll" }, el("table", {},
+      head("Gambit", "For", "Moves", "Score", "All moves there", "New to it", "Stockfish", "Games"), body)),
+  ];
+}
+
+export function showRepertoires(data, root) {
+  const tabs = [
+    ...data.groups.map((group) => {
+      const state = { kind: "sound", start: null, all: false };
+      return { id: group.id, title: group.title, draw: (redraw) => {
+        state.start ??= [...group.starts].sort((a, b) => value(b, state.kind) - value(a, state.kind))[0];
+        return repertoirePanel(group, state, (change) => {
+          Object.assign(state, change);
+          redraw(change);
+        });
+      } };
+    }),
+    { id: "gambits", title: "Gambits", draw: () => gambitsPanel(data.gambits) },
+  ];
+  const list = el("div", { role: "tablist", "aria-label": "Repertoires", class: "tabs" });
+  const panel = el("div", { role: "tabpanel", id: "repertoire-panel", tabindex: 0 });
+  const buttons = tabs.map((tab) => el("button", {
+    type: "button", role: "tab", id: `tab-${tab.id}`, "aria-controls": panel.id,
+  }, tab.title));
+
+  function open(index, focus = false) {
+    buttons.forEach((button, i) => {
+      button.setAttribute("aria-selected", i === index);
+      button.tabIndex = i === index ? 0 : -1;
+    });
+    if (focus) buttons[index].focus();
+    panel.setAttribute("aria-labelledby", buttons[index].id);
+    const draw = (change = {}) => {
+      panel.replaceChildren(...tabs[index].draw(draw));
+      // The control just used was replaced: keep the keyboard where it was.
+      if (change.kind) panel.querySelector(`input[value="${change.kind}"]`).focus();
+      if (change.start) panel.querySelector('.pick[aria-pressed="true"]').focus();
+      if ("all" in change) panel.querySelector("p > button").focus();
+    };
+    draw();
+  }
+  buttons.forEach((button, i) => {
+    button.addEventListener("click", () => {
+      open(i);
+      history.replaceState(null, "", `#${tabs[i].id}`);
+    });
+    button.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (step) open((i + step + tabs.length) % tabs.length, true);
+    });
+  });
+  list.append(...buttons);
+  root.replaceChildren(list, panel);
+  const asked = tabs.findIndex((tab) => `#${tab.id}` === location.hash);
+  open(Math.max(0, asked));
+  if (asked >= 0) root.closest("section").scrollIntoView();
+}

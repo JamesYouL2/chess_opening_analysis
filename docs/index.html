@@ -38,6 +38,32 @@
   <div id="report"></div>
 
   <section>
+    <h2>Whole repertoires</h2>
+    <p>The best moves up to move 5 against everything opponents play. The same position counts as one,
+    whatever the order of the moves. Scores are points per 100 games more than the ratings predict.</p>
+    <div id="repertoires"><p>Loading…</p></div>
+    <details>
+      <summary>How to read these tables</summary>
+      <ul>
+        <li><b>Sound</b> means never more than half a pawn worse than the starting position, by
+        Stockfish. <b>Gambits allowed</b> has no such rule.</li>
+        <li><b>The scores of whole repertoires</b> are tested: the moves were chosen on half of the
+        players, and scored on the other half. ± is a 95% range. Differences within it are too close
+        to call.</li>
+        <li><b>New to the lines</b> counts only the first 10 games of each player after the same three
+        moves of each side.</li>
+        <li><b>The average score of one move</b> includes everyone who played it, however they went on.
+        It was not tested this way, so expect less from the highest ones.</li>
+        <li><b>About as good</b> lists moves less than half a point behind. <b>Unclear</b> marks a move
+        with no close rival that neither half of the players would choose alone, so do not rely on it.</li>
+        <li><b>Stockfish</b> is in pawns, for the side that plays the repertoire.</li>
+      </ul>
+      <p>From all blitz games of 5% of Lichess players, June to September 2025.
+      <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/main/reports/transpositions.md">More</a></p>
+    </details>
+  </section>
+
+  <section>
     <h2>The best moves for everyone</h2>
     <p>Points per 100 games over the usual move. One point is one more win in 100 games. Moves in the
     same cell are too close to call.</p>
@@ -97,7 +123,8 @@
       their rating is too low. It did not explain the gains.
       <a href="https://github.com/JamesYouL2/chess_opening_analysis/blob/main/reports/form.md">More</a></li>
       <li>The gains are small. Playing something you enjoy and know well matters more.</li>
-      <li>Moves are covered one at a time, up to move 5, and not as whole openings.</li>
+      <li>Your report covers moves one at a time, up to move 5. Whole repertoires are in the tabs above,
+      from fewer games, so they are less precise.</li>
     </ul>
   </section>
 </main>

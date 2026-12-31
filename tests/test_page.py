@@ -3,9 +3,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import chess
 import pytest
 
-from chess_opening_analysis.page import main, pool
+from chess_opening_analysis.page import in_order, main, pool
 
 ROOT = Path(__file__).parent.parent
 
@@ -25,6 +26,8 @@ def test_data_is_up_to_date(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     main()
     fresh = json.loads((tmp_path / "data.json").read_text())
     assert fresh == json.loads((ROOT / "docs/data.json").read_text())
+    whole = (tmp_path / "repertoires.json").read_text()
+    assert json.loads(whole) == json.loads((ROOT / "docs/repertoires.json").read_text())
     first = fresh["positions"][0]["moves"]
     # The one rare move that May confirmed, and only for specialists.
     assert first["b4"]["specialist"]["listed"] and not first["b4"]["new"]["listed"]
@@ -37,3 +40,49 @@ def test_report_logic() -> None:
         ["node", "--test", str(ROOT / "tests/report.test.mjs")], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stdout
+
+
+def test_lines_follow_the_ones_they_continue() -> None:
+    def line(after: str, move: str | None, share: float) -> dict:
+        return {"after": after, "move": move, "share": share}
+
+    lines = [
+        line("e4", "c5", 1),
+        line("e4 c5 d4", "cxd4", 0.1),
+        line("e4 c5 Nf3", "d6", 0.5),
+        line("e4 c5 Nf3 d6 d4", "cxd4", 0.4),
+        line("e4 c5 d4 cxd4 Nf3", None, 0.05),  # runs into another line
+        line("e4 c5 d4 cxd4 c3", "dxc3", 0.03),
+    ]
+    assert [x["after"] for x in in_order(lines[::-1])] == [
+        "e4",
+        "e4 c5 Nf3",
+        "e4 c5 Nf3 d6 d4",
+        "e4 c5 d4",
+        "e4 c5 d4 cxd4 Nf3",
+        "e4 c5 d4 cxd4 c3",
+    ]
+
+
+def after(line: str) -> chess.Board:
+    board = chess.Board()
+    for move in line.split():
+        board.push_san(move)
+    return board
+
+
+def test_repertoires_can_be_followed() -> None:
+    """Every move is legal, and answers a position where it is the player's turn."""
+    data = json.loads((ROOT / "docs/repertoires.json").read_text())
+    assert [len(group["starts"]) for group in data["groups"]] == [4, 10, 10]
+    for group in data["groups"]:
+        kinds = [start[kind] for start in group["starts"] for kind in ("sound", "any")]
+        for line in (line for kind in kinds if kind for line in kind["lines"]):
+            board = after(line["after"])
+            if line["move"]:
+                assert board.turn == (group["id"] == "white")
+                for move in line["also"]:
+                    board.parse_san(move)
+                board.push_san(line["move"])
+            if line["joins"]:
+                assert board.epd() == after(line["joins"]).epd()

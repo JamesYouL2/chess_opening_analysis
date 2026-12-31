@@ -2,7 +2,8 @@
 
 The page downloads the player's games in the browser and does the rest there (`docs/report.js`).
 This puts the lists of best moves, their cost according to Stockfish, and the expected scores into
-`docs/data.json`. Run it again when any of those change.
+`docs/data.json`, and the repertoires of `reports/transpositions` into `docs/repertoires.json`. Run
+it again when any of those change.
 """
 
 import argparse
@@ -111,6 +112,90 @@ def expected(model: Path) -> dict[str, dict[str, list[float]]]:
     return out
 
 
+GROUPS = {
+    "white": ("White", "white", ""),
+    "black-e4": ("Black against 1.e4", "black", "e4"),
+    "black-d4": ("Black against 1.d4", "black", "d4"),
+}
+
+
+def in_order(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each line right after the one it continues, and the most common first among the others."""
+    below: dict[int | None, list[int]] = {}
+    paths = [[*line["after"].split(), *([line["move"]] if line["move"] else [])] for line in lines]
+    for i, line in enumerate(lines):
+        before = line["after"].split()
+        parents = [
+            j for j, path in enumerate(paths) if j != i and path and before[: len(path)] == path
+        ]
+        parent = max(parents, key=lambda j: len(paths[j]), default=None)
+        below.setdefault(parent, []).append(i)
+    out: list[dict[str, Any]] = []
+
+    def add(parent: int | None) -> None:
+        for i in sorted(below.get(parent, []), key=lambda i: -lines[i]["share"]):
+            out.append(lines[i])
+            add(i)
+
+    add(None)
+    return out
+
+
+def repertoires(folder: Path) -> dict[str, Any]:
+    """Whole repertoires to move 5, with sound moves only and with any, and known gambits."""
+    scores = pl.read_csv(folder / "repertoires.csv").filter(pl.col("start") != "free choice")
+    lines = pl.read_csv(folder / "lines.csv", infer_schema_length=None)
+    groups = []
+    for key, (title, color, first) in GROUPS.items():
+        starts: dict[str, dict[str, Any]] = {}
+        own = pl.col("start").str.count_matches(" ") == (1 if first else 0)
+        here = scores.filter(own, pl.col("start").str.starts_with(first), color=color)
+        for row in here.iter_rows(named=True):
+            kind = {"best": "any", "sound": "sound"}.get(row["kind"])
+            if kind is None:
+                continue
+            start = row["start"].split()
+            entry = starts.setdefault(row["start"], {"start": start, "sound": None})
+            entry["usual"] = row["usual_play"]
+            found = lines.filter(color=color, kind=row["kind"], start=row["start"])
+            entry[kind] = {
+                "score": [row["repertoire"], round(1.96 * row["error"], 3)],
+                "fresh": [row["new_players"], round(1.96 * row["new_error"], 3)],
+                "pawns": row["pawns"],
+                "lines": in_order(
+                    [
+                        {
+                            "after": line["after"] or "",
+                            "move": line["move"],
+                            "share": line["reached"],
+                            "score": line["move"] and [line["average"], line["error"]],
+                            "pawns": line["pawns"],
+                            "also": (line["also"] or "").split(),
+                            "joins": line["joins"],
+                            "unsure": line["agree"] == 0 and not line["also"],
+                        }
+                        for line in found.iter_rows(named=True)
+                        if len((line["after"] or "").split()) >= len(start)
+                    ]
+                ),
+            }
+        groups.append({"id": key, "title": title, "starts": list(starts.values())})
+    gambits = [
+        {
+            "name": row["gambit"],
+            "color": row["color"],
+            "line": row["line"],
+            "games": row["games"],
+            "score": [row["points"], row["error"]],
+            "fresh": [row["new_players"], row["new_error"]],
+            "before": row["before"],
+            "pawns": row["pawns"],
+        }
+        for row in pl.read_csv(folder / "gambits.csv").iter_rows(named=True)
+    ]
+    return {"groups": groups, "gambits": gambits}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config.every.toml"))
@@ -134,6 +219,9 @@ def main() -> None:
         "expected": expected(Path(settings.model)),
     }
     args.out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    found = repertoires(Path(settings.repertoires))
+    text = json.dumps(found, separators=(",", ":"), ensure_ascii=False)
+    args.out.with_name("repertoires.json").write_text(text + "\n")
 
 
 if __name__ == "__main__":
