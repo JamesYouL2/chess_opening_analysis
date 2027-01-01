@@ -108,6 +108,7 @@ the greedy one.
 
 - **It needs games.** Mistakes ahead are counted from how people play a position, so the score cannot rate a
   line that nobody plays. Stockfish alone could not predict those mistakes.
+  [Maia](maia.md), a model of how people play, can.
 - **It is partly a description.** An opponent's mistake in the opening is part of why a line scores well.
   Results were never used to count mistakes, but both come from the same games.
 - **It stops at move 5.** Traps that come later are not seen.

@@ -1,0 +1,57 @@
+from,part,points
+Stockfish,pawns,3.2585
+Stockfish,turn,0.4319
+Stockfish,curve,-1.4807
+Maia's score alone,maia score,0.7058
+"Stockfish, Maia's mistakes at the next move",pawns,3.9358
+"Stockfish, Maia's mistakes at the next move",turn,-0.4315
+"Stockfish, Maia's mistakes at the next move",curve,-2.9662
+"Stockfish, Maia's mistakes at the next move",maia next,2.6203
+"Stockfish, Maia's mistakes ahead",pawns,3.9468
+"Stockfish, Maia's mistakes ahead",turn,-0.2073
+"Stockfish, Maia's mistakes ahead",curve,-3.0528
+"Stockfish, Maia's mistakes ahead",maia ahead,3.2481
+"Stockfish, Maia's score",pawns,0.3902
+"Stockfish, Maia's score",turn,0.1276
+"Stockfish, Maia's score",curve,1.7476
+"Stockfish, Maia's score",maia score,0.5969
+"Stockfish, Maia's mistakes and score",pawns,1.0992
+"Stockfish, Maia's mistakes and score",turn,-0.2008
+"Stockfish, Maia's mistakes and score",curve,0.4978
+"Stockfish, Maia's mistakes and score",maia ahead,1.8404
+"Stockfish, Maia's mistakes and score",maia score,0.5305
+"Stockfish, real mistakes ahead",pawns,3.5230
+"Stockfish, real mistakes ahead",turn,0.1776
+"Stockfish, real mistakes ahead",curve,-2.0930
+"Stockfish, real mistakes ahead",ahead,2.2555
+Adjusted score,pawns,3.3976
+Adjusted score,turn,0.2762
+Adjusted score,curve,-1.1973
+Adjusted score,material,-0.4331
+Adjusted score,open files,0.5117
+Adjusted score,queen out,0.8934
+Adjusted score,ahead,2.2170
+"Adjusted score, with Maia's mistakes",pawns,3.8037
+"Adjusted score, with Maia's mistakes",turn,-0.1209
+"Adjusted score, with Maia's mistakes",curve,-2.2081
+"Adjusted score, with Maia's mistakes",material,-0.3254
+"Adjusted score, with Maia's mistakes",open files,0.4271
+"Adjusted score, with Maia's mistakes",queen out,0.8358
+"Adjusted score, with Maia's mistakes",maia ahead,3.1756
+"Adjusted score, Maia's score",pawns,0.7205
+"Adjusted score, Maia's score",turn,0.0231
+"Adjusted score, Maia's score",curve,1.4082
+"Adjusted score, Maia's score",material,-0.2164
+"Adjusted score, Maia's score",open files,0.0528
+"Adjusted score, Maia's score",queen out,0.3394
+"Adjusted score, Maia's score",ahead,1.4527
+"Adjusted score, Maia's score",maia score,0.5633
+"Stockfish, results of 2025",pawns,0.8310
+"Stockfish, results of 2025",turn,0.0704
+"Stockfish, results of 2025",curve,-0.7578
+"Stockfish, results of 2025",past,1.0314
+"Stockfish, results of 2025, Maia's score",pawns,0.3691
+"Stockfish, results of 2025, Maia's score",turn,0.0329
+"Stockfish, results of 2025, Maia's score",curve,-0.0149
+"Stockfish, results of 2025, Maia's score",past,0.9169
+"Stockfish, results of 2025, Maia's score",maia score,0.1522

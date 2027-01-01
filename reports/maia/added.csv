@@ -1,0 +1,33 @@
+positions,from,to,gain,error
+all,Stockfish,"Stockfish, Maia's mistakes at the next move",0.0516,0.0042
+all,Stockfish,"Stockfish, Maia's mistakes ahead",0.1112,0.0073
+all,Stockfish,"Stockfish, Maia's score",0.2789,0.0144
+all,"Stockfish, Maia's score","Stockfish, Maia's mistakes and score",0.0320,0.0028
+all,"Stockfish, real mistakes ahead","Stockfish, Maia's mistakes ahead",0.0605,0.0055
+all,Adjusted score,"Stockfish, Maia's score",0.2151,0.0142
+all,Adjusted score,"Adjusted score, Maia's score",0.2376,0.0128
+all,"Stockfish, results of 2025","Stockfish, results of 2025, Maia's score",0.0115,0.0014
+common,Stockfish,"Stockfish, Maia's mistakes at the next move",0.0651,0.0138
+common,Stockfish,"Stockfish, Maia's mistakes ahead",0.2559,0.0232
+common,Stockfish,"Stockfish, Maia's score",0.5438,0.0358
+common,"Stockfish, Maia's score","Stockfish, Maia's mistakes and score",0.0523,0.0083
+common,"Stockfish, real mistakes ahead","Stockfish, Maia's mistakes ahead",0.1051,0.0184
+common,Adjusted score,"Stockfish, Maia's score",0.3580,0.0440
+common,Adjusted score,"Adjusted score, Maia's score",0.4036,0.0389
+common,"Stockfish, results of 2025","Stockfish, results of 2025, Maia's score",-0.0027,0.0016
+less common,Stockfish,"Stockfish, Maia's mistakes at the next move",0.0577,0.0060
+less common,Stockfish,"Stockfish, Maia's mistakes ahead",0.1395,0.0125
+less common,Stockfish,"Stockfish, Maia's score",0.3127,0.0241
+less common,"Stockfish, Maia's score","Stockfish, Maia's mistakes and score",0.0426,0.0051
+less common,"Stockfish, real mistakes ahead","Stockfish, Maia's mistakes ahead",0.0597,0.0096
+less common,Adjusted score,"Stockfish, Maia's score",0.2149,0.0234
+less common,Adjusted score,"Adjusted score, Maia's score",0.2488,0.0210
+less common,"Stockfish, results of 2025","Stockfish, results of 2025, Maia's score",0.0030,0.0016
+rare,Stockfish,"Stockfish, Maia's mistakes at the next move",0.0466,0.0041
+rare,Stockfish,"Stockfish, Maia's mistakes ahead",0.0740,0.0066
+rare,Stockfish,"Stockfish, Maia's score",0.2186,0.0135
+rare,"Stockfish, Maia's score","Stockfish, Maia's mistakes and score",0.0239,0.0028
+rare,"Stockfish, real mistakes ahead","Stockfish, Maia's mistakes ahead",0.0531,0.0058
+rare,Adjusted score,"Stockfish, Maia's score",0.1904,0.0129
+rare,Adjusted score,"Adjusted score, Maia's score",0.2040,0.0121
+rare,"Stockfish, results of 2025","Stockfish, results of 2025, Maia's score",0.0176,0.0016

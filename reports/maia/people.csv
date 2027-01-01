@@ -1,0 +1,5 @@
+level,positions,Maia's first move is the most played,Stockfish's is,share of moves misjudged,pawns lost,Maia expects,correlation
+below 1400,11094,0.9051,0.4431,0.1896,0.2547,0.3843,0.8789
+1400 to 1799,15111,0.9158,0.4564,0.1804,0.2038,0.2949,0.9064
+1800 to 2199,12323,0.9307,0.4774,0.1445,0.1597,0.2121,0.9259
+2200 and up,3498,0.9311,0.5363,0.0910,0.0998,0.1220,0.9436

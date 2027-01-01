@@ -7,8 +7,6 @@ on:
     inputs:
       run:
         description: Earlier run whose positions and scores to use, to only analyse again
-  push: # temporary
-    branches: [maia]
 
 permissions:
   contents: read
