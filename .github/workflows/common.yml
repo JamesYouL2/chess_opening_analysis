@@ -4,8 +4,6 @@ name: Common moves
 
 on:
   workflow_dispatch:
-  push: # temporary
-    branches: [common]
 
 permissions:
   contents: read

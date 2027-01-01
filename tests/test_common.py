@@ -84,3 +84,19 @@ def test_sizes_show_what_is_left_of_a_gain() -> None:
     row = common.sizes(moves).row(0, named=True)
     assert (row["moves"], row["promised"], row["2026"], row["lean to common"]) == (2, 2, 1, 0.5)
     assert row["2026 error"] == pytest.approx(0.25)
+
+
+def test_costs_count_moves_by_how_often_they_come_up() -> None:
+    moves = pl.DataFrame(
+        {"color": ["white"] * 3, "after": ["e4 e5", "e4 c5", "e4 e6"], "published": ["a", "b", "c"],
+         "common": ["x", "y", None], "gain": [0.4, 3.0, None],
+         "verdict": ["common: no real gain", "rare", None]}
+    )  # fmt: skip
+    lines = moves.select(
+        "color", "after", kind=pl.lit("sound"), start=pl.lit("e4"), move="published",
+        reached=pl.Series([0.5, 0.2, 0.1]),
+    )  # fmt: skip
+    row = common.costs(moves, lines).row(0, named=True)
+    assert (row["moves to change"], row["rare moves to keep"]) == (1, 1)
+    assert row["cost"] == pytest.approx(0.2)
+    assert row["worth"] == pytest.approx(0.6)

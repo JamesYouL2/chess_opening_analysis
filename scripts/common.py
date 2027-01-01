@@ -6,7 +6,8 @@ games of 2025 and of 2026 by the other half of the players, and by those new to 
 moves.csv compares each move of the published ones with the best sound move there that is played at
 least twice as often, in the games that reach it, with the best moves after both. `promised` is the
 gain in the games that the moves were chosen from, and the others are from other players.
-sizes.csv shows whether moves with fewer games keep less of it.
+sizes.csv shows whether moves with fewer games keep less of it, and costs.csv what a repertoire
+would lose by all the more common moves that the rule below prefers.
 
 Set before any result: a repertoire should use the more common move if the rarer one gains less
 than half a point over it, or less than two standard errors, in 2025 and 2026 together, or if
@@ -231,6 +232,27 @@ def sizes(moves: pl.DataFrame) -> pl.DataFrame:
     return pl.DataFrame(rows, infer_schema_length=None)
 
 
+def costs(moves: pl.DataFrame, lines: pl.DataFrame) -> pl.DataFrame:
+    """Points per 100 games that each repertoire loses by the common moves that are to be preferred.
+
+    And what its other moves gain over more common ones. Each counts by how often it comes up.
+    """
+    known = moves.drop_nulls("common").select(
+        "color", "after", "gain", "verdict", move="published"
+    )  # fmt: skip
+    lines = lines.filter(pl.col("kind") == "sound").with_columns(pl.col("after").fill_null(""))
+    found = lines.join(known, on=["color", "after", "move"])
+    rare = pl.col("verdict") == "rare"
+    worth = pl.col("reached") * pl.col("gain")
+    return (
+        found.group_by("color", "start", maintain_order=True)
+        .agg(
+            (~rare).sum().alias("moves to change"), worth.filter(~rare).sum().alias("cost"),
+            rare.sum().alias("rare moves to keep"), worth.filter(rare).sum().alias("worth"),
+        )
+    )  # fmt: skip
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -260,6 +282,8 @@ def main() -> None:
             table.write_csv(args.out / f"{name}.csv")
             if name == "moves":
                 sizes(table).write_csv(args.out / "sizes.csv", float_precision=3)
+                lines = pl.read_csv(args.lines, infer_schema_length=None)
+                costs(table, lines).write_csv(args.out / "costs.csv", float_precision=3)
 
 
 if __name__ == "__main__":
