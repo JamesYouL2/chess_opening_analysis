@@ -12,6 +12,9 @@ on:
       blitz:
         description: Run of transpositions.yml whose blitz games to use
         default: "53023115194"
+      deeper:
+        description: Run of transpositions.yml whose longer looks by Stockfish to use
+        default: "53092192572"
       step:
         description: All of it, or only one step with the results of the earlier run
         type: choice
@@ -125,6 +128,13 @@ jobs:
           path: data/transpositions/pawns
           merge-multiple: true
           run-id: ${{ inputs.blitz }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deeper-*
+          path: data/transpositions/deeper
+          merge-multiple: true
+          run-id: ${{ inputs.deeper }}
           github-token: ${{ github.token }}
       - run: uv run --no-dev python scripts/masters_switch.py --color ${{ matrix.color }} --out results
       - uses: actions/upload-artifact@v7

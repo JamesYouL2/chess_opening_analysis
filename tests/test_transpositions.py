@@ -143,6 +143,21 @@ def test_no_repertoire_walks_into_mate(monkeypatch) -> None:
         assert policy[t.at(("e4", "e5"))] == "Nf3"
 
 
+def test_no_repertoire_has_a_blunder(monkeypatch) -> None:
+    found = lines(
+        {"e4 e5 Nf3": (30_000, 1.0), "e4 e5 f4": (30_000, 5.0), "e4 e5 b4": (30_000, 9.0)}
+    )
+    pawns = {tr.epd(x): 0.0 for x in found.names}
+    pawns |= {tr.epd("e4 e5 f4"): -1.4, tr.epd("e4 e5 b4"): -1.5}
+    monkeypatch.setattr(tr, "read", lambda *_: found)
+    monkeypatch.setattr(tr, "stockfish", lambda *_: pawns)
+    chosen = {}
+    for kind, t in tr.Case(Path(), "white").trees.items():
+        policy = t.solve(t.games(found.sums["all"]).of(tr.EVERYONE), ("e4",))
+        chosen[kind] = policy[t.at(("e4", "e5"))]
+    assert chosen == {"best": "f4", "sound": "Nf3", "by order": "f4"}
+
+
 def test_a_gambit_is_measured_from_the_starting_position(tmp_path: Path, monkeypatch) -> None:
     named = {"white": {"Queen's": "d4 d5 c4"}, "black": {"Englund": "d4 e5"}}
     found = lines({"d4 d5 c4": (3000, 1.0), "d4 e5": (3000, 1.0)})
@@ -215,3 +230,37 @@ def test_positions_are_evaluated_once(tmp_path: Path, monkeypatch) -> None:
     assert found[tr.epd("e4 e5")] == 0.5
     new = pl.read_parquet(tmp_path / "pawns/more-1.parquet")["epd"]
     assert tr.START not in new
+
+
+def a_longer_look(_: str, nodes: int, names: list[str]) -> list[tuple[str, float, int, int]]:
+    return [(x, -0.1, 30, nodes) for x in names]
+
+
+def test_a_longer_look_goes_where_it_decides_and_counts(tmp_path: Path, monkeypatch) -> None:
+    games: dict[str, tuple[float, float]] = {}
+    games |= {"e4 e5 Nf3": (30_000, 1.0), "e4 e5 f4": (30_000, 1.0), "e4 c5 b4": (30_000, 1.0)}
+    games |= {"e4 e5 h4": (900 / tr.BLOCKS, 1.0), "e4 e5 d4": (30_000, 1.0)}
+    quick = {"": 0.3, "e4": 0.4, "e4 e5": 0.2, "e4 c5": 0.9}  # for White
+    quick |= {"e4 e5 Nf3": 0.35, "e4 e5 f4": -0.3, "e4 c5 b4": -1.8}
+    monkeypatch.setattr(tr, "GAMBITS", {})
+    monkeypatch.setattr(tr, "SIDESTEPS", {})
+    monkeypatch.setattr(tr, "read", lambda *_: lines(games))
+    monkeypatch.setattr(tr, "look", a_longer_look)
+    (tmp_path / "pawns").mkdir()
+    table = pl.DataFrame({"epd": [tr.epd(x) for x in quick], "pawns": list(quick.values())})
+    table.write_parquet(tmp_path / "pawns/1.parquet")
+    tr.near(tmp_path)
+    found = set(pl.read_parquet(tmp_path / "near.parquet")["epd"])
+    # White may go down to -0.2 and Black to -0.8, and neither to -1.5. 2.d4 has no score yet.
+    assert found == {tr.epd(x) for x in ("", "e4 c5", "e4 e5 f4", "e4 c5 b4", "e4 e5 d4")}
+    known = pl.DataFrame(
+        [(tr.START, 0.27, 30, tr.LONG), ("mate", 999.9, 9, tr.LONG)], schema=tr.SCHEMA, orient="row"
+    )
+    known.write_csv(tmp_path / "known.csv")
+    for part in ("1/2", "2/2"):
+        tr.deepen(tmp_path, "", 1, part, tmp_path / "known.csv")
+    scores = tr.stockfish(tmp_path, "black")
+    assert scores[tr.START] == -0.27
+    assert scores["mate"] == -tr.MATE
+    assert scores[tr.epd("e4 e5 f4")] == 0.1
+    assert scores[tr.epd("e4")] == -0.4

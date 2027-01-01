@@ -5,7 +5,6 @@ import { numbered, written } from "./report.js";
 
 const COMMON = 0.03; // share of games from which a line is always shown
 const MATE = 100; // pawns that stand for a forced mate
-const PUNISHABLE = -1.5; // pawns from which a move only works if the opponent misses the reply
 const UNCLEAR = "Another move may really be better: neither half of the players gave this one";
 const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
 const PLAYERS = { blitz: "Blitz players", both: "Masters as well" };
@@ -81,7 +80,6 @@ function linesTable(lines, start) {
       after,
       el("td", {}, el("b", {}, numbered(position, line.move)),
         ...(line.instead ? [el("div", { class: "note" }, `Blitz alone: ${numbered(position, line.instead)}`)] : []),
-        ...(line.pawns <= PUNISHABLE ? [" ", el("span", { class: "tag avoid" }, "Punishable")] : []),
         ...(line.unsure ? [" ", el("span", { class: "tag later", title: UNCLEAR }, "Unclear")] : []),
         ...(joins ? [el("div", { class: "note" }, joins)] : [])),
       el("td", {}, ...also),
