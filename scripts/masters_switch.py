@@ -8,6 +8,11 @@ from one half of the players and the scores from the other, and among masters.
 switch.csv has a row per repertoire, and switch-moves.csv one per move, each switched alone: what
 that changes in the games that get there. It is empty for moves that only come up after another
 switch.
+
+hybrid.csv and hybrid-moves.csv have a repertoire for both: it takes such a move only if masters gain
+more by it than blitz players lose, in the games that get there. Set before any result: both count
+equally.
+
 `change 0` to `change 3` are for the levels of rating in `transpositions.py`, with the same moves.
 """
 
@@ -20,6 +25,7 @@ from masters_database import ERAS, Era, better, load, together, value
 from transpositions import LEVELS, Case, Policy, Total, Tree, tested
 
 COMMON = 0.01  # share of a repertoire's games that a move has to be reached in, to be listed
+SHOWN = 0.03  # the same for the moves of the hybrid
 
 
 def solve(t: Tree, games: Total, start: tuple[str, ...], fixed: Policy) -> Policy:
@@ -76,7 +82,7 @@ def objections(
 
 def switch(
     case: Case, table: pl.DataFrame, draws: int, kind: str = "sound"
-) -> tuple[list[dict], list[dict]]:
+) -> dict[str, list[dict]]:
     t = case.trees[kind]
     views = t.games(case.lines.sums["all"]).views()
     halves, _, every = views
@@ -94,7 +100,7 @@ def switch(
     for i in np.argsort(-case.lines.sums["all"][0].sum(axis=1), kind="stable"):
         first.setdefault(int(t.node[i]), case.lines.names[i])
 
-    scores, moves = [], []
+    scores, moves, hybrids, hybrid_moves = [], [], [], []
     for start in filter(None, case.starts(kind)):
         known = {"color": case.color, "start": " ".join(start)}
         plain = solve(t, every, start, {})
@@ -136,6 +142,35 @@ def switch(
         row |= {"masters_change": masters(both, now) - level}
         scores.append(row | {"masters_change_error": np.std(chance)})
         print(scores[-1], flush=True)
+
+        mix, settled, taken = plain, {}, {}
+        while new := {
+            node: row
+            for node, row in objections(t, views, start, mix, both, eras).items()
+            if node not in settled
+        }:
+            node = min(new)  # the earliest first, as the later ones depend on it
+            old, better_move = ({**settled, node: new[node][x]} for x in ("move", "better"))
+            gain = change(old, better_move, node, plain=mix)["change"]
+            taken[node] = new[node] | {"change": gain, "taken": new[node]["by"] + gain > 0}
+            settled = better_move if taken[node]["taken"] else old
+            mix = solve(t, every, start, settled)
+        kept = {node: move for node, move in settled.items() if taken[node]["taken"]}
+        chance = [masters(x, mix) - masters(x, plain) for x in random]
+        row = known | {"switched": len(kept), "blitz": score[0], "blitz_error": score[1]}
+        row |= change({}, kept) | {"masters": level, "masters_change": masters(both, mix) - level}
+        hybrids.append(row | {"masters_change_error": np.std(chance)})
+        print("hybrid", hybrids[-1], flush=True)
+        for node, share in reached(t, every, start, mix).items():
+            if node in mix and share >= SHOWN:
+                asked_for = taken.get(node, {})
+                hybrid_moves.append(
+                    known
+                    | {"after": first[node], "move": mix[node], "reached": share}
+                    | {"taken": asked_for.get("taken"), "blitz_move": asked_for.get("move")}
+                    | {"masters_move": asked_for.get("better"), "by": asked_for.get("by")}
+                    | {"by_error": asked_for.get("by_error"), "change": asked_for.get("change")}
+                )
         for node, row in sorted(asked.items(), key=lambda x: -x[1]["reached"]):
             if row["reached"] >= COMMON:
                 both_ways = ({node: row["move"]}, {node: row["better"]})
@@ -143,7 +178,12 @@ def switch(
                 if plain.get(node) != row["move"]:  # it came up only after another switch
                     costs = dict.fromkeys(costs)
                 moves.append(known | {"after": first[node]} | row | costs)
-    return scores, moves
+    return {
+        "switch": scores,
+        "switch-moves": moves,
+        "hybrid": hybrids,
+        "hybrid-moves": hybrid_moves,
+    }
 
 
 def main() -> None:
@@ -157,8 +197,8 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     case = Case(args.folder, args.color)
     case.trees = {"sound": case.trees["sound"]}  # the others take memory
-    scores, moves = switch(case, pl.read_parquet(args.table), args.draws)
-    for name, rows in (("switch", scores), ("switch-moves", moves)):
+    tables = switch(case, pl.read_parquet(args.table), args.draws)
+    for name, rows in tables.items():
         found = pl.DataFrame(rows, infer_schema_length=None)
         found.write_csv(args.out / f"{name}-{args.color}.csv", float_precision=3)
 

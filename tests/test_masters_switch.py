@@ -51,7 +51,8 @@ def case(monkeypatch) -> tr.Case:
 
 
 def test_the_masters_move_replaces_that_of_blitz_where_it_is_clearly_better(case) -> None:
-    (score,), (move,) = ms.switch(case, table(), 5)
+    found = ms.switch(case, table(), 5)
+    (score,), (move,) = found["switch"], found["switch-moves"]
     assert (move["after"], move["move"], move["better"]) == ("e4 e5", "d4", "Nf3")
     assert move["reached"] == pytest.approx(0.75)
     assert move["by"] == pytest.approx(6, abs=0.1)
@@ -63,10 +64,25 @@ def test_the_masters_move_replaces_that_of_blitz_where_it_is_clearly_better(case
     assert score["masters_change"] > 0
 
 
+@pytest.mark.parametrize(("blitz", "chosen"), [(3.0, "Nf3"), (9.0, "d4")])
+def test_the_hybrid_takes_what_gains_masters_more_than_it_costs(case, blitz, chosen) -> None:
+    case.lines = lines(BLITZ | {"e4 e5 d4 exd4": (60_000, blitz)})
+    case.trees = {"sound": tr.Tree(case.lines, "white")}
+    found = ms.switch(case, table(), 5)  # masters gain 6
+    (score,), moves = found["hybrid"], {x["after"]: x for x in found["hybrid-moves"]}
+    row = moves["e4 e5"]
+    assert (row["move"], row["masters_move"], row["blitz_move"]) == (chosen, "Nf3", "d4")
+    assert row["taken"] == (chosen == "Nf3") == (score["switched"] == 1)
+    assert row["change"] == pytest.approx(1 - blitz)
+    assert score["change"] == pytest.approx(0.75 * (1 - blitz) if row["taken"] else 0)
+    assert moves["e4 c5"]["taken"] is None
+
+
 def test_moves_that_are_not_sound_are_left_alone(case) -> None:
     t = case.trees["sound"]
     t.pawns = {name: 0.0 for name in t.name} | {tr.epd("e4 e5 Nf3"): -0.6}
-    (score,), moves = ms.switch(case, table(), 5)
+    found = ms.switch(case, table(), 5)
+    (score,), moves = found["switch"], found["switch-moves"]
     assert score["switched"] == 0 and not moves
     assert score["change"] == score["masters_change"] == 0
 
