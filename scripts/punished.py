@@ -31,7 +31,7 @@ COMMON = (1000, 5000)  # games of masters and of blitz with a move, for the corr
 # The recommended repertoires, for blitz and for masters as well.
 STARTS = {"white": ["d4", "e4"], "black": ["e4 e5", "d4 c5", "d4 Nf6"]}
 REACHED = 0.03  # share of a repertoire's games
-WORSE = 0.25  # pawns below the starting position
+WORSE = 0.2  # pawns below the starting position
 NEAR = 0.2  # pawns behind the best reply
 SECONDS = 8
 MORE = {  # gambits that masters play, with the move that offers the pawn last
