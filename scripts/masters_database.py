@@ -4,6 +4,7 @@
     evaluate   Stockfish's score of those positions
     analyse    repertoires chosen in one era and scored in the other, and moves that stand out
     behind     what leaving Stockfish's first choice costs; a part of analyse
+    blitz      how the repertoires and moves chosen for blitz do among masters, for the page
 
 The database gives the average rating of the players who made a move, and not of their opponents.
 But those move next, so their average is known from the moves after it.
@@ -48,6 +49,7 @@ STARTS = {
     "black": ["e4", "e4 e5", "e4 c5", "e4 e6", "e4 c6", "d4", "d4 Nf6", "d4 d5", "c4", "Nf3"],
 }
 KINDS = ("tuned", "popular", "engine")
+CLEAR = 3  # standard errors that a move has to be ahead to be called better
 BEHIND = [0, 0.1, 0.2, 0.3, 0.5, 1]  # pawns that a move is behind Stockfish's first choice
 SCHEMA = {
     "before": pl.String, "after": pl.String, "ply": pl.Int64, "era": pl.String,
@@ -251,6 +253,14 @@ def simple(era: Era, plies: dict[str, int], own: int, worth: dict[str, float] | 
     return out
 
 
+def together(table: pl.DataFrame) -> pl.DataFrame:
+    """Both eras as one, called "both"."""
+    n = pl.col("white") + pl.col("draws") + pl.col("black")
+    return table.group_by("before", "after", "ply", "move", "line").agg(
+        pl.col("white", "draws", "black").sum(), rating=(pl.col("rating") * n).sum() / n.sum(),
+    ).with_columns(era=pl.lit("both"))  # fmt: skip
+
+
 def repertoires(
     table: pl.DataFrame, pawns: dict[str, float], draws: int
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -260,11 +270,7 @@ def repertoires(
     order = sorted(plies, key=lambda name: plies[name])
     scores, chosen = [], []
     names = list(ERAS)
-    both = table.group_by("before", "after", "ply", "move", "line").agg(
-        pl.col("white", "draws", "black").sum(),
-        rating=(pl.col("rating") * (pl.col("white") + pl.col("draws") + pl.col("black"))).sum()
-        / (pl.col("white") + pl.col("draws") + pl.col("black")).sum(),
-    ).with_columns(era=pl.lit("both"))  # fmt: skip
+    both = together(table)
     for own, color in enumerate(("white", "black")):
         worth = {name: x if color == "white" else -x for name, x in pawns.items()}
         eras = [load(table, era, color) for era in names]
@@ -453,11 +459,92 @@ def behind(out: Path) -> None:
     pl.DataFrame(rows, infer_schema_length=None).write_csv(out / "behind.csv", float_precision=3)
 
 
+def position(line: str | None) -> str:
+    board = chess.Board()
+    for move in (line or "").split():
+        board.push_san(move)
+    return board.epd()
+
+
+def better(name: str, move: str, whole: Era, eras: list[Era]) -> dict:
+    """The move that does best against this one, if it is ahead in both eras and clearly so."""
+    to = whole.moves[name][move][0]
+    found: dict = {}
+    for other, (there, _) in whole.moves[name].items():
+        if other == move or whole.games.get(there, 0) < LEAST:
+            continue
+        if not all(x in era.games for x in (to, there) for era in eras):
+            continue
+        ahead = [era.points[there] - era.points[to] for era in eras]
+        error = [SPREAD * math.sqrt(1 / era.games[there] + 1 / era.games[to]) for era in eras]
+        weight = [1 / e**2 for e in error]
+        by = sum(a * w for a, w in zip(ahead, weight, strict=True)) / sum(weight)
+        margin = 1 / math.sqrt(sum(weight))
+        if min(ahead) <= 0 or by < CLEAR * margin:
+            continue
+        if not found or by - margin > found["by"] - found["by_error"]:
+            found = {"better": other, "better_points": whole.points[there]}
+            found |= {"better_games": int(whole.games[there]), "by": by, "by_error": margin}
+    return found
+
+
+def blitz(
+    table: pl.DataFrame, lines: pl.DataFrame, draws: int
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """The blitz repertoires of `lines` in the games of masters, and each of their moves.
+
+    `score` is in points beyond the ratings, like the scores of blitz, and `usual` that of all
+    games from the same start. Where masters have too few games with a move, all moves there count
+    instead: `known` is the share of the repertoire's choices that they have.
+    """
+    both = together(table)
+    plies = dict(table.group_by("before").agg(pl.col("ply").min()).iter_rows())
+    order = sorted(plies, key=lambda name: (plies[name], name))
+    lines = lines.filter(pl.col("move").is_not_null())
+    lines = lines.with_columns(
+        epd=pl.col("after").map_elements(position, return_dtype=pl.String, skip_nulls=False)
+    )
+    scores, moves = [], []
+    for own, color in enumerate(("white", "black")):
+        whole = load(both, "both", color)
+        eras = [load(table, era, color) for era in ERAS]
+        rng = np.random.default_rng(1)
+        random = [whole.scramble(order, rng) for _ in range(draws)]
+        here = lines.filter(color=color)
+        for (kind, start), rows in here.group_by(["kind", "start"], maintain_order=True):
+            first = str(start).split()
+            if start == "free choice" or kind == "by order" or position(str(start)) not in plies:
+                continue
+            policy = dict(rows.select("epd", "move").iter_rows())
+            row: dict = {"color": color, "kind": kind, "start": start}
+            row["score"] = value(whole, first, own, None, policy, 0)
+            chance = [value(x, first, own, None, policy, 0) for x in random]
+            row |= {"error": np.std(chance), "usual": value(whole, first, -1, None, None, 0)}
+            weight = {True: 0.0, False: 0.0}
+            for name, move, reached in rows.select("epd", "move", "reached").iter_rows():
+                to = whole.moves.get(name, {}).get(move, ("",))[0]
+                weight[to in whole.games] += reached
+            row["known"] = weight[True] / sum(weight.values())
+            scores.append(row)
+        for after, name, move in here.select("after", "epd", "move").unique(
+            maintain_order=True
+        ).iter_rows():  # fmt: skip
+            to, games = whole.moves.get(name, {}).get(move, ("", 0))
+            row = {"color": color, "after": after or "", "move": move, "games": int(games)}
+            if to in whole.games:
+                row |= {"points": whole.points[to]}
+                row |= {"error": SPREAD / math.sqrt(whole.games[to])}
+                row |= better(name, move, whole, eras)
+            if games:
+                moves.append(row)
+    return pl.DataFrame(scores), pl.DataFrame(moves, infer_schema_length=None)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["crawl", "evaluate", "analyse", "behind"])
+    parser.add_argument("step", choices=["crawl", "evaluate", "analyse", "behind", "blitz"])
     parser.add_argument("--table", type=Path, default=Path("data/masters/database.parquet"))
     parser.add_argument("--pawns", type=Path, default=Path("data/masters/database-pawns.parquet"))
     parser.add_argument("--lines", type=Path, default=Path("reports/transpositions/lines.csv"))
@@ -485,6 +572,11 @@ def main() -> None:
         pl.DataFrame(rows, schema=["epd", "pawns"], orient="row").write_parquet(args.pawns)
         return
     args.out.mkdir(parents=True, exist_ok=True)
+    scores, moves = blitz(table, pl.read_csv(args.lines, infer_schema_length=None), args.draws)
+    scores.write_csv(args.out / "blitz-repertoires.csv", float_precision=3)
+    moves.write_csv(args.out / "blitz-moves.csv", float_precision=3)
+    if args.step == "blitz":
+        return
     pawns = dict(pl.read_parquet(args.pawns).iter_rows())
     scores, chosen = repertoires(table, pawns, args.draws)
     scores.write_csv(args.out / "repertoires.csv", float_precision=3)

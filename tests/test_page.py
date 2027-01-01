@@ -6,7 +6,7 @@ from pathlib import Path
 import chess
 import pytest
 
-from chess_opening_analysis.page import in_order, main, pool
+from chess_opening_analysis.page import among_masters, in_order, main, pool
 
 ROOT = Path(__file__).parent.parent
 
@@ -84,6 +84,23 @@ def test_repertoires_can_be_followed() -> None:
                 assert board.turn == (group["id"] == "white")
                 for move in line["also"]:
                     board.parse_san(move)
+                if line["masters"] and "better" in line["masters"]:
+                    assert board.parse_san(line["masters"]["better"])
                 board.push_san(line["move"])
             if line["joins"]:
                 assert board.epd() == after(line["joins"]).epd()
+
+
+def test_masters_results_need_enough_games(tmp_path: Path) -> None:
+    (tmp_path / "blitz-moves.csv").write_text(
+        "color,after,move,games,points,error,better,better_points\n"
+        "white,,e4,5000,0.5,0.5,,\n"
+        "white,e4 e5,d4,2000,-4.3,0.8,Nf3,-0.2\n"
+        "white,e4 c5,h3,120,3,3.2,,\n"
+        "white,e4 c5,a3,9000,,,,\n"
+        "black,e4,c5,9000,0.7,0.1,,\n"
+    )
+    assert among_masters(tmp_path, "white") == {
+        ("", "e4"): {"score": [0.5, 0.98]},
+        ("e4 e5", "d4"): {"score": [-4.3, 1.568], "better": "Nf3", "betterScore": -0.2},
+    }
