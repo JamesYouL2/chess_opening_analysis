@@ -6,7 +6,8 @@ rest, until masters have no more objections. Both versions are scored in blitz, 
 from one half of the players and the scores from the other, and among masters.
 
 switch.csv has a row per repertoire, and switch-moves.csv one per move, each switched alone: what
-that changes in the games that get there. It is empty for moves that only come up after another switch.
+that changes in the games that get there. It is empty for moves that only come up after another
+switch.
 `change 0` to `change 3` are for the levels of rating in `transpositions.py`, with the same moves.
 """
 
