@@ -20,10 +20,10 @@ move trees, and a comparison of your own openings with the best moves.
 
   | Playing | Best sound repertoire | Score | As usually played | Among masters |
   |---|---|---:|---:|---:|
-  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.6 | +0.6 | -0.7 |
-  | White, with 1.e4 | 1.e4, with the Vienna (2.Nc3) against 1...e5 | +4.9 | -0.3 | 0.0 |
+  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.5 | +0.6 | -0.7 |
+  | White, with 1.e4 | 1.e4, with the Vienna (2.Nc3) against 1...e5 | +4.9 | -0.3 | +0.3 |
   | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +5.9 | -0.6 | -0.1 |
-  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.6 |
+  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.5 |
 
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
   they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more
@@ -31,7 +31,7 @@ move trees, and a comparison of your own openings with the best moves.
 - **What works in blitz says little about what masters punish.** They punish the King's Gambit, 1.b4 and 1...b6, but
   not the Benko or the Queen's Gambit. ([masters](reports/masters.md#which-moves-do-masters-punish))
 - **One repertoire can suit both:** 1.d4 with 2.c4, 1...e5, and 1...Nf6 with the Benko. It costs at most
-  1.2 points in blitz, and masters do as well with it as with their own moves. ([hybrid](reports/hybrid.md))
+  1.3 points in blitz, and masters do as well with it as with their own moves. ([hybrid](reports/hybrid.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
@@ -44,8 +44,8 @@ move trees, and a comparison of your own openings with the best moves.
   hundred games. ([maia](reports/maia.md))
 - **Players rated 2200 and up can use the same repertoires,** with 1...d5 instead of 1...c5 against 1.d4. Maia adds
   nothing there once results are known. ([strong](reports/strong.md))
-- **Rare moves keep their gains in new games,** but in 27 places a common one is as good or safer. Leaving out all moves
-  that under 5% play costs 0.2 to 0.4 points. ([common](reports/common.md))
+- **Rare moves keep their gains in new games,** but in 27 places a common one is as good or safer, so
+  the page now has that one. Leaving out all moves that under 5% play costs 0.2 to 0.4 points. ([common](reports/common.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
@@ -148,6 +148,7 @@ ones are in `reports/`.
 | [maia](.github/workflows/maia.yml) | Maia and Stockfish on 60,000 positions, about 15 minutes |
 | [strong](.github/workflows/strong.yml) | Repertoires for players rated 2200 and up, about 20 minutes |
 | [common](.github/workflows/common.yml) | The repertoires against more common moves, about 10 minutes |
+| [swap](.github/workflows/swap.yml) | The repertoires on the page, with common moves where rare ones are not clearly better, about 15 minutes |
 
 ### The page
 

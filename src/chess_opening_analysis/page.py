@@ -2,7 +2,7 @@
 
 The page downloads the player's games in the browser and does the rest there (`docs/report.js`).
 This puts the lists of best moves, their cost according to Stockfish, and the expected scores into
-`docs/data.json`, and the repertoires of `reports/transpositions` into `docs/repertoires.json`. Run
+`docs/data.json`, and the repertoires of `reports/page` into `docs/repertoires.json`. Run
 it again when any of those change.
 """
 
@@ -201,23 +201,23 @@ def moves_of(
     )
 
 
-def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
+def repertoires(folder: Path, others: Path) -> dict[str, Any]:
     """Whole repertoires to move 5, with sound moves only and with any, and known gambits.
 
     Each for blitz, and for both: with the moves of masters where those gain them more than they
-    cost blitz players. `masters` has what masters score with them.
+    cost blitz players. `others` has the gambits and Stockfish's scores.
     """
 
-    def table(name: str, where: Path = folder) -> pl.DataFrame:
-        return pl.read_csv(where / f"{name}.csv", infer_schema_length=None)
+    def table(name: str) -> pl.DataFrame:
+        return pl.read_csv(folder / f"{name}.csv", infer_schema_length=None)
 
     def score(row: dict[str, Any], name: str, least: float = 0) -> list[float]:
         return [row[name], round(1.96 * max(row[f"{name}_error"], least), 3)]
 
     scores, lines, levels = table("repertoires"), table("lines"), table("levels")
-    hybrid, hybrid_lines = table("hybrid", masters), table("hybrid-lines", masters)
-    results = table("blitz-moves", masters)
-    stockfish = Stockfish(folder / "stockfish.csv")
+    hybrid, hybrid_lines = table("hybrid"), table("hybrid-lines")
+    results = table("blitz-moves")
+    stockfish = Stockfish(others / "stockfish.csv")
     named = {x: x.removeprefix("masters_") for x in hybrid_lines.columns if "masters_" in x}
     hybrid_results = hybrid_lines.select("color", "after", "move", *named).rename(named)
     groups = []
@@ -271,7 +271,7 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
             "pawns": stockfish(row["line"], row["color"]),
             "sound": row["drop"] <= GAMBIT,
         }
-        for row in pl.read_csv(folder / "gambits.csv").iter_rows(named=True)
+        for row in pl.read_csv(others / "gambits.csv").iter_rows(named=True)
     ]
     return {"groups": groups, "gambits": gambits}
 
@@ -299,7 +299,7 @@ def main() -> None:
         "expected": expected(Path(settings.model)),
     }
     args.out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    found = repertoires(Path(settings.repertoires), Path(settings.masters))
+    found = repertoires(Path(settings.repertoires), Path(settings.gambits))
     text = json.dumps(found, separators=(",", ":"), ensure_ascii=False)
     args.out.with_name("repertoires.json").write_text(text + "\n")
 

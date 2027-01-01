@@ -9,6 +9,8 @@ these costs under 0.1 points per 100 games.
 
 "Common" here means played by many people in that position, and "main" is 1.e4 and 1.d4 for White, and 1...e5 and 1...c5 for Black.
 
+The [page](https://jamesyoul2.github.io/chess_opening_analysis/) now has these common moves: see [below](#what-changed-on-the-page).
+
 ## Do moves with fewer games keep their gains?
 
 Mostly yes. Each move of the sound repertoires was compared with the best sound one that is played at least twice as often. "Promised"
@@ -79,6 +81,25 @@ All of the changes together cost 0.07 points for 1.e4, 0.03 for 1.d4 and 0.02 fo
 play other openings: after 1.d4 d5 2.c4, 2...dxc4 is better than the Albin (2...e5) by 0.6, and after 1.Nf3 d6, 2.d4 is better than 2.e4
 by 0.8.
 
+## What changed on the page
+
+The sound repertoires now follow this rule in every position they can reach, including the follow-ups to the new moves. All other
+moves are as before. What that does to their scores:
+
+| Repertoire | Moves changed | Before | Now | Change in 2025 | Change in 2026 |
+|---|---:|---:|---:|---:|---:|
+| 1.e4 | 10 | +4.9 | +4.9 | 0.0 ± 0.0 | 0.0 ± 0.1 |
+| 1.d4 | 7 | +5.6 | +5.5 | -0.1 ± 0.0 | +0.1 ± 0.1 |
+| 1...e5 | 3 | +5.9 | +5.9 | 0.0 ± 0.0 | 0.0 ± 0.0 |
+| 1...c5 against 1.d4 | 7 | +4.8 | +4.8 | 0.0 ± 0.0 | 0.0 ± 0.0 |
+
+- **The other openings lose at most 0.35 points in 2025.** That is 1...e6 against 1.e4, and players new to it lose nothing. In 2026
+  the largest loss is 0.5 ± 0.3, for 1...d6.
+- **The version for masters as well gains among masters:** 1.d4 goes from +0.5 to +1.1 and 1.e4 from +0.4 to +0.9. It costs blitz
+  players 0.1 to 0.2.
+- **With gambits allowed, nothing changes.** There the rule costs up to 0.7 points, and some repertoires would score less than their
+  sound versions. Whoever picks gambits wants the move that scores best. This was decided after seeing these results.
+
 ## Where the rare move is worth it
 
 | After | Move | Played | Best common move | Gain |
@@ -106,6 +127,9 @@ At 2200 and up [1...d5 is better](strong.md) than 1...c5.
 
 378 million games from January to September 2025, and 37 million from four months of 2026. The moves after both options are the best ones
 found by the other half of the players. Ranges are one standard error.
+
+The page's tables are in `page/`, from [swap.py](../scripts/swap.py) and [its workflow](../.github/workflows/swap.yml). There,
+`judged.csv` has every changed move and `changes.csv` what the changes do to each repertoire.
 
 In `common/`: `moves.csv` has every comparison with its verdict, `limits.csv` the repertoires of common moves, `sizes.csv` the gains by
 number of games, and `costs.csv` what the changes cost. They come from [common.py](../scripts/common.py), run by

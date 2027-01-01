@@ -1,0 +1,128 @@
+# The repertoires on the page, with common moves where a rarer one is not clearly better.
+# Uses the games and Stockfish's scores of earlier runs of transpositions.yml and masters.yml.
+name: Page repertoires
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: swap-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+  # Kept until the end of March 2027.
+  COUNTS: "53023115194" # the games of 2025 and 2026, and Stockfish's quick looks
+  FIRST: "52942064689" # Stockfish's first quick looks
+  DEEPER: "53092192572" # its longer looks
+  MASTERS: "53051461181" # the games of masters
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q tests/test_swap.py tests/test_common.py tests/test_masters_switch.py tests/test_page_stockfish.py
+
+  swap:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        color: [white, black]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: counts-*
+          path: data/transpositions/counts
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - run: rm data/transpositions/counts/deep-*
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: later-counts-*
+          path: data/transpositions/later/counts
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pawns-*
+          path: data/transpositions/pawns
+          merge-multiple: true
+          run-id: ${{ env.FIRST }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pawns-*
+          path: data/transpositions/pawns
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deeper-*
+          path: data/transpositions/deeper
+          merge-multiple: true
+          run-id: ${{ env.DEEPER }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: database
+          path: data/masters
+          run-id: ${{ env.MASTERS }}
+          github-token: ${{ github.token }}
+      - run: uv run python -u scripts/swap.py judge --color ${{ matrix.color }} --out results
+      - run: uv run python -u scripts/swap.py apply --color ${{ matrix.color }} --out results
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: parts-${{ matrix.color }}
+          path: results
+          retention-days: 90
+          if-no-files-found: error
+
+  combine:
+    needs: swap
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: parts-*
+          path: parts
+      - run: uv run python scripts/swap.py combine --data parts
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - name: Score the positions that are new on the page
+        run: uv run python scripts/page_stockfish.py --stockfish ./engine --nodes 5000000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            reports/page
+            reports/transpositions/stockfish.csv
+          retention-days: 90
+          if-no-files-found: error

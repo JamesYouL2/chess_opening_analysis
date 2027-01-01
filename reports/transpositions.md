@@ -17,6 +17,9 @@ among masters they are gone.
 All results are points per 100 blitz games beyond what the rating gap and color predict. Ranges are
 95%.
 
+**The page now has more common moves in some places,** where a rare one is [not clearly better](common.md#what-changed-on-the-page).
+This report has the repertoires from before that.
+
 ## How it works
 
 The data has the rated blitz games of all Lichess players from January to September 2025: 378
