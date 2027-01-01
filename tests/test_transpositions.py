@@ -253,11 +253,14 @@ def test_a_longer_look_goes_where_it_decides_and_counts(tmp_path: Path, monkeypa
     found = set(pl.read_parquet(tmp_path / "near.parquet")["epd"])
     # White may go down to -0.2 and Black to -0.8, and neither to -1.5. 2.d4 has no score yet.
     assert found == {tr.epd(x) for x in ("", "e4 c5", "e4 e5 f4", "e4 c5 b4", "e4 e5 d4")}
-    known = pl.DataFrame([(tr.START, 0.27, 30, tr.LONG)], schema=tr.SCHEMA, orient="row")
+    known = pl.DataFrame(
+        [(tr.START, 0.27, 30, tr.LONG), ("mate", 999.9, 9, tr.LONG)], schema=tr.SCHEMA, orient="row"
+    )
     known.write_csv(tmp_path / "known.csv")
     for part in ("1/2", "2/2"):
         tr.deepen(tmp_path, "", 1, part, tmp_path / "known.csv")
     scores = tr.stockfish(tmp_path, "black")
     assert scores[tr.START] == -0.27
+    assert scores["mate"] == -tr.MATE
     assert scores[tr.epd("e4 e5 f4")] == 0.1
     assert scores[tr.epd("e4")] == -0.4

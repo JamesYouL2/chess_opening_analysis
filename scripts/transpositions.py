@@ -53,6 +53,7 @@ NEW = 10  # first games of a player after the same three moves of each side
 SOUND = 0.5  # pawns that a sound repertoire may be worse than the starting position
 BLUNDER = 1.5  # pawns behind from which no repertoire has a move, as it only works as a trick
 QUICK, LONG = 150_000, 5_000_000  # nodes of Stockfish's looks
+MATE = 30  # pawns that a forced mate counts as in averages
 MARGIN = 0.5  # pawns from a limit within which a quick look does not settle it
 OTHER = 20  # games with the other color, to compare a player with
 LEVELS = [1400, 1800, 2200]  # ratings that divide the players
@@ -416,7 +417,7 @@ def score_positions(path: str, positions: list[str]) -> list[tuple[str, float]]:
     with chess.engine.SimpleEngine.popen_uci(path) as engine:
         for name in positions:
             info = engine.analyse(chess.Board(f"{name} 0 1"), chess.engine.Limit(nodes=QUICK))
-            out.append((name, info["score"].white().score(mate_score=3000) / 100))  # pyright: ignore[reportOptionalOperand, reportTypedDictNotRequiredAccess]
+            out.append((name, info["score"].white().score(mate_score=100 * MATE) / 100))  # pyright: ignore[reportOptionalOperand, reportTypedDictNotRequiredAccess]
     return out
 
 
@@ -500,7 +501,7 @@ def stockfish(folder: Path, color: str) -> dict[str, float]:
     sign = 1 if color == "white" else -1
     files = [*sorted(folder.glob("pawns/*.parquet")), *sorted(folder.glob("deeper/*.parquet"))]
     rows = (row for file in files for row in pl.read_parquet(file, columns=["epd", "pawns"]).rows())
-    return {name: sign * pawns for name, pawns in rows}
+    return {name: sign * min(max(pawns, -MATE), MATE) for name, pawns in rows}
 
 
 Score = tuple[float, float]  # and its standard error
