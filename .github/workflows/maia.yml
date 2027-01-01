@@ -1,0 +1,162 @@
+# Does Maia, a model of how people play, know which openings work beyond what Stockfish knows?
+# positions (common ones of 2026) -> engine (Stockfish), maia (Maia-3, on CPU) -> analyse.
+name: Maia
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Earlier run whose positions and scores to use, to only analyse again
+  push: # temporary
+    branches: [maia]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: maia-${{ github.ref }}-${{ inputs.run }}
+  cancel-in-progress: true
+
+env:
+  UV_NO_DEV: "1"
+  # The run of transpositions.yml with the counts of 2025 and 2026. Kept until the end of March 2027.
+  COUNTS: "53023115194"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q tests/test_maia.py tests/test_playability.py
+
+  positions:
+    needs: test
+    if: ${{ !inputs.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get four of 2025's 24 groups of players
+        uses: actions/download-artifact@v8
+        with:
+          pattern: counts-[01]
+          path: data/maia/past/counts
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - name: Get all of 2026
+        uses: actions/download-artifact@v8
+        with:
+          pattern: later-counts-*
+          path: data/maia/counts
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - run: uv run --frozen python scripts/maia.py positions
+      - uses: actions/upload-artifact@v7
+        with:
+          name: positions
+          path: |
+            data/maia/*.parquet
+            data/maia/past/*.parquet
+          retention-days: 90
+          if-no-files-found: error
+
+  engine:
+    needs: positions
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: positions
+          path: data/maia
+      - run: >
+          uv run --frozen python scripts/maia.py engine --stockfish ./engine
+          --part ${{ matrix.part }}/10
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-${{ matrix.part }}
+          path: data/maia/engine
+          retention-days: 90
+          if-no-files-found: error
+
+  maia:
+    needs: positions
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: positions
+          path: data/maia
+      - run: uv run --script scripts/maia_moves.py --part ${{ matrix.part }}/6
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maia-${{ matrix.part }}
+          path: data/maia/maia
+          retention-days: 90
+          if-no-files-found: error
+
+  analyse:
+    needs: [test, engine, maia]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: positions
+          path: data/maia
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: engine-*
+          path: data/maia/engine
+          merge-multiple: true
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: maia-*
+          path: data/maia/maia
+          merge-multiple: true
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: uv run --frozen python scripts/maia.py analyse --out results
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: results
+          retention-days: 90
+          if-no-files-found: error
