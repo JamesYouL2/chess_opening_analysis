@@ -54,8 +54,9 @@ WITHOUT = "results and everyone else's"  # the full one without Maia
 CALLS = {  # the published move, and another that was about as good at this level (masters.md)
     "white": [("e4 e5", "Nc3", "Nf3"), ("d4 Nf6", "Nc3", "c4"), ("d4 c5", "c3", "d5"),
               ("d4 d5 c4 e6", "Nc3", "Nf3"), ("d4 d5", "c4", "Bf4")],
-    "black": [("d4", "c5", "Nf6"), ("d4", "c5", "d5"), ("e4", "e5", "c5"), ("e4 e5 Nf3 Nc6 Bb5", "f5", "Nf6"),
-              ("e4 c5 Nf3", "e6", "d6"), ("d4 Nf6 c4", "c5", "e6")],
+    "black": [("d4", "c5", "Nf6"), ("d4", "c5", "d5"), ("e4", "e5", "c5"),
+              ("e4 e5 Nf3 Nc6 Bb5", "f5", "Nf6"), ("e4 c5 Nf3", "e6", "d6"),
+              ("d4 Nf6 c4", "c5", "e6")],
 }  # fmt: skip
 
 
