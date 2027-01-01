@@ -499,7 +499,7 @@ def blitz(
     """
     both = together(table)
     plies = dict(table.group_by("before").agg(pl.col("ply").min()).iter_rows())
-    order = sorted(plies, key=lambda name: plies[name])
+    order = sorted(plies, key=lambda name: (plies[name], name))
     lines = lines.filter(pl.col("move").is_not_null())
     lines = lines.with_columns(
         epd=pl.col("after").map_elements(position, return_dtype=pl.String, skip_nulls=False)

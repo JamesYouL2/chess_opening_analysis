@@ -20,6 +20,7 @@ from chess_opening_analysis.nodes import NODES
 
 KINDS = ("new", "specialist")
 GAMBIT = 0.5  # pawns given up from the starting position; with less, only the name is a gambit
+MASTERS = 400  # games of masters with a move, to show their result; about 3.5 points either way
 
 
 def pool(values: list[tuple[float, float, float]]) -> tuple[float, float, float]:
@@ -147,7 +148,24 @@ def in_order(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
 NEWCOMERS = "same"
 
 
-def moves_of(lines: pl.DataFrame, start: list[str]) -> list[dict[str, Any]]:
+Masters = dict[tuple[str, str], dict[str, Any]]  # by the line before, and the move
+
+
+def among_masters(folder: Path, color: str) -> Masters:
+    """What masters score with each move, and the one that they clearly do better with, if any."""
+    table = pl.read_csv(folder / "blitz-moves.csv", infer_schema_length=None)
+    found: Masters = {}
+    for row in table.filter(
+        pl.col("points").is_not_null(), pl.col("games") >= MASTERS, color=color
+    ).iter_rows(named=True):
+        entry: dict[str, Any] = {"score": [row["points"], round(1.96 * row["error"], 3)]}
+        if row["better"]:
+            entry |= {"better": row["better"], "betterScore": row["better_points"]}
+        found[row["after"] or "", row["move"]] = entry
+    return found
+
+
+def moves_of(lines: pl.DataFrame, start: list[str], masters: Masters) -> list[dict[str, Any]]:
     return in_order(
         [
             {
@@ -156,6 +174,7 @@ def moves_of(lines: pl.DataFrame, start: list[str]) -> list[dict[str, Any]]:
                 "share": line["reached"],
                 "score": line["move"] and [line["average"], line["error"]],
                 "pawns": line["pawns"],
+                "masters": masters.get((line["after"] or "", line["move"])),
                 "also": (line["also"] or "").split(),
                 "joins": line["joins"],
                 "unsure": line["agree"] == 0 and not line["also"],
@@ -166,10 +185,10 @@ def moves_of(lines: pl.DataFrame, start: list[str]) -> list[dict[str, Any]]:
     )
 
 
-def repertoires(folder: Path) -> dict[str, Any]:
+def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
     """Whole repertoires to move 5, with sound moves only and with any, and known gambits.
 
-    Each for everyone, and for players new to the lines.
+    Each for everyone, and for players new to the lines. `masters` has what masters score with them.
     """
 
     def table(name: str) -> pl.DataFrame:
@@ -177,9 +196,11 @@ def repertoires(folder: Path) -> dict[str, Any]:
 
     scores, lines, levels = table("repertoires"), table("lines"), table("levels")
     fresh, fresh_lines = table("newcomers"), table("newcomer-lines").filter(moves=NEWCOMERS)
+    whole = pl.read_csv(masters / "blitz-repertoires.csv")
     groups = []
     for key, (title, color, first) in GROUPS.items():
         starts: dict[str, dict[str, Any]] = {}
+        moves = among_masters(masters, color)
         own = pl.col("start").str.count_matches(" ") == (1 if first else 0)
         here = scores.filter(own, pl.col("start").str.starts_with(first), color=color)
         for row in here.filter(pl.col("start") != "free choice").iter_rows(named=True):
@@ -197,19 +218,22 @@ def repertoires(folder: Path) -> dict[str, Any]:
             entry = starts.setdefault(row["start"], {"start": start, "sound": None})
             entry["usual"] = {"everyone": row["usual_play"], "new": new["usual"]}
             rated = levels.filter(**same).select("repertoire", "repertoire_error")
+            strong = whole.filter(**same).row(0, named=True)
+            entry["usual"]["masters"] = strong["usual"]
             entry[kind] = {
+                "masters": [strong["score"], round(1.96 * strong["error"], 3)],
                 "everyone": {
                     "score": [row["repertoire"], round(1.96 * row["error"], 3)],
                     "pawns": row["pawns"],
                     "levels": [
                         [value, round(1.96 * error, 3)] for value, error in rated.iter_rows()
                     ],
-                    "lines": moves_of(lines.filter(**same), start),
+                    "lines": moves_of(lines.filter(**same), start, moves),
                 },
                 "new": {
                     "score": [new[NEWCOMERS], round(1.96 * new[f"{NEWCOMERS}_error"], 3)],
                     "pawns": new[f"{NEWCOMERS}_pawns"],
-                    "lines": moves_of(fresh_lines.filter(**same), start),
+                    "lines": moves_of(fresh_lines.filter(**same), start, moves),
                 },
             }
         groups.append({"id": key, "title": title, "starts": list(starts.values())})
@@ -254,7 +278,7 @@ def main() -> None:
         "expected": expected(Path(settings.model)),
     }
     args.out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    found = repertoires(Path(settings.repertoires))
+    found = repertoires(Path(settings.repertoires), Path(settings.masters))
     text = json.dumps(found, separators=(",", ":"), ensure_ascii=False)
     args.out.with_name("repertoires.json").write_text(text + "\n")
 

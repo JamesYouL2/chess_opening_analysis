@@ -28,12 +28,13 @@ function startsTable(group, state, redraw) {
       number(start.sound ? range(start.sound[players].score) : "–"),
       number(range(start.any[players].score)),
       number(start[kind] ? signed(start[kind][players].pawns) : "–"),
+      number(start[kind] ? range(start[kind].masters) : "–"),
     ]);
     if (chosen) line.className = "chosen";
     body.append(line);
   }
   return el("div", { class: "scroll" }, el("table", {},
-    head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "Stockfish"),
+    head("Start with", "Usual play", "Sound repertoire", "Gambits allowed", "Stockfish", "Among masters"),
     body));
 }
 
@@ -41,6 +42,14 @@ function levelsTable(levels) {
   const body = el("tbody");
   body.append(row([el("th", { scope: "row" }, "Score"), ...levels.map((level) => number(range(level)))]));
   return el("div", { class: "scroll" }, el("table", {}, head("Your rating", ...LEVELS), body));
+}
+
+/** What masters score after a move, and the move that they clearly do better with, if any. */
+function masters(found, position) {
+  if (!found) return number("–");
+  const { score, better, betterScore } = found;
+  return number(range(score), ...(better
+    ? [el("div", { class: "note" }, `${numbered(position, better)}: ${signed(betterScore)}`)] : []));
 }
 
 function linesTable(lines, start) {
@@ -59,7 +68,7 @@ function linesTable(lines, start) {
     const share = number(`${Math.max(1, Math.round(100 * line.share))}%`);
     const joins = line.joins ? `Same position as ${written(split(line.joins))}.` : "";
     if (!line.move) {
-      body.append(row([after, el("td", { colspan: 2, class: "note" }, joins), share, "", ""]));
+      body.append(row([after, el("td", { colspan: 2, class: "note" }, joins), share, "", "", ""]));
       continue;
     }
     const also = line.also.map((move) => numbered(position, move)).join(", ");
@@ -72,10 +81,11 @@ function linesTable(lines, start) {
       share,
       number(range(line.score)),
       number(line.pawns === null ? "–" : signed(line.pawns)),
+      masters(line.masters, position),
     ]));
   }
   return el("div", { class: "scroll" }, el("table", {},
-    head("If they play", "Play", "About as good", "How often", "Average score", "Stockfish"), body));
+    head("If they play", "Play", "About as good", "How often", "Average score", "Stockfish", "Among masters"), body));
 }
 
 /** A set of radio buttons for `name`, one of the settings in `state`. */

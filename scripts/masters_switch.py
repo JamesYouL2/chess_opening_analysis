@@ -5,7 +5,9 @@ with another move (`better` in `masters_database.py`), switches to it. Then find
 rest, until masters have no more objections. Both versions are scored in blitz, where the moves come
 from one half of the players and the scores from the other, and among masters.
 
-switch.csv has a row per repertoire, and switch-moves.csv one per move, each switched alone.
+switch.csv has a row per repertoire, and switch-moves.csv one per move, each switched alone: what
+that changes in the games that get there. It is empty for moves that only come up after another switch.
+`change 0` to `change 3` are for the levels of rating in `transpositions.py`, with the same moves.
 """
 
 import argparse
@@ -14,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 from masters_database import ERAS, Era, better, load, together, value
-from transpositions import Case, Policy, Total, Tree, tested
+from transpositions import LEVELS, Case, Policy, Total, Tree, tested
 
 COMMON = 0.01  # share of a repertoire's games that a move has to be reached in, to be listed
 
@@ -77,11 +79,16 @@ def switch(
     t = case.trees[kind]
     views = t.games(case.lines.sums["all"]).views()
     halves, _, every = views
+    levels = {
+        f" {level}": t.games(case.lines.sums[f"level {level}"]).views()
+        for level in range(len(LEVELS) + 1)
+        if f"level {level}" in case.lines.sums
+    }
     both = load(together(table), "both", case.color)
     eras = [load(table, era, case.color) for era in ERAS]
     plies = dict(table.group_by("before").agg(pl.col("ply").min()).iter_rows())
     rng = np.random.default_rng(1)
-    random = [both.scramble(sorted(plies, key=lambda x: plies[x]), rng) for _ in range(draws)]
+    random = [both.scramble(sorted(plies, key=lambda x: (plies[x], x)), rng) for _ in range(draws)]
     first: dict[int, str] = {}  # a move order to each position, the most common one
     for i in np.argsort(-case.lines.sums["all"][0].sum(axis=1), kind="stable"):
         first.setdefault(int(t.node[i]), case.lines.names[i])
@@ -89,19 +96,27 @@ def switch(
     scores, moves = [], []
     for start in filter(None, case.starts(kind)):
         known = {"color": case.color, "start": " ".join(start)}
+        plain = solve(t, every, start, {})
 
         def masters(era: Era, policy: Policy, start=start) -> float:
             named = {t.name[node]: move for node, move in policy.items()}
             return value(era, list(start), t.own, None, named, 0)
 
-        def cost(one: Policy, other: Policy, start=start) -> tuple[float, float]:
-            """What blitz players lose by choosing one move in place of another."""
+        def change(one: Policy, other: Policy, node: int = 0, start=start, plain=plain) -> dict:
+            """What blitz players gain by choosing one move in place of another, at `node`."""
             a, b = ([solve(t, half, start, x) for half in halves] for x in (one, other))
-            return tested(
-                lambda games, i: t.score(games, b[i], start) - t.score(games, a[i], start), views
-            )
+            out = {}
+            for name, some in {"": views, **levels}.items():
+                share = reached(t, some[2], start, plain).get(node, 0)
+                gain, error = tested(
+                    lambda games, i: t.score(games, b[i], start) - t.score(games, a[i], start),
+                    some,
+                )
+                out[f"change{name}"] = gain / share if share else None
+                out[f"change{name}_error"] = error / share if share else None
+            return out
 
-        plain = now = solve(t, every, start, {})
+        now = plain
         asked: dict[int, dict] = {}
         fixed: Policy = {}
         while new := objections(t, views, start, now, both, eras):
@@ -113,25 +128,17 @@ def switch(
             now = solve(t, every, start, fixed)
         before = [solve(t, half, start, {}) for half in halves]
         score = tested(lambda games, i, p=before, s=start: t.score(games, p[i], s), views)
-        change = cost({}, fixed)
         level = masters(both, plain)
         chance = [masters(x, now) - masters(x, plain) for x in random]
         row = known | {"switched": len(fixed), "blitz": score[0], "blitz_error": score[1]}
-        row |= {"change": change[0], "change_error": change[1], "masters": level}
+        row |= change({}, fixed) | {"masters": level}
         row |= {"masters_change": masters(both, now) - level}
         scores.append(row | {"masters_change_error": np.std(chance)})
         print(scores[-1], flush=True)
         for node, row in sorted(asked.items(), key=lambda x: -x[1]["reached"]):
-            if (share := row["reached"]) < COMMON:
-                continue
-            loss = cost({node: row["move"]}, {node: row["better"]})
-            moves.append(
-                known
-                | {"after": first[node]}
-                | row
-                | {"change": loss[0] / share, "change_error": loss[1] / share}
-            )
-            print(moves[-1], flush=True)
+            if row["reached"] >= COMMON:
+                both_ways = ({node: row["move"]}, {node: row["better"]})
+                moves.append(known | {"after": first[node]} | row | change(*both_ways, node))
     return scores, moves
 
 

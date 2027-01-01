@@ -44,6 +44,7 @@ def table() -> pl.DataFrame:
 def case(monkeypatch) -> tr.Case:
     found = tr.Case.__new__(tr.Case)
     found.color, found.lines = "white", lines(BLITZ)
+    found.lines.sums["level 3"] = found.lines.sums["all"]
     found.trees = {"sound": tr.Tree(found.lines, "white")}
     monkeypatch.setitem(tr.STARTS, "white", [(), ("e4",)])
     return found
@@ -55,6 +56,7 @@ def test_the_masters_move_replaces_that_of_blitz_where_it_is_clearly_better(case
     assert move["reached"] == pytest.approx(0.75)
     assert move["by"] == pytest.approx(6, abs=0.1)
     assert move["change"] == pytest.approx(-2)  # in the games where it comes up
+    assert move["change 3"] == move["change"] and "change 0" not in move
     assert score["switched"] == 1
     assert score["blitz"] == pytest.approx(0.75 * 3)
     assert score["change"] == pytest.approx(0.75 * -2)
