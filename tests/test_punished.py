@@ -58,10 +58,7 @@ def test_gambits_are_scored_and_rare_ones_asked_for(blitz, monkeypatch) -> None:
     )
     monkeypatch.setattr(pu, "MORE", {"white": {"Rare": "e4 e5 h4"}})
     known = pl.DataFrame({"color": ["white"], "gambit": ["Center"], "line": ["e4 e5 d4"]})
-    found = {
-        x["gambit"]: x
-        for x in pu.gambits(wide, known, {"white": blitz}, "", 1).iter_rows(named=True)
-    }
+    found = {x["gambit"]: x for x in pu.gambits(wide, known, blitz, "", 1).iter_rows(named=True)}
     assert found["Center"]["edge"] == pytest.approx(-6, abs=0.1)
     assert found["Center"]["games"] == 8000 and found["Center"]["blitz_edge"] == pytest.approx(2)
     assert found["Rare"]["edge"] is None and found["Rare"]["games"] == 0

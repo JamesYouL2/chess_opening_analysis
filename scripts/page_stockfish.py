@@ -29,7 +29,7 @@ def after(line: str) -> str:
 
 def shown(reports: Path) -> set[str]:
     """Every position in the tables of repertoires and gambits."""
-    lines = set(pl.read_csv(reports / "transpositions/gambits.csv")["line"])
+    lines = {"", *pl.read_csv(reports / "transpositions/gambits.csv")["line"]}
     for path in LINES:
         table = pl.read_csv(reports / path, infer_schema_length=None)
         for row in table.filter(pl.col("kind") != "by order").iter_rows(named=True):

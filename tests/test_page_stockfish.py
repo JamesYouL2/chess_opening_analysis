@@ -19,5 +19,5 @@ def test_every_position_of_the_tables_is_wanted(tmp_path: Path) -> None:
     pl.DataFrame({"line": ["e4 e5 f4"]}).write_csv(tmp_path / "transpositions/gambits.csv")
     masters = {"after": ["d4 d5", ""], "better": ["c4", None]}
     pl.DataFrame(masters).write_csv(tmp_path / "masters/blitz-moves.csv")
-    lines = ["e4", "d4", "c4", "e4 e5 Nc3", "e4 e5 Nf3", "e4 e5 Bc4", "e4 e5 f4", "d4 d5 c4"]
+    lines = ["", "e4", "d4", "c4", "e4 e5 Nc3", "e4 e5 Nf3", "e4 e5 Bc4", "e4 e5 f4", "d4 d5 c4"]
     assert ps.shown(tmp_path) == {ps.after(x) for x in lines}

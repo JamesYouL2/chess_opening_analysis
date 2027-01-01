@@ -67,7 +67,7 @@ class Blitz:
     """Results and replies in blitz, by position and half-move."""
 
     def __init__(self, folder: Path, color: str) -> None:
-        lines = read(folder, "main", color, 100)
+        lines = read(folder, "main", color)
         self.color = color
         self.t = Tree(lines, color)
         self.games: Total = self.t.games(lines.sums["all"]).of(EVERYONE)
@@ -207,16 +207,17 @@ def extend(table: pl.DataFrame, lines: list[str], pause: float) -> pl.DataFrame:
 
 
 def gambits(
-    table: pl.DataFrame, known: pl.DataFrame, blitz: dict[str, Blitz], path: str, processes: int
+    table: pl.DataFrame, known: pl.DataFrame, blitz: Blitz, path: str, processes: int
 ) -> pl.DataFrame:
     """Each gambit against the other moves in the same position, among masters and in blitz."""
-    named = [(x["color"], x["gambit"], x["line"]) for x in known.iter_rows(named=True)]
-    named += [(color, *x) for color, more in MORE.items() for x in more.items()]
+    color = blitz.color
+    named = [*known.filter(color=color).select("gambit", "line").iter_rows()]
+    named += MORE.get(color, {}).items()
     with Pool(processes) as pool:
-        replies = pool.map(look, [(line, path) for *_, line in named], 1)
+        replies = pool.map(look, [(line, path) for _, line in named], 1)
     eras = {"": together(table), **{f" {era}": table.filter(era=era) for era in ERAS}}
     rows = []
-    for (color, gambit, line), found in zip(named, replies, strict=True):
+    for (gambit, line), found in zip(named, replies, strict=True):
         start, _, move = line.rpartition(" ")
         name, to = position(start), position(line)
         row: dict = {"color": color, "gambit": gambit, "line": line, "pawns": found[0][1]}
@@ -238,7 +239,7 @@ def gambits(
         if both:
             weight = sum(w for _, w in both)
             row |= {"edge": sum(e * w for e, w in both) / weight, "error": weight**-0.5}
-        n, _, score, edge = blitz[color].move(name, len(start.split()), move)
+        n, _, score, edge = blitz.move(name, len(start.split()), move)
         rows.append(row | {"blitz_games": int(n), "blitz_score": score, "blitz_edge": edge})
     return pl.DataFrame(rows, infer_schema_length=None).fill_nan(None).sort("color", "edge")
 
@@ -264,17 +265,21 @@ def main() -> None:
         ],
         how="diagonal_relaxed",
     )
-    blitz = {color: Blitz(args.folder, color) for color in STARTS}
-    found = [punished(moves, table, pawns, x) for x in blitz.values()]
-    low = [risky(lines, x, args.stockfish, args.processes) for x in blitz.values()]
+    known = pl.read_csv(reports / "transpositions/gambits.csv")
+    asked = [*known["line"], *(line for more in MORE.values() for line in more.values())]
+    wide = extend(table, asked, args.pause)
+    found, low, offers = [], [], []
+    for color in STARTS:  # one at a time, as both do not fit in memory
+        blitz = Blitz(args.folder, color)
+        found.append(punished(moves, table, pawns, blitz))
+        low.append(risky(lines, blitz, args.stockfish, args.processes))
+        offers.append(gambits(wide, known, blitz, args.stockfish, args.processes))
+        del blitz
     every = pl.concat(found, how="vertical_relaxed")
     every.write_csv(args.out / "punished.csv", float_precision=3)
     agreement(every).write_csv(args.out / "punished-agreement.csv", float_precision=3)
     pl.concat(low, how="vertical_relaxed").write_csv(args.out / "risky.csv", float_precision=3)
-    known = pl.read_csv(reports / "transpositions/gambits.csv")
-    asked = [*known["line"], *(line for more in MORE.values() for line in more.values())]
-    wide = extend(table, asked, args.pause)
-    offers = gambits(wide, known, blitz, args.stockfish, args.processes)
+    offers = pl.concat(offers, how="diagonal_relaxed")
     offers.write_csv(args.out / "gambits.csv", float_precision=3)
 
 
