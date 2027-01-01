@@ -1,4 +1,3 @@
-import chess
 import masters_database as db
 import masters_switch as ms
 import numpy as np
@@ -46,12 +45,13 @@ def case(monkeypatch) -> tr.Case:
     found.color, found.lines = "white", lines(BLITZ)
     found.lines.sums["level 3"] = found.lines.sums["all"]
     found.trees = {"sound": tr.Tree(found.lines, "white")}
+    found.pawns = {}
     monkeypatch.setitem(tr.STARTS, "white", [(), ("e4",)])
     return found
 
 
 def test_the_masters_move_replaces_that_of_blitz_where_it_is_clearly_better(case) -> None:
-    found = ms.switch(case, table(), 5)
+    found = ms.switch(ms.prepare(case, table(), 5, "sound"))
     (score,), (move,) = found["switch"], found["switch-moves"]
     assert (move["after"], move["move"], move["better"]) == ("e4 e5", "d4", "Nf3")
     assert move["reached"] == pytest.approx(0.75)
@@ -68,38 +68,35 @@ def test_the_masters_move_replaces_that_of_blitz_where_it_is_clearly_better(case
 def test_the_hybrid_takes_what_gains_masters_more_than_it_costs(case, blitz, chosen) -> None:
     case.lines = lines(BLITZ | {"e4 e5 d4 exd4": (60_000, blitz)})
     case.trees = {"sound": tr.Tree(case.lines, "white")}
-    found = ms.switch(case, table(), 5)  # masters gain 6
-    (score,), moves = found["hybrid"], {x["after"]: x for x in found["hybrid-moves"]}
-    row = moves["e4 e5"]
-    assert (row["move"], row["masters_move"], row["blitz_move"]) == (chosen, "Nf3", "d4")
-    assert row["taken"] == (chosen == "Nf3") == (score["switched"] == 1)
+    found = ms.hybrid(ms.prepare(case, table(), 5, "sound"))  # masters gain 6
+    (score,), (row,) = found["hybrid"], found["hybrid-moves"]
+    assert (row["after"], row["move"], row["better"]) == ("e4 e5", "d4", "Nf3")
+    taken = chosen == "Nf3"
+    assert row["taken"] == taken == (score["switched"] == 1)
     assert row["change"] == pytest.approx(1 - blitz)
-    assert score["change"] == pytest.approx(0.75 * (1 - blitz) if row["taken"] else 0)
-    assert moves["e4 c5"]["taken"] is None
+    assert score["change"] == pytest.approx(0.75 * (1 - blitz) if taken else 0)
+    assert score["blitz"] == pytest.approx(0.75 * (1 if taken else blitz))
+    assert score["masters"] == pytest.approx(score["plain"] + score["masters_change"])
+    assert (score["masters_change"] > 0) == taken
+    line = {x["after"]: x for x in found["hybrid-lines"]}["e4 e5"]
+    assert line["move"] == chosen and line["instead"] == ("d4" if taken else None)
+    assert line.get("masters_better") == (None if taken else "Nf3")
+    assert line["masters_games"] == (80_000 if taken else 8000)
 
 
 def test_moves_that_are_not_sound_are_left_alone(case) -> None:
     t = case.trees["sound"]
     t.pawns = {name: 0.0 for name in t.name} | {tr.epd("e4 e5 Nf3"): -0.6}
-    found = ms.switch(case, table(), 5)
+    found = ms.switch(ms.prepare(case, table(), 5, "sound"))
     (score,), moves = found["switch"], found["switch-moves"]
     assert score["switched"] == 0 and not moves
     assert score["change"] == score["masters_change"] == 0
 
 
-def test_repertoires_of_blitz_are_scored_among_masters() -> None:
-    rows = [
-        {"color": "white", "kind": "sound", "start": "e4", "after": after, "move": move,
-         "reached": reached}
-        for after, move, reached in (
-            (None, "e4", 1.0), ("e4 e5", "d4", 0.75), ("e4 c5", "h3", 0.25)
-        )
-    ]  # fmt: skip
-    scores, moves = db.blitz(table(), pl.DataFrame(rows), 5)
-    row = scores.row(0, named=True)
-    assert row["score"] < row["usual"]
-    assert row["known"] == pytest.approx(1.75 / 2)  # nobody played 2.h3
-    found = {x["move"]: x for x in moves.iter_rows(named=True)}
+def test_moves_of_blitz_are_scored_among_masters() -> None:
+    rows = [("e4 e5", "d4"), ("e4 c5", "h3"), (None, "e4"), ("e4 e5", None), ("e4 e5", "d4")]
+    lines = pl.DataFrame([{"color": "white", "after": a, "move": m} for a, m in rows])
+    found = {x["move"]: x for x in db.blitz(table(), lines).iter_rows(named=True)}
+    assert found.keys() == {"d4", "e4"}  # nobody played 2.h3
     assert found["d4"]["better"] == "Nf3" and found["e4"]["better"] is None
-    assert "h3" not in found
-    assert chess.Board().epd() == db.position(None)
+    assert found["d4"]["points"] < found["e4"]["points"]
