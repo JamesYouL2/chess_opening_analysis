@@ -8,7 +8,8 @@ Results are points per 100 blitz games for White beyond what the rating gap and 
 They use the counts of transpositions.py: two of the twelve files of a run are enough, in
 `data/play/counts`. Takes about 40 minutes on 6 cores, nearly all of it for Stockfish.
 
-Set before any result: an adjusted score only counts what improves its predictions for openings that it has not seen, on players that it has not seen.
+Set before any result: an adjusted score only counts what improves its predictions for openings that
+it has not seen, on players that it has not seen.
 """
 
 import argparse
