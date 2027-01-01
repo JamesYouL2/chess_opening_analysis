@@ -2,7 +2,9 @@
 
     split        divides games among groups of players, with their expected scores removed later
     collect      counts every order of moves in one group: to move 5, and for June to move 8
-    evaluate     has Stockfish score the common positions
+    evaluate     has Stockfish take a quick look at the common positions
+    near         lists those whose score decides whether a repertoire may have them
+    deepen       has Stockfish take a longer look at those
     tree         best repertoires to move 5, chosen on half of the players and scored on the others
     prepare      what each further move of a repertoire adds, up to move 8
     lines        the moves of those repertoires, and how much merging the orders matters
@@ -35,6 +37,8 @@ import chess.engine
 import duckdb
 import numpy as np
 import polars as pl
+from page_stockfish import SCHEMA
+from page_stockfish import score as look
 
 GAMES = "data/games/*/*.parquet"
 DEPTH = {"main": 10, "deep": 16}  # half-moves; "deep" is June alone, with full move lists
@@ -47,7 +51,9 @@ SPREAD = 48  # points, of the result of one game
 START = chess.Board().epd()
 NEW = 10  # first games of a player after the same three moves of each side
 SOUND = 0.5  # pawns that a sound repertoire may be worse than the starting position
-MATE = 20  # pawns that only a forced mate is worth
+BLUNDER = 1.5  # pawns behind from which no repertoire has a move, as it only works as a trick
+QUICK, LONG = 150_000, 5_000_000  # nodes of Stockfish's looks
+MARGIN = 0.5  # pawns from a limit within which a quick look does not settle it
 OTHER = 20  # games with the other color, to compare a player with
 LEVELS = [1400, 1800, 2200]  # ratings that divide the players
 LEVEL_NAMES = ["below 1400", "1400 to 1799", "1800 to 2199", "2200 and up"]
@@ -247,7 +253,7 @@ class Tree:
         self.own = 0 if color == "white" else 1
         self.choice = CHOICE[scope]
         self.pawns: dict[str, float] = {}  # for the player; given to make a repertoire sound
-        self.mated: set[int] = set()  # positions never to choose, as the player gets mated
+        self.barred: set[int] = set()  # positions never to choose, as the move is a blunder
         self.name: list[str] = []
         self.ply: list[int] = []
         self.moves: list[dict[str, tuple[int, int]]] = []  # move: its number, and what it leads to
@@ -314,7 +320,7 @@ class Tree:
         return node
 
     def sound(self, node: int) -> bool:
-        if node in self.mated:
+        if node in self.barred:
             return False
         return not self.pawns or self.pawns.get(self.name[node], -99) >= self.pawns[START] - SOUND
 
@@ -409,7 +415,7 @@ def score_positions(path: str, positions: list[str]) -> list[tuple[str, float]]:
     out = []
     with chess.engine.SimpleEngine.popen_uci(path) as engine:
         for name in positions:
-            info = engine.analyse(chess.Board(f"{name} 0 1"), chess.engine.Limit(nodes=150_000))
+            info = engine.analyse(chess.Board(f"{name} 0 1"), chess.engine.Limit(nodes=QUICK))
             out.append((name, info["score"].white().score(mate_score=3000) / 100))  # pyright: ignore[reportOptionalOperand, reportTypedDictNotRequiredAccess]
     return out
 
@@ -445,10 +451,55 @@ def evaluate(folder: Path, path: str, processes: int, part: str, name: str) -> N
     table.write_parquet(folder / f"pawns/{name}-{index}.parquet")
 
 
+def near(folder: Path) -> None:
+    """Positions after a player's own move that are common enough to be chosen from all games, if
+    they have no score yet or one close to a limit. And all named ones."""
+    pawns = stockfish(folder, "white")
+    named = {START}
+    for lines in GAMBITS.values():
+        named |= {epd(line) for line in lines.values()}
+    for line, moves in SIDESTEPS.values():
+        named |= {epd(f"{line} {move}") for move in moves}
+    wanted = set(named)
+    for color, sign in (("white", 1), ("black", -1)):
+        limits = SOUND - sign * pawns[START], BLUNDER
+        for scope in DEPTH:
+            lines = read(folder, scope, color)
+            t = Tree(lines, color, scope)
+            count = t.games(lines.sums["all"]).count.sum(axis=1)
+            for i in np.flatnonzero(count >= CHOICE[scope]):
+                score = pawns.get(t.name[i])
+                if t.ply[i] % 2 != t.own and (
+                    score is None or any(abs(sign * score + x) < MARGIN for x in limits)
+                ):
+                    wanted.add(t.name[i])
+    print(f"{len(wanted)} positions, {len(wanted - set(pawns))} without a score", flush=True)
+    rows = [(name, pawns.get(name)) for name in sorted(wanted)]
+    pl.DataFrame(rows, schema={"epd": pl.String, "pawns": pl.Float64}, orient="row").write_parquet(
+        folder / "near.parquet"
+    )
+
+
+def deepen(folder: Path, path: str, processes: int, part: str, known: Path) -> None:
+    """A longer look at the positions of `near`, where `known` does not have one."""
+    wanted = pl.read_parquet(folder / "near.parquet")["epd"]
+    table = pl.read_csv(known, schema=SCHEMA).filter(pl.col("nodes") >= LONG)
+    index, parts = map(int, part.split("/"))
+    todo = sorted(set(wanted) - set(table["epd"]))[index - 1 :: parts]
+    print(f"{len(todo)} new positions here, of {len(wanted)}", flush=True)
+    with Pool(processes) as pool:
+        work = [todo[i : i + 20] for i in range(0, len(todo), 20)]
+        found = pool.map(partial(look, path, LONG), work, 1)
+    new = pl.DataFrame([x for y in found for x in y], schema=SCHEMA, orient="row")
+    (folder / "deeper").mkdir(parents=True, exist_ok=True)
+    pl.concat([table, new]).write_parquet(folder / f"deeper/{index}.parquet")
+
+
 def stockfish(folder: Path, color: str) -> dict[str, float]:
-    """Pawns for the player."""
+    """Pawns for the player, from a longer look where there is one."""
     sign = 1 if color == "white" else -1
-    rows = pl.read_parquet(folder / "pawns/*.parquet").iter_rows()
+    files = [*sorted(folder.glob("pawns/*.parquet")), *sorted(folder.glob("deeper/*.parquet"))]
+    rows = (row for file in files for row in pl.read_parquet(file, columns=["epd", "pawns"]).rows())
     return {name: sign * pawns for name, pawns in rows}
 
 
@@ -481,10 +532,10 @@ class Case:
         if scope == "main":
             self.trees["by order"] = Tree(self.lines, color, scope, apart=True)
         # Games that end before move 5 are not in the data. So the results of a move that allows a
-        # quick mate come only from opponents who missed it.
+        # quick mate come only from opponents who missed it. Other blunders work only as tricks.
         for kind, t in self.trees.items():
             names = merged.names if kind == "by order" else t.name
-            t.mated = {i for i, name in enumerate(names) if self.pawns.get(name, 0) < -MATE}
+            t.barred = {i for i, x in enumerate(names) if self.pawns.get(x, 0) <= -BLUNDER}
 
     def starts(self, kind: str) -> list[tuple[str, ...]]:
         return [x for x in STARTS[self.color] if self.trees[kind].allows(x)]
@@ -957,6 +1008,8 @@ def check(
     }
     rows = []
     for kind, line in saved[new]:
+        if (kind, line) not in saved[old]:
+            continue
         start = tuple(line.split())
         try:
             node = t.at(start)
@@ -1148,7 +1201,7 @@ def depth(out: Path, processes: int) -> None:
 
 
 STEPS = [
-    "split", "collect", "evaluate", "tree", "prepare", "lines", "newcomers",
+    "split", "collect", "evaluate", "near", "deepen", "tree", "prepare", "lines", "newcomers",
     "gambits", "sidesteps", "policies", "check",
     "combine", "families", "depth",
 ]  # fmt: skip
@@ -1172,6 +1225,10 @@ def main() -> None:
     parser.add_argument("--part", default="1/1", help="of the positions to evaluate, e.g. 2/4")
     parser.add_argument("--draws", type=int, default=100, help="sets of random results")
     parser.add_argument("--stockfish", default="stockfish")
+    parser.add_argument(
+        "--known", type=Path, default=Path("reports/transpositions/stockfish.csv"),
+        help="positions that already had a longer look",
+    )  # fmt: skip
     parser.add_argument("--processes", type=int, default=4)
     parser.add_argument("--memory", default="4GB")
     parser.add_argument("--out", type=Path, default=Path("reports/transpositions"))
@@ -1185,6 +1242,10 @@ def main() -> None:
                 collect(args.data, block, args.memory, args.keep)
         case "evaluate":
             evaluate(args.data, args.stockfish, args.processes, args.part, args.name)
+        case "near":
+            near(args.data)
+        case "deepen":
+            deepen(args.data, args.stockfish, args.processes, args.part, args.known)
         case "tree":
             tree(args.data, args.out, args.color, args.draws, args.processes)
         case "prepare":
