@@ -2,7 +2,8 @@
 
 **For single moves, yes. For whole repertoires, no.** Players who know a sideline or gambit well do much
 better with it than newcomers do. But the published repertoires already contain what works for them:
-moves chosen from specialists' games alone do worse, by 0.5 points per 100 games.
+moves chosen from specialists' games alone do worse, by 0.5 points per 100 games. So do moves chosen
+without specialists, by 0.3.
 
 A specialist has at least 30 earlier games with the opening since January 2025. "New" is fewer than 10.
 All results are points per 100 blitz games, and ranges are 95%.
@@ -46,6 +47,20 @@ with specialists' own moves in both. So there is no separate list.
 - **The likely reason is numbers.** Fewer games to choose from means more moves picked by luck. It does
   not prove that the best moves are the same, only that these data cannot find better ones.
 
+### And for everyone except specialists?
+
+Also no. Specialists play 39% of all games, so they could have shaped the published repertoires. Leaving
+them out gives much the same moves: 91% agree, counting each position by how often it comes up. Scored on
+the games of everyone else, averages of 52 repertoires:
+
+| | Usual play | Published moves | Moves chosen without specialists | Difference |
+|---|---:|---:|---:|---:|
+| 2025 | 0.0 | **+4.1** | +3.8 | -0.3 |
+| 2026 | 0.0 | **+3.9** | +3.6 | -0.3 |
+
+Players new to a line also do best with [the same moves](transpositions.md#white). So one repertoire serves
+all of them.
+
 ## Single moves
 
 Points over the usual move in the same position. Players are compared with their own results with the
@@ -82,6 +97,7 @@ pawn worse than the starting position.
 ## Files
 
 `specialists/specialists.csv` has every repertoire and `specialist-lines.csv` its moves.
-`check-specialists.csv` has the test on 2026. `moves.csv` has every common first and second move by
+`check-specialists.csv` has the test on 2026. `others.csv`, `other-lines.csv` and `check-others.csv` are the
+same for everyone except specialists. `moves.csv` has every common first and second move by
 experience, and `best-moves.csv` the best one for each group. They come from
 [specialists.py](../scripts/specialists.py) and [specialists.yml](../.github/workflows/specialists.yml).

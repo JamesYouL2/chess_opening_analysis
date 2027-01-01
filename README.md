@@ -30,7 +30,7 @@ move trees, and a comparison of your own openings with the best moves.
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
-  1.b4 do well for players who know them and badly for newcomers. ([specialists](reports/specialists.md))
+  1.b4 do well for players who know them, but one repertoire is best for newcomers, specialists and all others. ([specialists](reports/specialists.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
