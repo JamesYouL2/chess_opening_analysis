@@ -143,17 +143,11 @@ def in_order(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-# Moves for players new to the lines: the "same" as for everyone, as those "chosen" from their games
-# alone did worse.
-NEWCOMERS = "same"
-
-
 Masters = dict[tuple[str, str], dict[str, Any]]  # by the line before, and the move
 
 
-def among_masters(folder: Path, color: str) -> Masters:
+def among_masters(table: pl.DataFrame, color: str) -> Masters:
     """What masters score with each move, and the one that they clearly do better with, if any."""
-    table = pl.read_csv(folder / "blitz-moves.csv", infer_schema_length=None)
     found: Masters = {}
     for row in table.filter(
         pl.col("points").is_not_null(), pl.col("games") >= MASTERS, color=color
@@ -178,6 +172,7 @@ def moves_of(lines: pl.DataFrame, start: list[str], masters: Masters) -> list[di
                 "also": (line["also"] or "").split(),
                 "joins": line["joins"],
                 "unsure": line["agree"] == 0 and not line["also"],
+                "instead": line.get("instead"),
             }
             for line in lines.iter_rows(named=True)
             if len((line["after"] or "").split()) >= len(start)
@@ -188,19 +183,26 @@ def moves_of(lines: pl.DataFrame, start: list[str], masters: Masters) -> list[di
 def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
     """Whole repertoires to move 5, with sound moves only and with any, and known gambits.
 
-    Each for everyone, and for players new to the lines. `masters` has what masters score with them.
+    Each for blitz, and for both: with the moves of masters where those gain them more than they
+    cost blitz players. `masters` has what masters score with them.
     """
 
-    def table(name: str) -> pl.DataFrame:
-        return pl.read_csv(folder / f"{name}.csv", infer_schema_length=None)
+    def table(name: str, where: Path = folder) -> pl.DataFrame:
+        return pl.read_csv(where / f"{name}.csv", infer_schema_length=None)
+
+    def score(row: dict[str, Any], name: str, least: float = 0) -> list[float]:
+        return [row[name], round(1.96 * max(row[f"{name}_error"], least), 3)]
 
     scores, lines, levels = table("repertoires"), table("lines"), table("levels")
-    fresh, fresh_lines = table("newcomers"), table("newcomer-lines").filter(moves=NEWCOMERS)
-    whole = pl.read_csv(masters / "blitz-repertoires.csv")
+    hybrid, hybrid_lines = table("hybrid", masters), table("hybrid-lines", masters)
+    results = table("blitz-moves", masters)
+    named = {x: x.removeprefix("masters_") for x in hybrid_lines.columns if "masters_" in x}
+    hybrid_results = hybrid_lines.select("color", "after", "move", *named).rename(named)
     groups = []
     for key, (title, color, first) in GROUPS.items():
         starts: dict[str, dict[str, Any]] = {}
-        moves = among_masters(masters, color)
+        moves = among_masters(results, color)
+        hybrid_moves = among_masters(hybrid_results, color)
         own = pl.col("start").str.count_matches(" ") == (1 if first else 0)
         here = scores.filter(own, pl.col("start").str.starts_with(first), color=color)
         for row in here.filter(pl.col("start") != "free choice").iter_rows(named=True):
@@ -209,31 +211,28 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
                 continue
             start = row["start"].split()
             same = {"color": color, "kind": row["kind"], "start": row["start"]}
-            new = fresh.row(
-                by_predicate=pl.all_horizontal(
-                    pl.col(name) == value for name, value in same.items()
-                ),
-                named=True,
-            )
+            both = hybrid.filter(**same).row(0, named=True)
             entry = starts.setdefault(row["start"], {"start": start, "sound": None})
-            entry["usual"] = {"everyone": row["usual_play"], "new": new["usual"]}
+            entry["usual"] = row["usual_play"]
             rated = levels.filter(**same).select("repertoire", "repertoire_error")
-            strong = whole.filter(**same).row(0, named=True)
-            entry["usual"]["masters"] = strong["usual"]
             entry[kind] = {
-                "masters": [strong["score"], round(1.96 * strong["error"], 3)],
-                "everyone": {
+                "blitz": {
                     "score": [row["repertoire"], round(1.96 * row["error"], 3)],
                     "pawns": row["pawns"],
+                    "masters": score(both, "plain"),
                     "levels": [
                         [value, round(1.96 * error, 3)] for value, error in rated.iter_rows()
                     ],
                     "lines": moves_of(lines.filter(**same), start, moves),
                 },
-                "new": {
-                    "score": [new[NEWCOMERS], round(1.96 * new[f"{NEWCOMERS}_error"], 3)],
-                    "pawns": new[f"{NEWCOMERS}_pawns"],
-                    "lines": moves_of(fresh_lines.filter(**same), start, moves),
+                "both": {
+                    # The published error also covers how moves that are lucky get chosen.
+                    "score": score(both, "blitz", row["error"]),
+                    "pawns": both["pawns"],
+                    "masters": score(both, "masters"),
+                    "switched": both["switched"],
+                    "levels": [score(both, f"blitz {level}") for level in range(4)],
+                    "lines": moves_of(hybrid_lines.filter(**same), start, hybrid_moves),
                 },
             }
         groups.append({"id": key, "title": title, "starts": list(starts.values())})

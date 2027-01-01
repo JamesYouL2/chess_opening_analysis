@@ -4,7 +4,7 @@
     evaluate   Stockfish's score of those positions
     analyse    repertoires chosen in one era and scored in the other, and moves that stand out
     behind     what leaving Stockfish's first choice costs; a part of analyse
-    blitz      how the repertoires and moves chosen for blitz do among masters, for the page
+    blitz      how the moves chosen for blitz do among masters, for the page
 
 The database gives the average rating of the players who made a move, and not of their opponents.
 But those move next, so their average is known from the moves after it.
@@ -488,56 +488,28 @@ def better(name: str, move: str, whole: Era, eras: list[Era]) -> dict:
     return found
 
 
-def blitz(
-    table: pl.DataFrame, lines: pl.DataFrame, draws: int
-) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """The blitz repertoires of `lines` in the games of masters, and each of their moves.
+def result(name: str, move: str, whole: Era, eras: list[Era]) -> dict:
+    """What masters score after a move, and the one that they clearly do better with, if any."""
+    to, games = whole.moves.get(name, {}).get(move, ("", 0))
+    row: dict = {"games": int(games)}
+    if to in whole.games:
+        row |= {"points": whole.points[to], "error": SPREAD / math.sqrt(whole.games[to])}
+        row |= better(name, move, whole, eras)
+    return row
 
-    `score` is in points beyond the ratings, like the scores of blitz, and `usual` that of all
-    games from the same start. Where masters have too few games with a move, all moves there count
-    instead: `known` is the share of the repertoire's choices that they have.
-    """
-    both = together(table)
-    plies = dict(table.group_by("before").agg(pl.col("ply").min()).iter_rows())
-    order = sorted(plies, key=lambda name: (plies[name], name))
-    lines = lines.filter(pl.col("move").is_not_null())
-    lines = lines.with_columns(
-        epd=pl.col("after").map_elements(position, return_dtype=pl.String, skip_nulls=False)
-    )
-    scores, moves = [], []
-    for own, color in enumerate(("white", "black")):
+
+def blitz(table: pl.DataFrame, lines: pl.DataFrame) -> pl.DataFrame:
+    """What masters score with each move of the blitz repertoires in `lines`."""
+    both, moves = together(table), []
+    for color in ("white", "black"):
         whole = load(both, "both", color)
         eras = [load(table, era, color) for era in ERAS]
-        rng = np.random.default_rng(1)
-        random = [whole.scramble(order, rng) for _ in range(draws)]
-        here = lines.filter(color=color)
-        for (kind, start), rows in here.group_by(["kind", "start"], maintain_order=True):
-            first = str(start).split()
-            if start == "free choice" or kind == "by order" or position(str(start)) not in plies:
-                continue
-            policy = dict(rows.select("epd", "move").iter_rows())
-            row: dict = {"color": color, "kind": kind, "start": start}
-            row["score"] = value(whole, first, own, None, policy, 0)
-            chance = [value(x, first, own, None, policy, 0) for x in random]
-            row |= {"error": np.std(chance), "usual": value(whole, first, -1, None, None, 0)}
-            weight = {True: 0.0, False: 0.0}
-            for name, move, reached in rows.select("epd", "move", "reached").iter_rows():
-                to = whole.moves.get(name, {}).get(move, ("",))[0]
-                weight[to in whole.games] += reached
-            row["known"] = weight[True] / sum(weight.values())
-            scores.append(row)
-        for after, name, move in here.select("after", "epd", "move").unique(
-            maintain_order=True
-        ).iter_rows():  # fmt: skip
-            to, games = whole.moves.get(name, {}).get(move, ("", 0))
-            row = {"color": color, "after": after or "", "move": move, "games": int(games)}
-            if to in whole.games:
-                row |= {"points": whole.points[to]}
-                row |= {"error": SPREAD / math.sqrt(whole.games[to])}
-                row |= better(name, move, whole, eras)
-            if games:
-                moves.append(row)
-    return pl.DataFrame(scores), pl.DataFrame(moves, infer_schema_length=None)
+        here = lines.filter(pl.col("move").is_not_null(), color=color)
+        for after, move in here.select("after", "move").unique(maintain_order=True).iter_rows():
+            row = result(position(after), move, whole, eras)
+            if row["games"]:
+                moves.append({"color": color, "after": after or "", "move": move} | row)
+    return pl.DataFrame(moves, infer_schema_length=None)
 
 
 def main() -> None:
@@ -572,8 +544,7 @@ def main() -> None:
         pl.DataFrame(rows, schema=["epd", "pawns"], orient="row").write_parquet(args.pawns)
         return
     args.out.mkdir(parents=True, exist_ok=True)
-    scores, moves = blitz(table, pl.read_csv(args.lines, infer_schema_length=None), args.draws)
-    scores.write_csv(args.out / "blitz-repertoires.csv", float_precision=3)
+    moves = blitz(table, pl.read_csv(args.lines, infer_schema_length=None))
     moves.write_csv(args.out / "blitz-moves.csv", float_precision=3)
     if args.step == "blitz":
         return

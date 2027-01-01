@@ -5,7 +5,7 @@ import { numbered, written } from "./report.js";
 
 const COMMON = 0.03; // share of games from which a line is always shown
 const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
-const PLAYERS = { everyone: "Everyone", new: "Players new to the lines" };
+const PLAYERS = { blitz: "Blitz players", both: "Masters as well" };
 const LEVELS = ["Below 1400", "1400–1799", "1800–2199", "2200 and up"];
 const split = (line) => line.split(" ").filter(Boolean);
 const range = ([value, error]) => `${signed(value)} ± ${error.toFixed(1)}`;
@@ -24,11 +24,11 @@ function startsTable(group, state, redraw) {
     button.addEventListener("click", () => redraw({ start, focus: true }));
     const line = row([
       el("th", { scope: "row" }, button),
-      number(signed(start.usual[players])),
+      number(signed(start.usual)),
       number(start.sound ? range(start.sound[players].score) : "–"),
       number(range(start.any[players].score)),
       number(start[kind] ? signed(start[kind][players].pawns) : "–"),
-      number(start[kind] ? range(start[kind].masters) : "–"),
+      number(start[kind] ? range(start[kind][players].masters) : "–"),
     ]);
     if (chosen) line.className = "chosen";
     body.append(line);
@@ -75,6 +75,7 @@ function linesTable(lines, start) {
     body.append(row([
       after,
       el("td", {}, el("b", {}, numbered(position, line.move)),
+        ...(line.instead ? [el("div", { class: "note" }, `Blitz alone: ${numbered(position, line.instead)}`)] : []),
         ...(line.unsure ? [" ", el("span", { class: "tag later" }, "Unclear")] : []),
         ...(joins ? [el("div", { class: "note" }, joins)] : [])),
       el("td", {}, also),
@@ -104,10 +105,10 @@ function repertoirePanel(group, state, redraw) {
   const { start, kind, players } = state;
   const choices = el("div", { class: "choices" },
     selector("kind", "Which moves may it use?", KINDS, state, redraw),
-    selector("players", "Who is it for?", PLAYERS, state, redraw));
-  if (players === "new") {
-    choices.append(el("p", {}, "The moves stay the same: those chosen from newcomers' games alone did worse. " +
-      "The scores are for each player's first 10 games in a line."));
+    selector("players", "Who should it work for?", PLAYERS, state, redraw));
+  if (players === "both") {
+    choices.append(el("p", {}, "It takes the move that masters do better with if they gain more by it than blitz " +
+      "players lose. The scores are still for blitz, and the last column is for masters."));
   }
   const parts = [choices, startsTable(group, state, redraw), el("h3", { tabindex: -1 }, `The moves after ${written(start.start)}`)];
   const found = start[kind]?.[players];
@@ -168,7 +169,7 @@ function gambitsPanel(gambits) {
 export function showRepertoires(data, root) {
   const tabs = [
     ...data.groups.map((group) => {
-      const state = { kind: "sound", players: "everyone", start: null, all: false };
+      const state = { kind: "sound", players: "blitz", start: null, all: false };
       return { id: group.id, title: group.title, draw: (redraw) => {
         state.start ??= [...group.starts].sort((a, b) => value(b, state) - value(a, state))[0];
         return repertoirePanel(group, state, (change) => {
