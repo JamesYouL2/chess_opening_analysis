@@ -34,7 +34,7 @@ WORST = 5.0  # pawns that a move can lose at most
 DOUBT = 0.5  # pawns of difference at a glance that make a move about e times as likely
 
 
-def positions(folder: Path) -> None:
+def positions(folder: Path, least: int = GAMES) -> None:
     """One row per position, and one per move that people played there."""
     tr.LEAST["main"] = LEAST
     lines = tr.read(folder, "main", "white")
@@ -52,7 +52,7 @@ def positions(folder: Path) -> None:
     rows, moves = [], []
     for node, name in enumerate(t.name):
         count, points = games["all"].count[node], games["all"].points[node]
-        if t.ply[node] not in PLIES or count.sum() < GAMES:
+        if t.ply[node] not in PLIES or count.sum() < least:
             continue
         row = {"epd": name, "ply": t.ply[node], "line": first[node]}
         for i, half in enumerate(halves):
@@ -156,9 +156,13 @@ SETS = {  # of columns, each added to those before
 SCORE = ["pawns", "turn", "ahead", "material", "open files", "queen out"]  # what helped
 
 
-def described(folder: Path) -> pl.DataFrame:
-    """Each position from White's side. What is hard for the side to move counts for the other."""
-    engine, people = (pl.read_parquet(folder / f"{x}.parquet") for x in ("engine", "moves"))
+def described(folder: Path, moves: Path | None = None) -> pl.DataFrame:
+    """Each position from White's side. What is hard for the side to move counts for the other.
+
+    `moves` has how people went on, if that is from other games than the results.
+    """
+    engine = pl.read_parquet(folder / "engine.parquet")
+    people = pl.read_parquet(moves or folder / "moves.parquet")
     best = pl.col("deep").max().over("epd")
     engine = engine.with_columns(loss=(best - pl.col("deep")).clip(0, WORST))
     look = ((pl.col("glance") - pl.col("glance").max().over("epd")) / DOUBT).exp()
@@ -234,11 +238,8 @@ def fit(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
     return np.linalg.lstsq(x * s, y * s[:, 0], rcond=None)[0]
 
 
-def predicted(table: pl.DataFrame, columns: list[str]) -> tuple[np.ndarray, float, np.ndarray]:
-    """Points, from a model that saw neither these openings nor these players.
-
-    Also how much of the real differences between positions it explains, and its weights.
-    """
+def crossed(table: pl.DataFrame, columns: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """Points, from the results of each half of the players in other openings. And the weights."""
     scale = table.select(pl.col(columns).std()).to_numpy()[0].copy()
     scale[scale == 0] = 1
     x = table.select(columns).to_numpy() / scale
@@ -246,19 +247,31 @@ def predicted(table: pl.DataFrame, columns: list[str]) -> tuple[np.ndarray, floa
     names = np.random.default_rng(1).permutation(np.unique(openings))
     fold = {name: i % FOLDS for i, name in enumerate(names)}
     folds = np.array([fold[o] for o in openings])
-    out, share, weights = np.zeros((2, len(x))), [], []
+    out, weights = np.zeros((2, len(x))), []
     for i in range(2):
-        n, s, m, r = (table[c].to_numpy() for c in (f"n{i}", f"s{i}", f"n{1 - i}", f"s{1 - i}"))
+        n, s = (table[c].to_numpy() for c in (f"n{i}", f"s{i}"))
         y, w = s / n, 1 / (REAL**2 + NOISE / n)
         for k in range(FOLDS):
             b = fit(x[folds != k], y[folds != k], w[folds != k])
             out[i, folds == k] = b[0] + x[folds == k] @ b[1:]
         weights.append(fit(x, y, w)[1:] / scale)
+    return out, np.array(weights).mean(axis=0)
+
+
+def predicted(table: pl.DataFrame, columns: list[str]) -> tuple[np.ndarray, float, np.ndarray]:
+    """Points, from a model that saw neither these openings nor these players.
+
+    Also how much of the real differences between positions it explains, and its weights.
+    """
+    out, weights = crossed(table, columns)
+    share = []
+    for i in range(2):
+        m, r = (table[c].to_numpy() for c in (f"n{1 - i}", f"s{1 - i}"))
         test, v = r / m, 1 / (REAL**2 + NOISE / m)
         noise = np.average(NOISE / m, weights=v)
         every = np.average((test - np.average(test, weights=v)) ** 2, weights=v) - noise
         share.append(1 - (np.average((test - out[i]) ** 2, weights=v) - noise) / every)
-    return out.mean(axis=0), float(np.mean(share)), np.array(weights).mean(axis=0)
+    return out.mean(axis=0), float(np.mean(share)), weights
 
 
 def finding(table: pl.DataFrame) -> pl.DataFrame:
