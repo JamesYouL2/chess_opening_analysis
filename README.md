@@ -148,7 +148,7 @@ ones are in `reports/`.
 | [maia](.github/workflows/maia.yml) | Maia and Stockfish on 60,000 positions, about 15 minutes |
 | [strong](.github/workflows/strong.yml) | Repertoires for players rated 2200 and up, about 20 minutes |
 | [common](.github/workflows/common.yml) | The repertoires against more common moves, about 10 minutes |
-| [swap](.github/workflows/swap.yml) | The repertoires on the page, with common moves where rare ones are not clearly better, about 30 minutes |
+| [swap](.github/workflows/swap.yml) | The repertoires on the page, with common moves where rare ones are not clearly better, about 15 minutes |
 
 ### The page
 

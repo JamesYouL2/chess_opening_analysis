@@ -4,8 +4,6 @@ name: Page repertoires
 
 on:
   workflow_dispatch:
-  push:
-    branches: [common-page]
 
 permissions:
   contents: read
