@@ -54,7 +54,7 @@ WITHOUT = "results and everyone else's"  # the full one without Maia
 CALLS = {  # the published move, and another that was about as good at this level (masters.md)
     "white": [("e4 e5", "Nc3", "Nf3"), ("d4 Nf6", "Nc3", "c4"), ("d4 c5", "c3", "d5"),
               ("d4 d5 c4 e6", "Nc3", "Nf3"), ("d4 d5", "c4", "Bf4")],
-    "black": [("d4", "c5", "Nf6"), ("e4", "e5", "c5"), ("e4 e5 Nf3 Nc6 Bb5", "f5", "Nf6"),
+    "black": [("d4", "c5", "Nf6"), ("d4", "c5", "d5"), ("e4", "e5", "c5"), ("e4 e5 Nf3 Nc6 Bb5", "f5", "Nf6"),
               ("e4 c5 Nf3", "e6", "d6"), ("d4 Nf6 c4", "c5", "e6")],
 }  # fmt: skip
 
@@ -271,23 +271,25 @@ def average(study: Study, kept: dict, kind: str, one: str, other: str) -> tr.Sco
 def pair(study: Study, start: tuple[str, ...], line: str, one: str, other: str) -> dict | None:
     """What a move gains over another in the games that get there, and what was to be expected.
 
-    The moves after it are those chosen with all three.
+    The player's own moves before it are given, and those after it are chosen with all three.
     """
     t = study.trees["sound"]
     t.choice = study.few
     try:
-        node = t.at(tuple(line.split()))
+        moves = line.split()
+        node = t.at(tuple(moves))
+        path = {t.at(tuple(moves[:i])): moves[i] for i in range(t.own, len(moves), 2)}
         later = study.later.at(tuple(line.split()))
         places = [t.moves[node][m][1] for m in (one, other)]
     except KeyError:
         return None
     games = study.informed[FULL]
-    halves = [[ms.solve(t, x, start, {node: m}) for x in games[:2]] for m in (one, other)]
+    halves = [[ms.solve(t, x, start, path | {node: m}) for x in games[:2]] for m in (one, other)]
     if any(
         policy.get(node) != m for m, x in zip((one, other), halves, strict=True) for policy in x
     ):
         return None  # not sound, or too rare
-    policy = ms.solve(t, games[2], start, {})
+    policy = ms.solve(t, games[2], start, path)
     options = t.options.get(node, {})
     count = [int(study.views[2].count[x]) for x in places]
     row = {"color": study.color, "after": line, "published": one, "other": other}
@@ -306,21 +308,26 @@ def pair(study: Study, start: tuple[str, ...], line: str, one: str, other: str) 
             tree, a, b,
         )  # fmt: skip
         change, error = tr.tested(run, views)
-        path = policy if tree is t else study.moved(policy)[0]
-        share = ms.reached(tree, views[2], start, path).get(at, 0)
+        known = policy if tree is t else study.moved(policy)[0]
+        share = ms.reached(tree, views[2], start, known).get(at, 0)
         row |= {name: change / share if share else None}
         row |= {f"{name} error": error / share if share else None}
         row["reached"] = share if name == "2025" else row["reached"]
     return row
 
 
-def pairs(study: Study, published: pl.DataFrame) -> tuple[list[dict], list[dict]]:
-    """The close calls, and every move of the sound repertoires that all three would change."""
-    calls = []
+def close(study: Study) -> list[dict]:
+    """The close calls, with the moves after them as limited as `study.few` says."""
+    rows = []
     for line, one, other in CALLS[study.color]:
         start = tuple(line.split()[: 1 if study.color == "white" or len(line.split()) < 2 else 2])
         if row := pair(study, start, line, one, other):
-            calls.append(row)
+            rows.append({"least games": study.few} | row)
+    return rows
+
+
+def changes(study: Study, published: pl.DataFrame) -> list[dict]:
+    """Every move of the published sound repertoires that all three would change."""
     changed: dict[tuple, dict] = {}
     t = study.trees["sound"]
     for start in study.starts("sound"):
@@ -339,7 +346,7 @@ def pairs(study: Study, published: pl.DataFrame) -> tuple[list[dict], list[dict]
             row = pair(study, start, line, move, policy[node])
             if row and row["reached"] > changed.get((line, move), {"reached": 0})["reached"]:
                 changed[line, move] = row
-    return calls, sorted(changed.values(), key=lambda x: -x["reached"])
+    return sorted(changed.values(), key=lambda x: -x["reached"])
 
 
 def explained(study: Study) -> pl.DataFrame:
@@ -408,13 +415,13 @@ def analyse(folder: Path, saved: Path, reports: Path, out: Path) -> None:
                 score = average(study, kept, kind, one, other)
                 means.setdefault((kind, one, other), []).append(score)
         part = published.filter(pl.col("color") == color, pl.col("kind") == "sound")
-        both = pairs(study, part)
-        calls, changed = calls + both[0], changed + both[1]
+        calls, changed = calls + close(study), changed + changes(study, part)
         models.append(explained(study))
         weights += [{"color": color, "way": way, "games": g[2][1]}
                     for way, g in study.guesses.items()]  # fmt: skip
         for few in STRICTER:  # not part of the rule, and added after the first results
             study.few = few
+            calls += close(study)
             _, kept = scores(study)
             for one, other in ((FULL, OLD), (FULL, WITHOUT)):
                 score = average(study, kept, "sound", one, other)

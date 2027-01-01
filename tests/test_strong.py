@@ -139,7 +139,8 @@ def test_it_runs_from_counts_to_tables(tmp_path, monkeypatch) -> None:
     gains = gains.filter(pl.col("least games") == strong.FEW)
     full = gains.filter(pl.col("chosen from") == strong.FULL).row(0, named=True)
     assert full["gain"] > 3 * full["error"] > 0  # others' results say what is good here
-    (call,) = pl.read_csv(out / "calls.csv").to_dicts()
+    call = pl.read_csv(out / "calls.csv").row(0, named=True)
+    assert call["least games"] == strong.FEW
     assert call["after"] == line
     assert call["2026"] == pytest.approx(call["with all"], abs=6 * call["2026 error"] + 1)
     changed = pl.read_csv(out / "changed.csv")
