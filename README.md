@@ -23,11 +23,13 @@ move trees, and a comparison of your own openings with the best moves.
   | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.4 | +0.6 | -0.8 |
   | White, with 1.e4 | 1.e4 | +4.8 | -0.3 | -1.2 |
   | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +6.0 | -0.6 | -0.2 |
-  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.5 |
+  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.8 |
 
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
   they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more
   closely. But their moves would cost blitz players points. ([masters](reports/masters.md))
+- **One repertoire can suit both:** 1.d4 with 2.c4, 1...e5, and 1...Nf6 with the Benko. It costs at most
+  1.2 points in blitz, and masters do as well with it as with their own moves. ([hybrid](reports/hybrid.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
@@ -61,6 +63,7 @@ These are comparisons of games that were played, not proof that changing opening
 |---|---|
 | [transpositions](reports/transpositions.md) | Which repertoires do best with move orders merged? Do gambits work? Does it hold in 2026 and among masters? |
 | [masters](reports/masters.md) | Is there a repertoire tuned for masters? Do they just follow Stockfish? |
+| [hybrid](reports/hybrid.md) | What to play for both blitz and strong opponents? |
 | [repertoire](reports/repertoire.md) | Which first moves are best for new players and for specialists? |
 | [specialists](reports/specialists.md) | Do players who know an opening well need different moves? |
 | [lines](reports/lines.md) | Are some moves better at moves 2 to 5? |

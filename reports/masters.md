@@ -99,7 +99,7 @@ results are close to even:
 | 1.d4 | +5.4 | -0.8 ± 0.5 | 0.0 |
 | 1.e4 | +4.8 | -1.2 ± 0.6 | -0.1 |
 | 1...e5 against 1.e4 | +6.0 | -0.2 ± 0.8 | +0.4 |
-| 1...c5 against 1.d4 | +4.8 | -0.5 ± 1.0 | -2.3 |
+| 1...c5 against 1.d4 | +4.8 | -0.8 ± 1.0 | -2.3 |
 
 To see whether masters know better, each repertoire was switched to the masters' move wherever they clearly do
 better with another one: in both eras, and by more than 3 standard errors. The rest was then chosen again from
@@ -134,6 +134,8 @@ matter in most games. All numbers count only the games that reach the position:
   2...e6 in place of 2...c5.
 
 The masters' gains are a little too high, as the moves were picked from the same games.
+
+For one repertoire that suits both, see [hybrid](hybrid.md).
 
 ## Do masters just follow Stockfish?
 
@@ -175,8 +177,8 @@ Some moves do better or worse than it expects, in both halves:
 ## Files
 
 `masters/repertoires.csv` has each repertoire, `lines.csv` its moves, `moves.csv` every move against the
-others, and `behind.csv` the cost of leaving Stockfish's first choice. `blitz-repertoires.csv` and
-`blitz-moves.csv` have what masters score with the blitz repertoires, and `switch.csv` and `switch-moves.csv`
+others, and `behind.csv` the cost of leaving Stockfish's first choice. `blitz-moves.csv` has
+what masters score with the moves of the blitz repertoires, and `switch.csv` and `switch-moves.csv`
 what switching to their moves changes. They come from [masters_database.py](../scripts/masters_database.py) and
 [masters_switch.py](../scripts/masters_switch.py), run by
 [masters.yml](../.github/workflows/masters.yml). An earlier look at 194,000 broadcast games is in
