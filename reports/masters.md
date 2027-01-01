@@ -112,7 +112,7 @@ Still, a small cost usually goes unpunished. The more a move costs, the more oft
 | 0.3 to 0.5 | 145 | 27% |
 | 0.5 and more | 24 | 62% |
 
-**In the recommended repertoires:** the blitz one has 1.d4 Nf6 2.Nc3, 1.e4 e5 2.d4, 1.d4 c5 and then 2.c3 (-5.0 ± 2.7),
+**In the recommended repertoires:** the blitz one has 1.d4 Nf6 2.Nc3, and 1.d4 c5 and then 2.c3 (-5.0 ± 2.7),
 which are all punished. The [hybrid](hybrid.md) replaces them. Of its common moves, only 2...c5 after 1.d4 Nf6 2.c4 is punished,
 and mildly (-1.0 ± 0.4). The Schliemann is not clearly punished (-0.8 ± 1.0).
 
@@ -164,15 +164,15 @@ the most interesting ones, and `gambits.csv` has all 50:
 ## Would it change the blitz repertoires?
 
 **Not for blitz.** The [page](https://jamesyoul2.github.io/chess_opening_analysis/) now shows what masters score
-with each blitz repertoire. As White they do about a point worse than with their own moves. As Black the
-results are close to even:
+with each blitz repertoire. With 1.d4 they do 0.8 worse than with their own moves. With the
+others the results are close to even:
 
 | Sound repertoire | Blitz | Masters | Masters, all moves |
 |---|---:|---:|---:|
-| 1.d4 | +5.4 | -0.8 ± 0.5 | 0.0 |
-| 1.e4 | +4.8 | -1.2 ± 0.6 | -0.1 |
-| 1...e5 against 1.e4 | +6.0 | -0.2 ± 0.8 | +0.4 |
-| 1...c5 against 1.d4 | +4.8 | -0.8 ± 1.0 | -2.3 |
+| 1.d4 | +5.6 | -0.7 ± 0.5 | 0.0 |
+| 1.e4 | +4.9 | 0.0 ± 0.5 | -0.1 |
+| 1...e5 against 1.e4 | +5.9 | -0.1 ± 0.7 | +0.3 |
+| 1...c5 against 1.d4 | +4.8 | -0.6 ± 1.0 | -2.3 |
 
 To see whether masters know better, each repertoire was switched to the masters' move wherever they clearly do
 better with another one: in both eras, and by more than 3 standard errors. The rest was then chosen again from
@@ -180,30 +180,29 @@ blitz. That gains masters points and costs blitz players some:
 
 | Sound repertoire | Moves switched | Masters gain | Blitz players lose |
 |---|---:|---:|---:|
-| 1.d4 | 12 | 1.3 ± 0.6 | 0.7 ± 0.1 |
-| 1.e4 | 5 | 0.7 ± 0.4 | 0.7 ± 0.0 |
-| 1...e5 against 1.e4 | 2 | 1.0 ± 1.0 | 0.4 ± 0.1 |
-| 1...Nf6 against 1.d4 | 4 | 0.3 ± 0.4 | 1.0 ± 0.1 |
+| 1.d4 | 10 | 1.3 ± 0.6 | 0.8 ± 0.1 |
+| 1.e4 | 2 | 0.4 ± 0.6 | 0.6 ± 0.0 |
+| 1...e5 against 1.e4 | 2 | 0.2 ± 0.7 | 0.4 ± 0.1 |
+| 1...Nf6 against 1.d4 | 3 | 0.4 ± 0.4 | 1.0 ± 0.1 |
 
-Of 32 moves switched one at a time, 27 clearly cost blitz players points, and none clearly gains any. These
+Of 35 moves switched one at a time, 26 clearly cost blitz players points, and none clearly gains any. These
 matter in most games. All numbers count only the games that reach the position:
 
 | After | Blitz plays | Masters do better with | Masters | Blitz | Blitz, 2200 and up |
 |---|---|---|---:|---:|---:|
-| 1.e4 e5 | 2.d4 | 2.Nf3 | +4.2 ± 1.6 | -1.4 ± 0.1 | -1.7 ± 0.5 |
-| 1.d4 Nf6 | 2.Nc3 | 2.c4 | +3.3 ± 0.8 | -2.6 ± 0.3 | -0.6 ± 1.2 |
-| 1.d4 c5 | 2.c3 | 2.d5 | +5.2 ± 2.7 | -1.6 ± 0.3 | -0.1 ± 1.2 |
-| 1.d4 d5 2.c4 e6 | 3.Nc3 | 3.Nf3 | +0.7 ± 0.5 | -0.4 ± 0.4 | +0.8 ± 1.7 |
-| 1.e4 e5 2.Nf3 Nc6 3.Bb5 | 3...f5 | 3...Nf6 | +1.9 ± 1.1 | -2.3 ± 0.3 | -3.4 ± 1.8 |
-| 1.e4 c5 2.Nf3 | 2...e6 | 2...d6 | +0.9 ± 0.2 | -2.2 ± 0.5 | -0.8 ± 1.2 |
-| 1.d4 | 1...c5 | 1...Nf6 | +2.2 ± 0.7 | -1.2 ± 0.3 | +0.3 ± 0.5 |
-| 1.d4 Nf6 2.c4 | 2...c5 | 2...e6 | +1.4 ± 0.4 | -2.4 ± 0.3 | -2.0 ± 0.8 |
+| 1.e4 e5 | 2.Nc3 | 2.Nf3 | +1.7 ± 0.8 | -1.3 ± 0.2 | -2.8 ± 1.0 |
+| 1.d4 Nf6 | 2.Nc3 | 2.c4 | +3.3 ± 0.8 | -2.6 ± 0.3 | -0.8 ± 0.9 |
+| 1.d4 c5 | 2.c3 | 2.d5 | +5.2 ± 2.7 | -1.6 ± 0.3 | 0.0 ± 1.3 |
+| 1.d4 d5 2.c4 e6 | 3.Nc3 | 3.Nf3 | +0.7 ± 0.5 | -0.7 ± 0.4 | -0.6 ± 1.4 |
+| 1.e4 e5 2.Nf3 Nc6 3.Bb5 | 3...f5 | 3...Nf6 | +1.9 ± 1.1 | -2.4 ± 0.4 | -3.9 ± 1.7 |
+| 1.e4 c5 2.Nf3 | 2...e6 | 2...d6 | +0.9 ± 0.2 | -2.3 ± 0.5 | -0.7 ± 1.2 |
+| 1.d4 | 1...c5 | 1...Nf6 | +2.2 ± 0.7 | -1.3 ± 0.3 | +0.2 ± 0.5 |
+| 1.d4 Nf6 2.c4 | 2...c5 | 2...e6 | +1.4 ± 0.4 | -2.5 ± 0.3 | -2.3 ± 0.7 |
 
-- **3.Nf3 instead of 3.Nc3** in the Queen's Gambit Declined is the only one of these that is close to free in
-  blitz. The page already lists it as about as good.
+- **3.Nf3 instead of 3.Nc3** in the Queen's Gambit Declined costs the least in blitz.
 - **At 2200 and up, a few become too close to call:** 2.c4 against 1...Nf6, 2.d5 against 1...c5, 1...Nf6
   against 1.d4, and 2...d6 in the Sicilian. For players that strong, either move is a fair choice there.
-- **Others still cost points at 2200 and up:** 2.Nf3 against 1...e5, the Berlin in place of the Schliemann, and
+- **Others still cost points at 2200 and up:** 2.Nf3 in place of 2.Nc3 against 1...e5, the Berlin in place of the Schliemann, and
   2...e6 in place of 2...c5.
 
 The masters' gains are a little too high, as the moves were picked from the same games.

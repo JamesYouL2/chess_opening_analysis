@@ -20,10 +20,10 @@ move trees, and a comparison of your own openings with the best moves.
 
   | Playing | Best sound repertoire | Score | As usually played | Among masters |
   |---|---|---:|---:|---:|
-  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.4 | +0.6 | -0.8 |
-  | White, with 1.e4 | 1.e4 | +4.8 | -0.3 | -1.2 |
-  | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +6.0 | -0.6 | -0.2 |
-  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.8 |
+  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.6 | +0.6 | -0.7 |
+  | White, with 1.e4 | 1.e4, with the Vienna (2.Nc3) against 1...e5 | +4.9 | -0.3 | 0.0 |
+  | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +5.9 | -0.6 | -0.1 |
+  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.6 |
 
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
   they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more

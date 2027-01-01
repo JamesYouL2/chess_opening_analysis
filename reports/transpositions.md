@@ -227,7 +227,8 @@ This uses 194,000 broadcast games. For all three million of the masters database
 These are 193,662 games between players rated 2200 to 2899, from Lichess's broadcasts of 2020 to 2025. Most
 were played over the board. Results count both players' ratings.
 
-**The repertoires' moves are about average there.** This part is for the moves chosen with the quick look. Of the moves that come up in at least 3% of a sound
+**The repertoires' moves are about average there.** This part is for the moves chosen with the quick
+look. Of the moves that come up in at least 3% of a sound
 repertoire's games, 76 have 100 or more master games. White's score +0.1 ± 0.5 against the other moves in the same
 position, and Black's -0.5 ± 0.5. The other 374 moves have too few games to say.
 
