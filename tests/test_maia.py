@@ -82,3 +82,24 @@ def test_explained_is_that_of_playability() -> None:
     assert shares[0] == pytest.approx(pb.predicted(table, ["good"])[1])
     assert len(shares) == maia.DRAWS + 1
     assert 0.005 < shares[1:].std() < 0.05
+
+
+def test_a_prediction_is_worth_some_games() -> None:
+    """Results of n games explain the real share of their own differences."""
+    rng = np.random.default_rng(0)
+    real = rng.normal(0, 4, 20_000)
+    table = pl.DataFrame({f"n{i}": np.full(20_000, 300.0) for i in range(2)}).with_columns(
+        **{f"s{i}": pl.Series(300 * real + rng.normal(0, 48 * 300**0.5, 20_000)) for i in range(2)}
+    )
+    assert maia.spread(table) == pytest.approx(4, abs=0.1)
+    assert maia.worth(0.5, 4) == pytest.approx(48**2 / 16)
+
+
+def test_calibration_leaves_out_the_usual_moves() -> None:
+    listed = pl.DataFrame(
+        {"usual": ["e4", "e4", "e4"], "with Maia": ["e4", "d4", "c4"], "share": [0.9, 0.05, 0.3],
+         "expected": [0.0, 2.5, 1.0], "gain": [0.0, 3.0, -1.0]}
+    )  # fmt: skip
+    found = maia.calibration(listed)
+    assert found["points expected"].to_list() == ["1 to 2", "2 to 4"]
+    assert found["gain"].to_list() == [-1.0, 3.0]

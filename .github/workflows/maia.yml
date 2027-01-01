@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -94,7 +94,7 @@ jobs:
           path: data/maia
       - run: >
           uv run --frozen python scripts/maia.py engine --stockfish ./engine
-          --part ${{ matrix.part }}/10
+          --part ${{ matrix.part }}/12
       - uses: actions/upload-artifact@v7
         with:
           name: engine-${{ matrix.part }}
@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -117,7 +117,7 @@ jobs:
         with:
           name: positions
           path: data/maia
-      - run: uv run --script scripts/maia_moves.py --part ${{ matrix.part }}/6
+      - run: uv run --script scripts/maia_moves.py --part ${{ matrix.part }}/8
       - uses: actions/upload-artifact@v7
         with:
           name: maia-${{ matrix.part }}

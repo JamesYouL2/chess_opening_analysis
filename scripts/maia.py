@@ -27,13 +27,15 @@ import playability as pb
 import polars as pl
 import transpositions as tr
 
-LATER = 1000  # games of a position in 2026, to be used
+LATER = 200  # games of a position in 2026, to be used
+SOME, MANY = 1000, 4000  # of them, from which a position is less rare
 PAST = 100  # games of a position in the sixth of 2025's players, to count its moves and results
 SEEN = 0.01  # chance of a move from which Maia's mistakes ahead follow it
 SHRINK = pb.NOISE / pb.REAL**2  # games without an edge that an earlier result is averaged with
 LEVEL = 300  # games of a level in a position, to compare its moves
 RARE = 0.1  # share of games in which a move counts as rarely played
-DRAWS = 1000  # of openings, for standard errors
+BINS = [1, 2, 4]  # points that a move should gain
+DRAWS = 400  # of openings, for standard errors
 STOCKFISH = ["pawns", "turn", "curve"]
 BOARD = ["material", "open files", "queen out"]  # parts of the adjusted score read off the board
 SETS = {
@@ -165,13 +167,46 @@ def explained(table: pl.DataFrame, out: np.ndarray, often: np.ndarray) -> np.nda
 
 
 def groups(table: pl.DataFrame) -> dict[str, np.ndarray]:
-    before = table["before"].to_numpy()
+    games = table["games"].to_numpy()
     return {
-        "all": before >= 0,
-        "common": before >= pb.GAMES,
-        "less common": before < pb.GAMES,
-        "rare": before < pb.GAMES / 8,
+        "all": games >= 0,
+        "common": games >= MANY,
+        "less common": (games >= SOME) & (games < MANY),
+        "rare": games < SOME,
     }
+
+
+def spread(table: pl.DataFrame) -> float:
+    """The typical real difference of a position from the average, in points."""
+    shares = []
+    for i in range(2):
+        n, s = (table[c].to_numpy() for c in (f"n{i}", f"s{i}"))
+        v = 1 / (pb.REAL**2 + pb.NOISE / n)
+        mean = np.average(s / n, weights=v)
+        shares.append(np.average((s / n - mean) ** 2 - pb.NOISE / n, weights=v))
+    return float(np.sqrt(np.mean(shares)))
+
+
+def worth(share: float, spread: float) -> float:
+    """Games of a position whose results alone would explain this share of the differences."""
+    return share / (1 - share) * pb.NOISE / spread**2
+
+
+def calibration(listed: pl.DataFrame) -> pl.DataFrame:
+    """Whether moves chosen with Maia instead of the usual ones gain what the model expects."""
+    size = pl.sum_horizontal(pl.col("expected") >= x for x in BINS)
+    names = {0: "below 1", 1: "1 to 2", 2: "2 to 4", 3: "4 and more"}
+    part = listed.filter(pl.col("with Maia") != pl.col("usual"))
+    part = part.with_columns(size=size, rarely=pl.col("share") < RARE)
+    found = part.group_by("rarely", "size").agg(
+        pl.len().alias("moves"),
+        pl.col("expected", "gain").mean(),
+        error=pl.col("gain").std() / pl.len().sqrt(),
+        better=(pl.col("gain") > 0).mean(),
+    )
+    return found.sort("rarely", "size").with_columns(
+        pl.col("size").replace_strict(names).alias("points expected")
+    ).drop("size")  # fmt: skip
 
 
 def compared(draws: dict[str, np.ndarray], group: str, n: int) -> tuple[list[dict], list[dict]]:
@@ -303,7 +338,7 @@ def levels(table: pl.DataFrame) -> pl.DataFrame:
     """
     rows = []
     for i, level in enumerate(pb.LEVELS):
-        part = table.filter(pl.col(f"n {level}") >= LATER)
+        part = table.filter(pl.col(f"n {level}") >= SOME)
         part = part.with_columns(
             **{f"{x}{half}": pl.col(f"{x} {level}") for x in "ns" for half in range(2)}
         )
@@ -324,6 +359,7 @@ def levels(table: pl.DataFrame) -> pl.DataFrame:
 def analyse(folder: Path, out: Path) -> None:
     """model.csv, added.csv: results explained. choice.csv, choice-added.csv: gains of the moves.
 
+    calibration.csv: whether moves chosen with Maia gain what was expected.
     people.csv: how well Maia knows what people play. levels.csv: whether ratings matter to it.
     moves.csv: the moves chosen. scores.csv: common positions.
     """
@@ -339,6 +375,9 @@ def analyse(folder: Path, out: Path) -> None:
         part = table.filter(mask)
         draws = {x: explained(part, p[:, mask], often[:, mask]) for x, (p, _) in fits.items()}
         found = compared(draws, group, len(part))
+        real = spread(part)
+        for row in found[0]:
+            row |= {"spread": real, "worth in games": worth(row["value"], real)}
         each, pairs = each + found[0], pairs + found[1]
     pl.DataFrame(each).write_csv(out / "model.csv", float_precision=4)
     pl.DataFrame(pairs).write_csv(out / "added.csv", float_precision=4)
@@ -360,6 +399,7 @@ def analyse(folder: Path, out: Path) -> None:
         each, pairs = each + found[0], pairs + found[1]
     pl.DataFrame(each).write_csv(out / "choice.csv", float_precision=4)
     pl.DataFrame(pairs).write_csv(out / "choice-added.csv", float_precision=4)
+    calibration(listed).write_csv(out / "calibration.csv", float_precision=4)
     listed.filter(pl.col("with Maia") != pl.col("usual")).sort(
         "expected", descending=True
     ).write_csv(out / "moves.csv", float_precision=3)
