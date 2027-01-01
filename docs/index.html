@@ -46,7 +46,8 @@
       <summary>How to read these tables</summary>
       <ul>
         <li><b>Sound</b> means never more than half a pawn worse than the starting position, by
-        Stockfish. <b>Gambits allowed</b> has no such rule, except that it never allows a forced mate.</li>
+        Stockfish. <b>Gambits allowed</b> leaves out only moves that are 1.5 pawns or more behind, as they work only
+        while opponents miss the reply.</li>
         <li><b>The scores of whole repertoires</b> are tested: the moves were chosen on half of the
         players, and scored on the other half. ± is a 95% range. Differences within it are too close
         to call.</li>
@@ -62,10 +63,7 @@
         <li><b>Unclear</b> means that another move may really be better. We chose again from each half of the
         players, and neither half picked this move. It says nothing about the position itself.</li>
         <li><b>Stockfish</b> is in pawns, for the side that plays the repertoire. White starts at +0.3. It looked at
-        every position in these tables, for 5 million nodes each. The moves were chosen with a quicker look, so
-        48 of Black's 1,063 sound moves are now just past the limit, by less than a quarter of a pawn.</li>
-        <li><b>Punishable</b> marks moves that are 1.5 pawns or more behind. They score well because opponents
-        miss the reply, so do not play them against someone who will not.</li>
+        every position in these tables, for 5 million nodes each.</li>
         <li><b>Among masters</b> is what masters score with the same moves, in 3 million of their games, also
         beyond what the ratings predict. Any move listed below it is one that they clearly do better
         with. A dash means fewer than 400 games. In the score of a whole repertoire, all their moves count
