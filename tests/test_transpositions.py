@@ -239,7 +239,7 @@ def a_longer_look(_: str, nodes: int, names: list[str]) -> list[tuple[str, float
 def test_a_longer_look_goes_where_it_decides_and_counts(tmp_path: Path, monkeypatch) -> None:
     games: dict[str, tuple[float, float]] = {}
     games |= {"e4 e5 Nf3": (30_000, 1.0), "e4 e5 f4": (30_000, 1.0), "e4 c5 b4": (30_000, 1.0)}
-    games |= {"e4 e5 h4": (900, 1.0), "e4 e5 d4": (30_000, 1.0)}
+    games |= {"e4 e5 h4": (900 / tr.BLOCKS, 1.0), "e4 e5 d4": (30_000, 1.0)}
     quick = {"": 0.3, "e4": 0.4, "e4 e5": 0.2, "e4 c5": 0.9}  # for White
     quick |= {"e4 e5 Nf3": 0.35, "e4 e5 f4": -0.3, "e4 c5 b4": -1.8}
     monkeypatch.setattr(tr, "GAMBITS", {})
