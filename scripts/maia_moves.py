@@ -43,6 +43,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data/maia"))
     parser.add_argument("--part", default="1/1")
+    parser.add_argument("--ratings", type=int, nargs="+", default=RATINGS)
     args = parser.parse_args()
     part, parts = map(int, args.part.split("/"))
     cfg = parse_args(["--model", MODEL, "--device", "cpu", "--no-use-amp"])
@@ -65,7 +66,7 @@ def main() -> None:
             tokens.append(get_historical_tokens(history, cfg, 0.0, 0.0, 0.0, 0.0))
             masks.append(get_legal_moves_mask(board, index))
         batch, mask = torch.stack(tokens), torch.stack(masks)
-        for level, rating in enumerate(RATINGS):
+        for level, rating in enumerate(args.ratings):
             ratings = torch.full((len(boards),), rating, dtype=torch.long)
             with torch.inference_mode():
                 logits, value, _ = model(batch, ratings, ratings)

@@ -1,0 +1,13 @@
+color,positions,from,explained,error,spread
+white,6672,Stockfish,0.000,0.011,1.759
+white,6672,"Stockfish, Maia",0.295,0.035,1.759
+white,6672,"Stockfish, everyone else",0.425,0.047,1.759
+white,6672,"Stockfish, everyone else, Maia",0.484,0.044,1.759
+white,6672,"Stockfish, everyone else, own results",0.954,0.048,1.759
+white,6672,all,0.955,0.048,1.759
+black,6635,Stockfish,0.000,0.011,1.831
+black,6635,"Stockfish, Maia",0.279,0.036,1.831
+black,6635,"Stockfish, everyone else",0.437,0.047,1.831
+black,6635,"Stockfish, everyone else, Maia",0.487,0.045,1.831
+black,6635,"Stockfish, everyone else, own results",0.938,0.048,1.831
+black,6635,all,0.941,0.048,1.831

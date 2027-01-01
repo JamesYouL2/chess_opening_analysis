@@ -42,6 +42,8 @@ move trees, and a comparison of your own openings with the best moves.
 - **Maia, a model of how people play, knows much that Stockfish does not.** Together they explain 66% of the
   differences between positions, and Stockfish alone 35%. Real results still say more, where there are a few
   hundred games. ([maia](reports/maia.md))
+- **Players rated 2200 and up can use the same repertoires,** with 1...d5 instead of 1...c5 against 1.d4. Maia adds
+  nothing there once results are known. ([strong](reports/strong.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
@@ -75,6 +77,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [punishable](reports/punishable.md) | Which opening moves can be punished? |
 | [playability](reports/playability.md) | Which positions are easier for people than Stockfish says? |
 | [maia](reports/maia.md) | Does a model of human play add anything to Stockfish? |
+| [strong](reports/strong.md) | Do players rated 2200 and up need other moves? Does Maia help to find them? |
 | [critical](reports/critical.md) | Where are games won, and does Stockfish agree? |
 | [middlegame](reports/middlegame.md) | What decides games: blunders, strategy or something else? |
 | [decided](reports/decided.md) | How much of a blitz game is decided in the opening? |
@@ -140,6 +143,7 @@ ones are in `reports/`.
 | [specialists](.github/workflows/specialists.yml) | The same for specialists, from the games of a recent run of transpositions |
 | [masters](.github/workflows/masters.yml) | Repertoires from the Lichess masters database, about 2 hours |
 | [maia](.github/workflows/maia.yml) | Maia and Stockfish on 60,000 positions, about 15 minutes |
+| [strong](.github/workflows/strong.yml) | Repertoires for players rated 2200 and up, about 20 minutes |
 
 ### The page
 

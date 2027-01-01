@@ -1,0 +1,210 @@
+# Which repertoire for players rated 2200 and up, with Maia's help?
+# slim (their games of 2025 and 2026) -> positions -> engine (Stockfish), maia (Maia-3) -> analyse.
+name: Strong players
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Earlier run whose games and scores to use, to only analyse again
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: strong-${{ github.ref }}-${{ inputs.run }}
+  cancel-in-progress: true
+
+env:
+  UV_NO_DEV: "1"
+  # Runs of transpositions.yml. Kept until the end of March 2027.
+  COUNTS: "53023115194" # the games of 2025 and 2026, and Stockfish's quick looks
+  FIRST: "52942064689" # Stockfish's first quick looks
+  DEEPER: "53092192572" # its longer looks
+  PUBLISHED: "53109785736" # the published repertoires
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q tests/test_strong.py tests/test_maia.py
+
+  slim:
+    needs: test
+    if: ${{ !inputs.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - { games: now, counts: "counts-*" }
+          - { games: later, counts: "later-counts-*" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.counts }}
+          path: raw/counts
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - run: uv run --frozen python scripts/strong.py slim --raw raw --games ${{ matrix.games }}
+      - run: du -sh data/strong
+      - uses: actions/upload-artifact@v7
+        with:
+          name: games-${{ matrix.games }}
+          path: data/strong
+          retention-days: 90
+          if-no-files-found: error
+
+  positions:
+    needs: slim
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: games-now
+          path: data/strong
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pawns-*
+          path: data/strong/pawns
+          merge-multiple: true
+          run-id: ${{ env.FIRST }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pawns-*
+          path: data/strong/pawns
+          merge-multiple: true
+          run-id: ${{ env.COUNTS }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deeper-*
+          path: data/strong/deeper
+          merge-multiple: true
+          run-id: ${{ env.DEEPER }}
+          github-token: ${{ github.token }}
+      - run: uv run --frozen python scripts/strong.py positions
+      - uses: actions/upload-artifact@v7
+        with:
+          name: positions
+          path: |
+            data/strong/positions.parquet
+            data/strong/pawns
+            data/strong/deeper
+          retention-days: 90
+          if-no-files-found: error
+
+  engine:
+    needs: positions
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: positions
+          path: data/strong
+      - run: >
+          uv run --frozen python scripts/strong.py engine --stockfish ./engine
+          --part ${{ matrix.part }}/14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-${{ matrix.part }}
+          path: data/strong/new
+          retention-days: 90
+          if-no-files-found: error
+
+  maia:
+    needs: positions
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: positions
+          path: data/strong
+      - run: >
+          uv run --script scripts/maia_moves.py --data data/strong --ratings 2300
+          --part ${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maia-${{ matrix.part }}
+          path: data/strong/maia
+          retention-days: 90
+          if-no-files-found: error
+
+  analyse:
+    needs: [test, engine, maia]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{games-*,positions}"
+          path: data/strong
+          merge-multiple: true
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: engine-*
+          path: data/strong/new
+          merge-multiple: true
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: maia-*
+          path: data/strong/maia
+          merge-multiple: true
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: policies-deeper
+          path: policies
+          run-id: ${{ env.PUBLISHED }}
+          github-token: ${{ github.token }}
+      - run: uv run --frozen python scripts/strong.py analyse --policies policies --out results
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: results
+          retention-days: 90
+          if-no-files-found: error

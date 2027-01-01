@@ -132,7 +132,8 @@ Stockfish's in 44% to 54%. It expects people to lose more pawns than they do, by
 
 1. Lines with under about 300 games, where there are no results to go by. Take its advice only when it promises
    2 points or more, and check the move with Stockfish.
-2. Players rated 1800 and up, for whom there are fewer games, with Maia set to their rating.
+2. Players rated 1800 and up, for whom there are fewer games, with Maia set to their rating. But where other players'
+   results are known, those are the better guide, and Maia adds nothing to them at [2200 and up](strong.md).
 3. Not for changing the published repertoires.
 
 ## Data
