@@ -139,7 +139,10 @@ def switch(
         for node, row in sorted(asked.items(), key=lambda x: -x[1]["reached"]):
             if row["reached"] >= COMMON:
                 both_ways = ({node: row["move"]}, {node: row["better"]})
-                moves.append(known | {"after": first[node]} | row | change(*both_ways, node))
+                costs = change(*both_ways, node)
+                if plain.get(node) != row["move"]:  # it came up only after another switch
+                    costs = dict.fromkeys(costs)
+                moves.append(known | {"after": first[node]} | row | costs)
     return scores, moves
 
 
