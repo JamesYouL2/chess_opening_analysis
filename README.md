@@ -26,7 +26,8 @@ move trees, and a comparison of your own openings with the best moves.
   | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 |
 
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
-  they are gone. ([transpositions](reports/transpositions.md))
+  they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more
+  closely. ([masters](reports/masters.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
@@ -56,6 +57,7 @@ These are comparisons of games that were played, not proof that changing opening
 | Report | Question |
 |---|---|
 | [transpositions](reports/transpositions.md) | Which repertoires do best with move orders merged? Do gambits work? Does it hold in 2026 and among masters? |
+| [masters](reports/masters.md) | Is there a repertoire tuned for masters? Do they just follow Stockfish? |
 | [repertoire](reports/repertoire.md) | Which first moves are best for new players and for specialists? |
 | [specialists](reports/specialists.md) | Do players who know an opening well need different moves? |
 | [lines](reports/lines.md) | Are some moves better at moves 2 to 5? |
@@ -123,6 +125,7 @@ ones are in `reports/`.
 | [critical](.github/workflows/critical.yml) | Stockfish on every position of 20,000 games |
 | [transpositions](.github/workflows/transpositions.yml) | Whole repertoires, gambits, and the tests on 2026 and masters |
 | [specialists](.github/workflows/specialists.yml) | The same for specialists, from the games of a recent run of transpositions |
+| [masters](.github/workflows/masters.yml) | Repertoires from the Lichess masters database, about 2 hours |
 
 ### The page
 

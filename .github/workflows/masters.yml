@@ -1,0 +1,76 @@
+# A repertoire for masters, from the Lichess masters database.
+# crawl (one request at a time, about 3 hours) -> analyse (Stockfish, then the comparison).
+name: Masters
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Earlier run whose games to use, to only analyse again
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency: masters-${{ inputs.run }} # never two crawls at once
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q tests/test_masters_database.py tests/test_masters.py
+
+  crawl:
+    needs: test
+    if: ${{ !inputs.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --no-dev python -u scripts/masters_database.py crawl --minutes 320
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }} # what it has so far is of use, too
+        with:
+          name: database
+          path: data/masters/database.parquet
+          retention-days: 90
+          if-no-files-found: error
+
+  analyse:
+    needs: [test, crawl]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: database
+          path: data/masters
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: uv run --no-dev python scripts/masters_database.py evaluate --stockfish ./engine
+      - run: uv run --no-dev python scripts/masters_database.py analyse --out results
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            results
+            data/masters/database-pawns.parquet
+          retention-days: 90
+          if-no-files-found: error
