@@ -4,6 +4,8 @@ name: Page repertoires
 
 on:
   workflow_dispatch:
+  push:
+    branches: [common-gambits]
 
 permissions:
   contents: read
