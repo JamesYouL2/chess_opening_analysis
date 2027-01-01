@@ -77,22 +77,38 @@ def test_all_steps_write_their_tables(folder, monkeypatch) -> None:  # noqa: F81
     monkeypatch.setitem(tr.STARTS, "white", [(), ("e4",)])
     monkeypatch.setattr(common, "ENOUGH", 2.5)
     monkeypatch.setattr(swap, "DRAWS", 3)
-    monkeypatch.setattr(swap, "TABLES", [x for x in swap.TABLES if x != "levels"])  # no levels here
+    monkeypatch.delitem(swap.PUBLISHED, "levels")  # the games have none here
     table().write_parquet(folder / "database.parquet")
-    (folder / "reports/transpositions").mkdir(parents=True)
+    for name in ("transpositions", "masters"):
+        (folder / "reports" / name).mkdir(parents=True)
     known = {"color": "white", "start": "e4", "usual_play": 0.0, "repertoire": 4.0, "error": 0.1}
-    published = pl.DataFrame([known | {"kind": x} for x in swap.PAGE])
-    published.write_csv(folder / "reports/transpositions/repertoires.csv")
+    published = pl.DataFrame([known | {"kind": x} for x in swap.KINDS])
+    for name, where in swap.PUBLISHED.items():
+        old = published if name == "repertoires" else published.select("color", "kind", "start")
+        if "lines" in name:
+            old = old.with_columns(after=pl.lit("e4 e5"), move=pl.lit("Nf3"))
+        old.write_csv(folder / "reports" / where / f"{name}.csv")
+    rows = [("white", "e4 e5", "d4", 9), ("white", "e4 e5", "f4", 9)]
+    masters = pl.DataFrame(rows, schema=["color", "after", "move", "games"], orient="row")
+    masters.write_csv(folder / "reports/masters/blitz-moves.csv")
     out = folder / "out"
     common_args = ["--data", folder, "--table", folder / "database.parquet", "--out", out]
     for step in ("judge", "apply"):
         args = ["swap", step, *common_args, "--reports", folder / "reports"]
         monkeypatch.setattr("sys.argv", [str(x) for x in args])
         swap.main()
-    for name in swap.TABLES:  # as if Black had the same
+    for name in ("judged", "changes", "blitz-moves", *swap.PUBLISHED):  # as if Black had the same
         (out / f"{name}-black.csv").write_text((out / f"{name}-white.csv").read_text())
-    args = ["swap", "combine", "--data", out, "--out", folder / "both"]
-    monkeypatch.setattr("sys.argv", [str(x) for x in args])
+    args = ["swap", "combine", "--data", out, "--reports", folder / "reports"]
+    monkeypatch.setattr("sys.argv", [str(x) for x in [*args, "--out", folder / "both"]])
     swap.main()
-    lines = pl.read_csv(folder / "both/lines.csv").filter(after="e4 e5")
-    assert lines["move"].to_list() == ["d4"] * 4
+
+    def read(name: str) -> pl.DataFrame:
+        return pl.read_csv(folder / f"both/{name}.csv")
+
+    lines = read("lines").filter(after="e4 e5")
+    assert lines.select("kind", "move").rows() == [("sound", "d4")] * 2 + [("best", "Nf3")]
+    assert read("hybrid")["kind"].to_list() == ["sound", "sound", "best"]
+    assert read("judged")["common"].to_list() == ["d4", "d4"]
+    found = read("blitz-moves").filter(after="e4 e5")
+    assert dict(found.select("move", "games").iter_rows()) == {"d4": 9, "f4": 9}  # as published

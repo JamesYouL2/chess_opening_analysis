@@ -3,6 +3,10 @@
 What to play if you want one repertoire that scores in blitz and also holds up among masters. All scores are
 points per 100 games beyond what the ratings predict. Ranges are 95%.
 
+**The page has since moved to more common moves** where a rare one is [not clearly better](common.md#what-changed-on-the-page). Against
+1...Nf6 2.c4 g6 it now has 3.Nc3, and against the Nimzo-Indian 4.Qc2. That scores +4.8 in blitz and +1.1 among masters for 1.d4. This report has
+the repertoires from before that.
+
 ## The recommendation
 
 | Playing | Hybrid | Blitz | Among masters | Blitz repertoire, blitz | The same, among masters |
