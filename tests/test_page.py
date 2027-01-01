@@ -83,7 +83,7 @@ def test_repertoires_can_be_followed() -> None:
             board = after(line["after"])
             if line["move"]:
                 assert board.turn == (group["id"] == "white")
-                for move in [*line["also"], *filter(None, [line["instead"]])]:
+                for move in [*(x for x, _ in line["also"]), *filter(None, [line["instead"]])]:
                     board.parse_san(move)
                 if line["masters"] and "better" in line["masters"]:
                     assert board.parse_san(line["masters"]["better"])

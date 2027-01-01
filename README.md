@@ -28,6 +28,8 @@ move trees, and a comparison of your own openings with the best moves.
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
   they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more
   closely. But their moves would cost blitz players points. ([masters](reports/masters.md))
+- **What works in blitz says little about what masters punish.** They punish the King's Gambit, 1.b4 and 1...b6, but
+  not the Benko or the Queen's Gambit. ([masters](reports/masters.md#which-moves-do-masters-punish))
 - **One repertoire can suit both:** 1.d4 with 2.c4, 1...e5, and 1...Nf6 with the Benko. It costs at most
   1.2 points in blitz, and masters do as well with it as with their own moves. ([hybrid](reports/hybrid.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),

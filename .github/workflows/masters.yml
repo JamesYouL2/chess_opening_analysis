@@ -1,6 +1,7 @@
 # A repertoire for masters, from the Lichess masters database.
 # crawl (one request at a time, about 3 hours) -> analyse (Stockfish, then the comparison)
-#                                                -> switch (masters' moves in blitz).
+#   -> switch (masters' moves in blitz), punished (moves that masters punish).
+# page scores every position on the page with Stockfish, from the reports in the repository.
 name: Masters
 
 on:
@@ -11,12 +12,17 @@ on:
       blitz:
         description: Run of transpositions.yml whose blitz games to use
         default: "53023115194"
+      step:
+        description: All of it, or only one step with the results of the earlier run
+        type: choice
+        options: [all, punished, page]
+        default: all
 
 permissions:
   contents: read
   actions: read
 
-concurrency: masters-${{ inputs.run }} # never two crawls at once
+concurrency: masters-${{ inputs.run }}-${{ inputs.step }} # never two crawls at once
 
 env:
   UV_FROZEN: "1"
@@ -29,11 +35,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
-      - run: uv run pytest -q tests/test_masters_database.py tests/test_masters.py tests/test_masters_switch.py
+      - run: uv run pytest -q tests/test_masters_database.py tests/test_masters.py tests/test_masters_switch.py tests/test_punished.py tests/test_page_stockfish.py
 
   crawl:
     needs: test
-    if: ${{ !inputs.run }}
+    if: ${{ !inputs.run && inputs.step != 'page' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -50,7 +56,7 @@ jobs:
 
   analyse:
     needs: [test, crawl]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && inputs.step == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -81,7 +87,7 @@ jobs:
 
   switch:
     needs: [test, crawl]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && inputs.step == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -124,6 +130,76 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: switch-${{ matrix.color }}
+          path: results
+          retention-days: 90
+          if-no-files-found: error
+
+  punished:
+    needs: [test, crawl, analyse]
+    if: ${{ !cancelled() && !failure() && inputs.step != 'page' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: database
+          path: data/masters
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8 # has the scores of Stockfish
+        with:
+          name: results
+          path: analysed
+          run-id: ${{ inputs.step == 'punished' && inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: counts-*
+          path: data/transpositions/counts
+          merge-multiple: true
+          run-id: ${{ inputs.blitz }}
+          github-token: ${{ github.token }}
+      - run: >
+          uv run --no-dev python scripts/punished.py --stockfish ./engine --processes 4 --out results
+          --pawns analysed/data/masters/database-pawns.parquet
+      - uses: actions/upload-artifact@v7
+        with:
+          name: punished
+          path: results
+          retention-days: 90
+          if-no-files-found: error
+
+  page:
+    needs: test
+    if: ${{ inputs.step == 'page' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - run: >
+          uv run --no-dev python scripts/page_stockfish.py --stockfish ./engine --nodes 5000000
+          --part ${{ matrix.part }}/4 --out results/stockfish-${{ matrix.part }}.csv
+      - uses: actions/upload-artifact@v7
+        with:
+          name: page-${{ matrix.part }}
           path: results
           retention-days: 90
           if-no-files-found: error

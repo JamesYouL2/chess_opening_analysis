@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import chess
 import polars as pl
 
 from chess_opening_analysis import config
@@ -159,7 +160,24 @@ def among_masters(table: pl.DataFrame, color: str) -> Masters:
     return found
 
 
-def moves_of(lines: pl.DataFrame, start: list[str], masters: Masters) -> list[dict[str, Any]]:
+class Stockfish:
+    """Its scores of every position on the page, from `scripts/page_stockfish.py`."""
+
+    def __init__(self, path: Path) -> None:
+        self.pawns = dict(pl.read_csv(path).select("epd", "pawns").iter_rows())
+
+    def __call__(self, line: str, color: str) -> float:
+        """Pawns for a color after a line."""
+        board = chess.Board()
+        for move in line.split():
+            board.push_san(move)
+        pawns = self.pawns[board.epd()]
+        return pawns if color == "white" else -pawns
+
+
+def moves_of(
+    lines: pl.DataFrame, start: list[str], masters: Masters, stockfish: Stockfish
+) -> list[dict[str, Any]]:
     return in_order(
         [
             {
@@ -167,9 +185,12 @@ def moves_of(lines: pl.DataFrame, start: list[str], masters: Masters) -> list[di
                 "move": line["move"],
                 "share": line["reached"],
                 "score": line["move"] and [line["average"], line["error"]],
-                "pawns": line["pawns"],
+                "pawns": stockfish(f"{line['after'] or ''} {line['move'] or ''}", line["color"]),
                 "masters": masters.get((line["after"] or "", line["move"])),
-                "also": (line["also"] or "").split(),
+                "also": [
+                    [move, stockfish(f"{line['after'] or ''} {move}", line["color"])]
+                    for move in (line["also"] or "").split()
+                ],
                 "joins": line["joins"],
                 "unsure": line["agree"] == 0 and not line["also"],
                 "instead": line.get("instead"),
@@ -196,6 +217,7 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
     scores, lines, levels = table("repertoires"), table("lines"), table("levels")
     hybrid, hybrid_lines = table("hybrid", masters), table("hybrid-lines", masters)
     results = table("blitz-moves", masters)
+    stockfish = Stockfish(folder / "stockfish.csv")
     named = {x: x.removeprefix("masters_") for x in hybrid_lines.columns if "masters_" in x}
     hybrid_results = hybrid_lines.select("color", "after", "move", *named).rename(named)
     groups = []
@@ -223,7 +245,7 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
                     "levels": [
                         [value, round(1.96 * error, 3)] for value, error in rated.iter_rows()
                     ],
-                    "lines": moves_of(lines.filter(**same), start, moves),
+                    "lines": moves_of(lines.filter(**same), start, moves, stockfish),
                 },
                 "both": {
                     # The published error also covers how moves that are lucky get chosen.
@@ -232,7 +254,7 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
                     "masters": score(both, "masters"),
                     "switched": both["switched"],
                     "levels": [score(both, f"blitz {level}") for level in range(4)],
-                    "lines": moves_of(hybrid_lines.filter(**same), start, hybrid_moves),
+                    "lines": moves_of(hybrid_lines.filter(**same), start, hybrid_moves, stockfish),
                 },
             }
         groups.append({"id": key, "title": title, "starts": list(starts.values())})
@@ -246,7 +268,7 @@ def repertoires(folder: Path, masters: Path) -> dict[str, Any]:
             "fresh": [row["new"], row["new error"]],
             "levels": [[row[f"level {i}"], row[f"level {i} error"]] for i in range(4)],
             "before": row["before"],
-            "pawns": row["pawns"],
+            "pawns": stockfish(row["line"], row["color"]),
             "sound": row["drop"] <= GAMBIT,
         }
         for row in pl.read_csv(folder / "gambits.csv").iter_rows(named=True)
