@@ -128,8 +128,8 @@ matter in most games. All numbers count only the games that reach the position:
 
 - **3.Nf3 instead of 3.Nc3** in the Queen's Gambit Declined is the only one of these that is close to free in
   blitz. The page already lists it as about as good.
-- **At 2200 and up, a few become too close to call:** 2.c4 against 1...Nf6, 2.d5 against 1...c5, and 1...Nf6
-  against 1.d4. Players that strong, or preparing for slower games, lose little with the masters' moves there.
+- **At 2200 and up, a few become too close to call:** 2.c4 against 1...Nf6, 2.d5 against 1...c5, 1...Nf6
+  against 1.d4, and 2...d6 in the Sicilian. For players that strong, either move is a fair choice there.
 - **Others still cost points at 2200 and up:** 2.Nf3 against 1...e5, the Berlin in place of the Schliemann, and
   2...e6 in place of 2...c5.
 
