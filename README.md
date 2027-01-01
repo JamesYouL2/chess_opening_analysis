@@ -44,6 +44,8 @@ move trees, and a comparison of your own openings with the best moves.
   hundred games. ([maia](reports/maia.md))
 - **Players rated 2200 and up can use the same repertoires,** with 1...d5 instead of 1...c5 against 1.d4. Maia adds
   nothing there once results are known. ([strong](reports/strong.md))
+- **Rare moves keep their gains in new games,** but in 27 places a common one is as good or safer. Leaving out all moves
+  that under 5% play costs 0.2 to 0.4 points. ([common](reports/common.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
@@ -78,6 +80,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [playability](reports/playability.md) | Which positions are easier for people than Stockfish says? |
 | [maia](reports/maia.md) | Does a model of human play add anything to Stockfish? |
 | [strong](reports/strong.md) | Do players rated 2200 and up need other moves? Does Maia help to find them? |
+| [common](reports/common.md) | Do the repertoires rely on rare moves, and where is a common one as good? |
 | [critical](reports/critical.md) | Where are games won, and does Stockfish agree? |
 | [middlegame](reports/middlegame.md) | What decides games: blunders, strategy or something else? |
 | [decided](reports/decided.md) | How much of a blitz game is decided in the opening? |
@@ -144,6 +147,7 @@ ones are in `reports/`.
 | [masters](.github/workflows/masters.yml) | Repertoires from the Lichess masters database, about 2 hours |
 | [maia](.github/workflows/maia.yml) | Maia and Stockfish on 60,000 positions, about 15 minutes |
 | [strong](.github/workflows/strong.yml) | Repertoires for players rated 2200 and up, about 20 minutes |
+| [common](.github/workflows/common.yml) | The repertoires against more common moves, about 10 minutes |
 
 ### The page
 
