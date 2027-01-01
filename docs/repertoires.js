@@ -4,11 +4,15 @@ import { count, el, head, row, signed } from "./html.js";
 import { numbered, written } from "./report.js";
 
 const COMMON = 0.03; // share of games from which a line is always shown
+const MATE = 100; // pawns that stand for a forced mate
+const PUNISHABLE = -1.5; // pawns from which a move only works if the opponent misses the reply
+const UNCLEAR = "Another move may really be better: neither half of the players gave this one";
 const KINDS = { sound: "Sound moves only", any: "Gambits allowed" };
 const PLAYERS = { blitz: "Blitz players", both: "Masters as well" };
 const LEVELS = ["Below 1400", "1400–1799", "1800–2199", "2200 and up"];
 const split = (line) => line.split(" ").filter(Boolean);
 const range = ([value, error]) => `${signed(value)} ± ${error.toFixed(1)}`;
+const pawns = (score) => (Math.abs(score) >= MATE ? "Mate" : signed(score));
 const number = (...children) => el("td", { class: "number" }, ...children);
 const value = (start, { kind, players }) => start[kind]?.[players].score[0] ?? -99;
 
@@ -68,20 +72,22 @@ function linesTable(lines, start) {
     const share = number(`${Math.max(1, Math.round(100 * line.share))}%`);
     const joins = line.joins ? `Same position as ${written(split(line.joins))}.` : "";
     if (!line.move) {
-      body.append(row([after, el("td", { colspan: 2, class: "note" }, joins), share, "", "", ""]));
+      body.append(row([after, el("td", { colspan: 2, class: "note" }, joins), share, "", number(pawns(line.pawns)), ""]));
       continue;
     }
-    const also = line.also.map((move) => numbered(position, move)).join(", ");
+    const also = line.also.flatMap(([move, score], i) => [i ? ", " : "",
+      el("span", { title: `Stockfish: ${pawns(score)}` }, numbered(position, move))]);
     body.append(row([
       after,
       el("td", {}, el("b", {}, numbered(position, line.move)),
         ...(line.instead ? [el("div", { class: "note" }, `Blitz alone: ${numbered(position, line.instead)}`)] : []),
-        ...(line.unsure ? [" ", el("span", { class: "tag later" }, "Unclear")] : []),
+        ...(line.pawns <= PUNISHABLE ? [" ", el("span", { class: "tag avoid" }, "Punishable")] : []),
+        ...(line.unsure ? [" ", el("span", { class: "tag later", title: UNCLEAR }, "Unclear")] : []),
         ...(joins ? [el("div", { class: "note" }, joins)] : [])),
-      el("td", {}, also),
+      el("td", {}, ...also),
       share,
       number(range(line.score)),
-      number(line.pawns === null ? "–" : signed(line.pawns)),
+      number(pawns(line.pawns)),
       masters(line.masters, position),
     ]));
   }

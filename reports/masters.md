@@ -67,26 +67,99 @@ A few less popular moves do better in both halves, though they were picked after
 | 1.d4 d5 2.c4 e6 3.Nc3 Nf6 | 4.cxd5 | +1.2 | 4.Nf3 | -0.5 |
 | 1.d4 d5 2.c4 e6 3.Nc3 | 3...c6 | +1.5 | 3...Nf6 | -0.7 |
 
-## Moves to avoid
+## Which moves do masters punish?
 
-Each against the other moves in the same position:
+Moves that do clearly worse than the others in the same position: in both eras, and by more than 3 standard
+errors. That is 166 of the 1,727 moves that masters played in at least 400 games. These are well-known ones:
 
-| Move | Masters | Stockfish, pawns |
+| Move | Masters | Blitz | Cost by Stockfish | Its best reply | Masters find it | Blitz players find it |
+|---|---:|---:|---:|---|---:|---:|
+| 1.e4 **b6** | -6.2 ± 1.5 | -0.1 | 0.8 | 2.d4 | 92% | 41% |
+| King's Gambit, 1.e4 e5 2.**f4** | -5.5 ± 1.0 | +0.3 | 0.8 | 2...exf4 | 67% | 41% |
+| 1.**b4** | -5.3 ± 1.4 | +1.3 | 0.5 | 1...e5 | 53% | 37% |
+| 1.**f4** | -5.2 ± 0.8 | +0.2 | 0.6 | 1...d5 | 53% | 38% |
+| 1.e4 e5 2.**d4** | -4.1 ± 1.6 | +1.3 | 0.4 | 2...exd4 | 95% | 66% |
+| Closed Sicilian, 2.Nc3 Nc6 3.**g3** | -3.7 ± 0.9 | +2.1 | 0.3 | 3...g6 | 94% | 46% |
+| French Exchange, 3.**exd5** | -3.0 ± 0.8 | +0.7 | 0.3 | 3...exd5 | 99% | 93% |
+| 1.d4 Nf6 2.**Nc3** | -2.9 ± 0.8 | +1.3 | 0.2 | 2...d5 | 83% | 35% |
+| 1.**b3** | -2.7 ± 0.6 | -0.1 | 0.5 | 1...e5 | 44% | 33% |
+| Budapest, 1.d4 Nf6 2.c4 **e5** | -2.4 ± 1.2 | +1.1 | 0.3 | 3.dxe5 | 97% | 59% |
+| Philidor, 1.e4 e5 2.Nf3 **d6** | -2.3 ± 0.9 | 0.0 | 0.5 | 3.d4 | 89% | 31% |
+| 1.d4 **c5** | -2.1 ± 0.7 | +1.9 | 0.4 | 2.d5 | 76% | 35% |
+| Pirc, 1.e4 **d6** | -2.0 ± 0.3 | +0.1 | 0.3 | 2.d4 | 95% | 49% |
+| Scandinavian, 1.e4 **d5** | -1.8 ± 0.4 | +0.8 | 0.5 | 2.exd5 | 97% | 69% |
+
+**Blitz hardly tells what masters punish.** Over 1,501 moves that are common in both, results correlate at only
+0.11. Stockfish's opinion does better, at 0.46. One reason: masters find the best reply far
+more often than blitz players.
+
+**They also punish tame moves that Stockfish hardly minds.** It gives these a cost of only 0.1 to 0.2 pawns:
+
+| Move | Masters | Blitz |
 |---|---:|---:|
-| 1...b6 against 1.e4 | -6.2 ± 1.5 | -0.6 |
-| King's Gambit, 1.e4 e5 2.f4 | -5.5 ± 1.0 | -0.8 |
-| 1.b4 | -5.3 ± 1.4 | -0.5 |
-| 1.f4 | -5.2 ± 0.8 | -0.5 |
-| 2.d4 after 1.e4 e5 | -4.1 ± 1.6 | -0.3 |
-| French Exchange, 3.exd5 | -3.0 ± 0.8 | -0.2 |
-| 2.Nc3 after 1.d4 Nf6 | -2.9 ± 0.8 | -0.2 |
-| French Advance, 3.e5 | -2.2 ± 0.6 | -0.1 |
-| 1...c5 against 1.d4 | -2.1 ± 0.7 | -0.4 |
-| 1...d6 against 1.e4 | -2.0 ± 0.3 | -0.2 |
-| 1...d5 against 1.e4 | -1.8 ± 0.4 | -0.4 |
+| 1.e4 c5 2.c4 | -5.5 ± 1.8 | -0.2 |
+| 1.d4 d5 2.Nc3 | -3.1 ± 1.3 | -0.7 |
+| 1.e4 e6 2.Nf3 | -2.8 ± 1.4 | -0.1 |
+| The Colle, 1.d4 d5 2.Nf3 Nf6 3.e3 | -2.2 ± 0.9 | +0.1 |
 
-1.b4, 2.d4, 2.Nc3 and 1...c5 are among the best blitz moves. The blitz repertoires' moves as a whole do
-about as well as others here (-0.2).
+Still, a small cost usually goes unpunished. The more a move costs, the more often masters' results show it:
+
+| Cost in pawns | Moves | Punished |
+|---|---:|---:|
+| Less than 0.1 | 1,051 | 3% |
+| 0.1 to 0.2 | 322 | 11% |
+| 0.2 to 0.3 | 185 | 24% |
+| 0.3 to 0.5 | 145 | 27% |
+| 0.5 and more | 24 | 62% |
+
+**In the recommended repertoires:** the blitz one has 1.d4 Nf6 2.Nc3, 1.e4 e5 2.d4, 1.d4 c5 and then 2.c3 (-5.0 ± 2.7),
+which are all punished. The [hybrid](hybrid.md) replaces them. Of its common moves, only 2...c5 after 1.d4 Nf6 2.c4 is punished,
+and mildly (-1.0 ± 0.4). The Schliemann is not clearly punished (-0.8 ± 1.0).
+
+### Which gambits do they not punish?
+
+Each gambit against the other moves in the same position. We looked at the 29 on the
+[page](https://jamesyoul2.github.io/chess_opening_analysis/) and 21 more that masters are known for. This table has
+the most interesting ones, and `gambits.csv` has all 50:
+
+| Gambit | Offered by | Games | Masters | Blitz | Stockfish |
+|---|---|---:|---:|---:|---:|
+| **Clearly good** | | | | | |
+| Icelandic, 1.e4 d5 2.exd5 Nf6 3.c4 e6 | Black | 410 | +10.6 ± 4.6 | +1.5 | -0.4 |
+| Marshall Attack in the Ruy Lopez | Black | 6,241 | +5.1 ± 1.3 | | -0.4 |
+| Poisoned Pawn in the Najdorf, 8.Qd2 | White | 6,695 | +4.7 ± 1.6 | | +0.4 |
+| Marshall Gambit in the Semi-Slav, 4.e4 | White | 2,553 | +3.9 ± 1.5 | +2.3 | +0.5 |
+| Benko, 3...b5 | Black | 17,139 | +2.2 ± 0.7 | +2.7 | -0.7 |
+| Anti-Moscow, 6.Bh4 | White | 11,276 | +1.5 ± 1.1 | | +0.2 |
+| Queen's Gambit | White | 215,703 | +1.3 ± 0.3 | +0.7 | +0.2 |
+| **About level** | | | | | |
+| Scandinavian with 2...Nf6 | Black | 7,094 | +0.3 ± 1.0 | +1.9 | -0.6 |
+| Reti, 1.Nf3 d5 2.c4 | White | 18,120 | -0.1 ± 0.6 | +1.4 | -0.1 |
+| Schliemann | Black | 4,490 | -0.8 ± 1.0 | +4.8 | -0.7 |
+| **Not clearly punished, but few games** | | | | | |
+| Portuguese, 2...Nf6 3.d4 Bg4 | Black | 1,158 | +1.6 ± 2.5 | +4.5 | -0.9 |
+| Hennig-Schara | Black | 890 | +1.5 ± 2.6 | +3.7 | -0.5 |
+| Blumenfeld | Black | 2,103 | +0.8 ± 1.6 | +0.4 | -0.6 |
+| Urusov | White | 467 | +0.8 ± 3.3 | +3.0 | -0.2 |
+| Göring | White | 751 | +0.1 ± 2.6 | +1.8 | -0.1 |
+| Vienna | White | 1,262 | -0.9 ± 2.1 | +5.3 | -0.2 |
+| Albin | Black | 1,504 | -1.3 ± 1.8 | +2.5 | -0.6 |
+| **Punished** | | | | | |
+| Scotch Gambit | White | 3,010 | -2.5 ± 1.3 | +0.5 | 0.0 |
+| Evans | White | 1,767 | -3.2 ± 1.7 | +1.8 | -0.1 |
+| Staunton | White | 923 | -3.5 ± 2.3 | +3.4 | 0.0 |
+| Wing Gambit in the Sicilian | White | 709 | -4.8 ± 2.6 | 0.0 | -0.4 |
+| Danish | White | 209 | -7.6 ± 5.0 | +3.4 | -0.3 |
+| Blackmar-Diemer | White | 231 | -9.5 ± 3.9 | +0.4 | -0.7 |
+| Englund | Black | 121 | -9.6 ± 6.2 | +2.1 | -1.3 |
+| Latvian | Black | 375 | -18.1 ± 3.5 | +1.6 | -1.6 |
+
+- **The Benko and the Marshall Gambit in the Semi-Slav work for both,** masters and blitz. Stockfish likes the
+  second and not the first.
+- **A gambit is compared with its alternatives,** so it can look good because those are worse. Masters score -0.7 with
+  the Benko overall, as 2...c5 had already cost them something.
+- **Stockfish's minus is not the point.** It gives the Evans -0.1 and the Benko -0.7, and masters punish the Evans.
+- **With 50 gambits, one or two can look good or bad by chance,** above all those with few games.
 
 ## Would it change the blitz repertoires?
 
@@ -179,7 +252,9 @@ Some moves do better or worse than it expects, in both halves:
 `masters/repertoires.csv` has each repertoire, `lines.csv` its moves, `moves.csv` every move against the
 others, and `behind.csv` the cost of leaving Stockfish's first choice. `blitz-moves.csv` has
 what masters score with the moves of the blitz repertoires, and `switch.csv` and `switch-moves.csv`
-what switching to their moves changes. They come from [masters_database.py](../scripts/masters_database.py) and
+what switching to their moves changes. `punished.csv` has every move with its cost and best reply,
+and `gambits.csv` the gambits, from [punished.py](../scripts/punished.py). The others come from
+[masters_database.py](../scripts/masters_database.py) and
 [masters_switch.py](../scripts/masters_switch.py), run by
 [masters.yml](../.github/workflows/masters.yml). An earlier look at 194,000 broadcast games is in
 [transpositions](transpositions.md#what-about-masters).
