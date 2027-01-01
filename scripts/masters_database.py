@@ -498,10 +498,12 @@ def result(name: str, move: str, whole: Era, eras: list[Era]) -> dict:
     return row
 
 
-def blitz(table: pl.DataFrame, lines: pl.DataFrame) -> pl.DataFrame:
+def blitz(
+    table: pl.DataFrame, lines: pl.DataFrame, colors: tuple[str, ...] = ("white", "black")
+) -> pl.DataFrame:
     """What masters score with each move of the blitz repertoires in `lines`."""
     both, moves = together(table), []
-    for color in ("white", "black"):
+    for color in colors:
         whole = load(both, "both", color)
         eras = [load(table, era, color) for era in ERAS]
         here = lines.filter(pl.col("move").is_not_null(), color=color)

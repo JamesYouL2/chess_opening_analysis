@@ -16,6 +16,8 @@ import chess.engine
 import polars as pl
 
 LINES = ["transpositions/lines.csv", "masters/hybrid-lines.csv"]
+LINES += ["page/lines.csv", "page/hybrid-lines.csv"]
+MASTERS = ["masters/blitz-moves.csv", "page/blitz-moves.csv"]
 OTHERS = ["also", "instead", "masters_better"]  # columns with moves in place of the one listed
 SCHEMA = {"epd": pl.String, "pawns": pl.Float64, "depth": pl.Int64, "nodes": pl.Int64}
 
@@ -37,9 +39,10 @@ def shown(reports: Path) -> set[str]:
             lines.add(f"{start} {row['move'] or ''}".strip())
             for name in OTHERS:
                 lines |= {f"{start} {move}".strip() for move in (row.get(name) or "").split()}
-    masters = pl.read_csv(reports / "masters/blitz-moves.csv", infer_schema_length=None)
-    for start, move in masters.select("after", "better").drop_nulls("better").iter_rows():
-        lines.add(f"{start or ''} {move}".strip())
+    for path in MASTERS:
+        masters = pl.read_csv(reports / path, infer_schema_length=None)
+        for start, move in masters.select("after", "better").drop_nulls("better").iter_rows():
+            lines.add(f"{start or ''} {move}".strip())
     return {after(line) for line in lines}
 
 
