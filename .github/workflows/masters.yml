@@ -7,9 +7,6 @@ on:
     inputs:
       run:
         description: Earlier run whose games to use, to only analyse again
-  push: # until this file is on main, where it can be started by hand
-    branches: [masters-database]
-    paths: [.github/workflows/masters.yml]
 
 permissions:
   contents: read

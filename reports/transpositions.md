@@ -202,6 +202,8 @@ lower in most cases, because there are fewer games to learn from.
 
 ## What about masters?
 
+This uses 194,000 broadcast games. For all three million of the masters database, see [masters](masters.md).
+
 These are 193,662 games between players rated 2200 to 2899, from Lichess's broadcasts of 2020 to 2025. Most
 were played over the board. Results count both players' ratings.
 

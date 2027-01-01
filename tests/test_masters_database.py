@@ -83,3 +83,25 @@ def test_the_best_moves_are_told_from_the_popular_ones(table: pl.DataFrame, monk
     assert free["tuned"] > 3
     first = chosen.filter(color="white", start="any").row(0, named=True)
     assert (first["move"], first["popular"], first["eras"]) == ("d4", "e4", 2)
+
+
+def test_moves_are_compared_with_the_first_choice(tmp_path) -> None:
+    rows = [
+        ("", "e4", 0.1, 1.0),
+        ("", "d4", 0.05, 2.0),
+        ("", "f4", -0.65, -4.0),
+        ("e4", "c4", 0, 0),
+    ]
+    pl.DataFrame(
+        [
+            {"color": "white", "after": after, "move": move, "games": 2000, "engine": engine}
+            | {"edge": edge, "error": 0.1}
+            for after, move, engine, edge in rows  # the last has nothing to compare with
+        ],
+        strict=False,
+    ).write_csv(tmp_path / "moves.csv")
+    db.behind(tmp_path)
+    found = pl.read_csv(tmp_path / "behind.csv").filter(pl.col("moves") > 0).rows(named=True)
+    assert [(x["from"], x["moves"], x["points"]) for x in found] == [
+        (0, 1, None), (0, 1, pytest.approx(1)), (0.5, 1, pytest.approx(-5)),
+    ]  # fmt: skip

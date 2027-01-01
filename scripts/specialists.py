@@ -5,7 +5,8 @@
     moves        the best first and second moves for everyone, for new players and for specialists
 
 The repertoires use the steps `newcomers`, `policies` and `check` of transpositions.py with
-`--players known`. Runs on every player in .github/workflows/specialists.yml.
+`--players known`, or `rest` for everyone else. Runs on every player in
+.github/workflows/specialists.yml.
 
 A specialist has played the same opening, up to their own second move, in 30 or more earlier games
 since January 2025. For single moves the opening ends with that move. Set before any result:

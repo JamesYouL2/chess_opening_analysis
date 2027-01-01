@@ -192,6 +192,9 @@ def read(folder: Path, scope: str, color: str, least: int | None = None) -> Line
     out.sums = {"all": matrix(table, "n", "s")}
     for name in [x.removeprefix("n_") for x in table.columns if x.startswith("n_")]:
         out.sums[name] = matrix(table, f"n_{name}", f"s_{name}")
+    if "known" in out.sums:  # everyone but the specialists
+        games, known = out.sums["all"], out.sums["known"]
+        out.sums["rest"] = (games[0] - known[0], games[1] - known[1])
     if table["level"].null_count() < len(table):  # unless the counts have no levels
         for level in range(len(LEVELS) + 1):
             out.sums[f"level {level}"] = matrix(table.filter(level=level), "n", "s")
@@ -616,7 +619,7 @@ def newcomers(
                 partial(gain, t, start, alone["chosen"], alone["same"]), new
             )
             rows.append(row)
-    name = {"new": "newcomer", "known": "specialist"}[players]
+    name = {"new": "newcomer", "known": "specialist", "rest": "other"}[players]
     pl.DataFrame(rows).write_csv(out / f"{name}s-{color}.csv", float_precision=3)
     pl.DataFrame(moves, infer_schema_length=None).write_csv(
         out / f"{name}-lines-{color}.csv", float_precision=4

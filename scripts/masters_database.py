@@ -3,6 +3,7 @@
     crawl      ask for every position that at least 1,000 games reach by move 5, for two eras
     evaluate   Stockfish's score of those positions
     analyse    repertoires chosen in one era and scored in the other, and moves that stand out
+    behind     what leaving Stockfish's first choice costs; a part of analyse
 
 The database gives the average rating of the players who made a move, and not of their opponents.
 But those move next, so their average is known from the moves after it.
@@ -22,6 +23,7 @@ import urllib.request
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
+from itertools import pairwise
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -46,6 +48,7 @@ STARTS = {
     "black": ["e4", "e4 e5", "e4 c5", "e4 e6", "e4 c6", "d4", "d4 Nf6", "d4 d5", "c4", "Nf3"],
 }
 KINDS = ("tuned", "popular", "engine")
+BEHIND = [0, 0.1, 0.2, 0.3, 0.5, 1]  # pawns that a move is behind Stockfish's first choice
 SCHEMA = {
     "before": pl.String, "after": pl.String, "ply": pl.Int64, "era": pl.String,
     "move": pl.String, "white": pl.Int64, "draws": pl.Int64, "black": pl.Int64,
@@ -418,11 +421,43 @@ def compare(
     return pl.DataFrame(out, infer_schema_length=None).sort("games", descending=True)
 
 
+def behind(out: Path) -> None:
+    """What leaving Stockfish's first choice costs, by how far behind it a move is. From moves.csv.
+
+    `points` is the move's edge less that of the first choice in the same position, and `better` the
+    share of moves that do better than it. Errors are 95%, from the spread between moves.
+    """
+    table = pl.read_csv(out / "moves.csv", infer_schema_length=None)
+    table = table.with_columns(pl.col("after").fill_null(""))
+    table = table.filter(pl.col("engine").is_not_null(), pl.col("games") >= LEAST)
+    place = ["color", "after"]
+    table = table.with_columns(pawns=pl.col("engine").max().over(place) - pl.col("engine"))
+    table = table.filter(pl.len().over(place) > 1)
+    first = table.filter(pawns=0).unique(place, keep="first", maintain_order=True)
+    table = table.join(first.select(*place, top="edge", top_error="error"), on=place)
+    table = table.with_columns(
+        points=pl.col("edge") - pl.col("top"),
+        weight=1 / (pl.col("error") ** 2 + pl.col("top_error") ** 2 + 1),
+    )
+    games = table["games"].sum()
+    rows = [{"from": 0.0, "to": 0.0, "moves": len(first), "games": first["games"].sum() / games}]
+    for low, high in pairwise(BEHIND):
+        part = table.filter(pl.col("pawns") > 0, pl.col("pawns") >= low, pl.col("pawns") < high)
+        if part.is_empty():
+            continue
+        points, weight = part["points"].to_numpy(), part["weight"].to_numpy()
+        mean = np.average(points, weights=weight)
+        spread = np.sqrt(np.average((points - mean) ** 2, weights=weight) / len(part))
+        row = {"from": low, "to": high, "moves": len(part), "games": part["games"].sum() / games}
+        rows.append(row | {"points": mean, "error": 1.96 * spread, "better": (points > 0).mean()})
+    pl.DataFrame(rows, infer_schema_length=None).write_csv(out / "behind.csv", float_precision=3)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("step", choices=["crawl", "evaluate", "analyse"])
+    parser.add_argument("step", choices=["crawl", "evaluate", "analyse", "behind"])
     parser.add_argument("--table", type=Path, default=Path("data/masters/database.parquet"))
     parser.add_argument("--pawns", type=Path, default=Path("data/masters/database-pawns.parquet"))
     parser.add_argument("--lines", type=Path, default=Path("reports/transpositions/lines.csv"))
@@ -436,6 +471,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.step == "crawl":
         crawl(args.table, listed(args.lines), args.minutes, args.pause)
+        return
+    if args.step == "behind":
+        behind(args.out)
         return
     table = pl.read_parquet(args.table)
     if args.step == "evaluate":
@@ -452,6 +490,7 @@ def main() -> None:
     scores.write_csv(args.out / "repertoires.csv", float_precision=3)
     chosen.write_csv(args.out / "lines.csv", float_precision=3)
     compare(table, pawns, listed(args.lines)).write_csv(args.out / "moves.csv", float_precision=3)
+    behind(args.out)
     print(scores)
 
 
