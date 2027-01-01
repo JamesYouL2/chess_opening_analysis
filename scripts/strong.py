@@ -37,6 +37,7 @@ from page_stockfish import score as look
 LEVEL = 3  # of transpositions.py
 LEAST = {"now": 100, "later": 10}  # their games of an order of moves, to be followed
 FEW = 50  # of their games in one half, for a move to be chosen with a guess
+STRICTER = [500, 2000]  # the same, to see whether the gains come from rarely played moves
 NODES = 1_000_000  # of Stockfish, for each new position
 SHRINK = pb.NOISE / pb.REAL**2  # games without an edge that others' results are averaged with
 FIRST = 2  # half-moves from which results are used to fit the guess
@@ -167,7 +168,7 @@ class Study:
     """One color: their games of 2025 and of 2026, and repertoires chosen in each way."""
 
     def __init__(self, folder: Path, color: str, saved: Path) -> None:
-        self.color = color
+        self.color, self.few = color, FEW
         self.pawns = tr.stockfish(folder, color)
         lines = tr.read(folder / "now", "main", color, LEAST["now"])
         plain = tr.Tree(lines, color)
@@ -210,7 +211,7 @@ class Study:
     def solve(self, kind: str, start: tuple[str, ...], way: str) -> list[tr.Policy]:
         """The moves that each half of the players leads to, and everyone."""
         t = self.trees[kind]
-        t.choice = tr.CHOICE["main"] if way == ALONE else FEW
+        t.choice = tr.CHOICE["main"] if way == ALONE else self.few
         games = [*self.views[0], self.views[2]] if way == ALONE else self.informed[way]
         return [t.solve(x, start) for x in games]
 
@@ -273,7 +274,7 @@ def pair(study: Study, start: tuple[str, ...], line: str, one: str, other: str) 
     The moves after it are those chosen with all three.
     """
     t = study.trees["sound"]
-    t.choice = FEW
+    t.choice = study.few
     try:
         node = t.at(tuple(line.split()))
         later = study.later.at(tuple(line.split()))
@@ -395,6 +396,7 @@ def analyse(folder: Path, saved: Path, reports: Path, out: Path) -> None:
     published = pl.read_csv(reports / "transpositions/lines.csv", infer_schema_length=None)
     rows, calls, changed, models, weights, lines = [], [], [], [], [], []
     means: dict[tuple, list[tr.Score]] = {}
+    stricter: dict[tuple, list[tr.Score]] = {}
     compared = [(FULL, OLD), (FULL, WITHOUT), (WITHOUT, OLD), ("results and Maia", OLD),
                 ("results and Maia", ALONE), (ALONE, OLD)]  # fmt: skip
     for color in ("white", "black"):
@@ -411,6 +413,13 @@ def analyse(folder: Path, saved: Path, reports: Path, out: Path) -> None:
         models.append(explained(study))
         weights += [{"color": color, "way": way, "games": g[2][1]}
                     for way, g in study.guesses.items()]  # fmt: skip
+        for few in STRICTER:  # not part of the rule, and added after the first results
+            study.few = few
+            _, kept = scores(study)
+            for one, other in ((FULL, OLD), (FULL, WITHOUT)):
+                score = average(study, kept, "sound", one, other)
+                stricter.setdefault((few, one, other), []).append(score)
+        study.few = FEW
         t = study.trees["sound"]
         for start in study.starts("sound"):
             *halves, policy = study.solve("sound", start, FULL)
@@ -420,8 +429,10 @@ def analyse(folder: Path, saved: Path, reports: Path, out: Path) -> None:
                                     study.pawns)
             ]  # fmt: skip
     gains = []
-    for (kind, one, other), (white, black) in means.items():
-        row = {"kind": kind, "chosen from": one, "over": other}
+    every = {(kind, FEW, *x): found for (kind, *x), found in means.items()}
+    every |= {("sound", *x): found for x, found in stricter.items()}
+    for (kind, few, one, other), (white, black) in every.items():
+        row = {"kind": kind, "least games": few, "chosen from": one, "over": other}
         row |= {"gain": (white[0] + black[0]) / 2, "error": np.hypot(white[1], black[1]) / 2}
         row |= {"white": white[0], "white error": white[1]}
         gains.append(row | {"black": black[0], "black error": black[1]})

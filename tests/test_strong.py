@@ -135,6 +135,8 @@ def test_it_runs_from_counts_to_tables(tmp_path, monkeypatch) -> None:
     ways = pl.read_csv(out / "ways.csv")
     assert set(ways["way"]) == {strong.OLD, strong.ALONE, *strong.GUESSES}
     gains = pl.read_csv(out / "gains.csv").filter(kind="sound", over=strong.OLD)
+    assert set(gains["least games"]) == {strong.FEW, *strong.STRICTER}
+    gains = gains.filter(pl.col("least games") == strong.FEW)
     full = gains.filter(pl.col("chosen from") == strong.FULL).row(0, named=True)
     assert full["gain"] > 3 * full["error"] > 0  # others' results say what is good here
     (call,) = pl.read_csv(out / "calls.csv").to_dicts()
