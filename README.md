@@ -18,16 +18,16 @@ move trees, and a comparison of your own openings with the best moves.
 - **A whole repertoire is worth more.** The best sound ones score 3 to 6 points, and held up in games
   from 2026. ([transpositions](reports/transpositions.md))
 
-  | Playing | Best sound repertoire | Score | As usually played |
-  |---|---|---:|---:|
-  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.4 | +0.6 |
-  | White, with 1.e4 | 1.e4 | +4.8 | -0.3 |
-  | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +6.0 | -0.6 |
-  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 |
+  | Playing | Best sound repertoire | Score | As usually played | Among masters |
+  |---|---|---:|---:|---:|
+  | White | 1.d4, with 2.c4 against 1...d5 and 2.Nc3 against 1...Nf6 | +5.4 | +0.6 | -0.8 |
+  | White, with 1.e4 | 1.e4 | +4.8 | -0.3 | -1.2 |
+  | Black against 1.e4 | 1...e5, with sharp lines such as the Schliemann | +6.0 | -0.6 | -0.2 |
+  | Black against 1.d4 | 1...c5, aiming for a Benko Gambit | +4.8 | +1.2 | -0.5 |
 
 - **These gains are against ordinary blitz opponents.** They shrink as ratings rise, and among masters
   they are gone. For masters nothing beats the most popular moves, and results follow Stockfish much more
-  closely. ([masters](reports/masters.md))
+  closely. But their moves would cost blitz players points. ([masters](reports/masters.md))
 - **Your rating and style hardly change the best choice.** ([Phase 3](reports/phase_3.md),
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
