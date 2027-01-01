@@ -161,7 +161,7 @@ class Lines:
 
 
 def read(folder: Path, scope: str, color: str, least: int | None = None) -> Lines:
-    """All games ("all"), those of players new to a line, and so on."""
+    """All games ("all"), and a set for each column `n_...`, such as those of new players."""
     files = sorted((folder / "counts").glob(f"{scope}-{color}-*.parquet"))
     tables = [pl.scan_parquet(f).with_columns(block=pl.lit(int(f.stem[-2:]))) for f in files]
     everything = pl.concat(tables)
@@ -189,13 +189,15 @@ def read(folder: Path, scope: str, color: str, least: int | None = None) -> Line
         np.add.at(points, at, part[s].to_numpy())
         return games, points
 
-    out.sums = {
-        "all": matrix(table, "n", "s"),
-        "new": matrix(table, "n_new", "s_new"),
-        "other": matrix(table, "n_other", "s_other"),
-    }
-    for level in range(len(LEVELS) + 1):
-        out.sums[f"level {level}"] = matrix(table.filter(level=level), "n", "s")
+    out.sums = {"all": matrix(table, "n", "s")}
+    for name in [x.removeprefix("n_") for x in table.columns if x.startswith("n_")]:
+        out.sums[name] = matrix(table, f"n_{name}", f"s_{name}")
+    if "known" in out.sums:  # everyone but the specialists
+        games, known = out.sums["all"], out.sums["known"]
+        out.sums["rest"] = (games[0] - known[0], games[1] - known[1])
+    if table["level"].null_count() < len(table):  # unless the counts have no levels
+        for level in range(len(LEVELS) + 1):
+            out.sums[f"level {level}"] = matrix(table.filter(level=level), "n", "s")
     return out
 
 
@@ -566,50 +568,61 @@ def tree(folder: Path, out: Path, color: str, draws: int, processes: int) -> Non
     pl.DataFrame(by_level).write_csv(out / f"levels-{color}.csv", float_precision=3)
 
 
-def newcomers(folder: Path, out: Path, color: str, draws: int, processes: int) -> None:
+def newcomers(
+    folder: Path, out: Path, color: str, draws: int, processes: int, players: str = "new"
+) -> None:
     """Repertoires for players new to the lines, all scored on their games.
 
     `same` has the moves chosen from everyone's games, and `chosen` those from the games of new
     players alone; `gain` is the difference. The page uses the second only if they gain on average.
-    How often a line comes up is counted in everyone's games.
+    How often a line comes up is counted in everyone's games. Other `players` work the same way,
+    such as the specialists of specialists.py. If the counts have their results beyond their own
+    average with the other color, the columns ending in `_other` score those.
     """
     case = Case(folder, color)
     del case.trees["by order"]
     with Pool(processes) as pool:
         seeds = np.random.SeedSequence(2).spawn(draws)
-        null = pool.map(partial(case.chance, players="new"), seeds, 1)
+        null = pool.map(partial(case.chance, players=players), seeds, 1)
     rows, moves = [], []
     for kind, t in case.trees.items():
-        games = {name: t.games(case.lines.sums[name]) for name in ("all", "new")}
+        beyond = f"{players}_other"
+        sets = [x for x in ("all", players, beyond) if x in case.lines.sums]
+        games = {name: t.games(case.lines.sums[name]) for name in sets}
         views = {name: g.views() for name, g in games.items()}
         for start in filter(None, case.starts(kind)):
             row: dict = {"color": color, "kind": kind, "start": " ".join(start)}
             chance = np.array([x[kind, " ".join(start)] for x in null])
-            new = views["new"]
+            new = views[players]
             usual = compare(t, start, new)
             found = {"color": color, "kind": kind, "start": " ".join(start)}
             row |= {"usual": usual[0], "usual_error": usual[1], "chance": chance.mean()}
             alone = {}
-            for name, source in (("same", "all"), ("chosen", "new")):
+            if beyond in views:
+                row["usual_other"] = compare(t, start, views[beyond])[0]
+            for name, source in (("same", "all"), ("chosen", players)):
                 halves, _, every = views[source]
                 alone[name] = [t.solve(half, start) for half in halves]
                 score, error = compare(t, start, new, alone[name])
                 policy = t.solve(every, start)  # last, as `choices` needs its options
                 row |= {name: score, f"{name}_error": max(error, chance.std())}
                 row |= {f"{name}_pawns": t.reached(views["all"][2], policy, start, case.pawns)}
+                if beyond in views:
+                    row[f"{name}_other"] = compare(t, start, views[beyond], alone[name])[0]
                 moves += [
                     found | {"moves": name} | x
                     for x in choices(
-                        t, games["new"], views["all"][2], policy, alone[name], start, case.pawns
+                        t, games[players], views["all"][2], policy, alone[name], start, case.pawns
                     )
                 ]
             row["gain"], row["gain_error"] = tested(
                 partial(gain, t, start, alone["chosen"], alone["same"]), new
             )
             rows.append(row)
-    pl.DataFrame(rows).write_csv(out / f"newcomers-{color}.csv", float_precision=3)
+    name = {"new": "newcomer", "known": "specialist", "rest": "other"}[players]
+    pl.DataFrame(rows).write_csv(out / f"{name}s-{color}.csv", float_precision=3)
     pl.DataFrame(moves, infer_schema_length=None).write_csv(
-        out / f"newcomer-lines-{color}.csv", float_precision=4
+        out / f"{name}-lines-{color}.csv", float_precision=4
     )
 
 
@@ -866,13 +879,13 @@ RIVALS: dict[str, list[tuple[str, ...]]] = {
 }
 
 
-def save_policies(folder: Path, out: Path, color: str, name: str) -> None:
+def save_policies(folder: Path, out: Path, color: str, name: str, players: str = "all") -> None:
     """Every repertoire's moves by position, as each half of the players would choose them."""
     case = Case(folder, color)
     del case.trees["by order"]
     found = []
     for kind, t in case.trees.items():
-        halves = t.games(case.lines.sums["all"]).views()[0]
+        halves = t.games(case.lines.sums[players]).views()[0]
         for start in [*filter(None, case.starts(kind)), *RIVALS[color]]:
             moves = [
                 {
@@ -910,13 +923,16 @@ def untested(t: Tree, every: Total, start: tuple[str, ...], policy: Policy, miss
         elif ply % 2 == t.own:
             if node in policy:
                 share[moves[policy[node]][1]] += here
-        else:
+        elif every.count[node]:  # of players who may be a part of those with the line
             for edge, child in moves.values():
                 share[child] += here * every.played[edge] / every.count[node]
     return sum(share[node] for node in missing)
 
 
-def check(folder: Path, policies: Path, out: Path, color: str, name: str, least: int) -> None:
+def check(
+    folder: Path, policies: Path, out: Path, color: str, name: str, least: int,
+    players: str = "all", sources: tuple[str, str] = ("published", "more"),
+) -> None:  # fmt: skip
     """Saved repertoires, scored in games that they were not chosen from.
 
     Moves chosen by one half of the players are scored on the other half. `usual` is what the start
@@ -926,10 +942,13 @@ def check(folder: Path, policies: Path, out: Path, color: str, name: str, least:
 
     Set before any result: the moves from more months replace the published ones unless `difference`
     is below zero on average over the repertoires, in the later months of Lichess.
+
+    Other `sources` are the names of two other sets of saved repertoires, and take their places.
     """
+    old, new = sources
     lines = read(folder, "main", color, least)
     t = Tree(lines, color)
-    views = t.games(lines.sums["all"]).views()
+    views = t.games(lines.sums[players]).views()
     saved = {
         path.stem.split("-")[1]: {
             (x["kind"], x["start"]): x["moves"] for x in json.loads(path.read_text())
@@ -937,7 +956,7 @@ def check(folder: Path, policies: Path, out: Path, color: str, name: str, least:
         for path in sorted(policies.rglob(f"policies-*-{color}.json"))
     }
     rows = []
-    for kind, line in saved["more"]:
+    for kind, line in saved[new]:
         start = tuple(line.split())
         try:
             node = t.at(start)
@@ -947,7 +966,7 @@ def check(folder: Path, policies: Path, out: Path, color: str, name: str, least:
         row: dict = {"games": name, "color": color, "kind": kind, "start": line}
         row |= {"count": int(views[2].count[node]), "usual": usual[0], "usual_error": usual[1]}
         used = {}
-        for source in ("published", "more"):
+        for source in sources:
             both = [located(t, moves) for moves in saved[source][kind, line]]
             used[source] = chosen = [policy for policy, _ in both]
             row[source], row[f"{source}_error"] = compare(t, start, views, chosen)
@@ -962,7 +981,7 @@ def check(folder: Path, policies: Path, out: Path, color: str, name: str, least:
                 np.mean([untested(t, views[2], start, *x) for x in both])
             )
         row["difference"], row["difference_error"] = tested(
-            partial(gain, t, start, used["more"], used["published"]), views
+            partial(gain, t, start, used[new], used[old]), views
         )
         rows.append(row)
     pl.DataFrame(rows).write_csv(out / f"check-{name}-{color}.csv", float_precision=3)
@@ -1148,6 +1167,8 @@ def main() -> None:
     parser.add_argument("--keep", type=int, default=KEEP, help="games of a line, to be counted")
     parser.add_argument("--least", type=int, default=100, help="games of a line, to be checked")
     parser.add_argument("--policies", type=Path, help="folder with saved policies, to check")
+    parser.add_argument("--players", help="set of players, such as known, instead of the usual")
+    parser.add_argument("--sources", default="published,more", help="saved policies to compare")
     parser.add_argument("--part", default="1/1", help="of the positions to evaluate, e.g. 2/4")
     parser.add_argument("--draws", type=int, default=100, help="sets of random results")
     parser.add_argument("--stockfish", default="stockfish")
@@ -1171,15 +1192,21 @@ def main() -> None:
         case "lines":
             list_lines(args.data, args.out, args.color)
         case "newcomers":
-            newcomers(args.data, args.out, args.color, args.draws, args.processes)
+            newcomers(
+                args.data, args.out, args.color, args.draws, args.processes, args.players or "new"
+            )
         case "gambits":
             gambits(args.data, args.out)
         case "sidesteps":
             sidesteps(args.data, args.out)
         case "policies":
-            save_policies(args.data, args.out, args.color, args.name)
+            save_policies(args.data, args.out, args.color, args.name, args.players or "all")
         case "check":
-            check(args.data, args.policies, args.out, args.color, args.name, args.least)
+            old, new = args.sources.split(",")
+            check(
+                args.data, args.policies, args.out, args.color, args.name, args.least,
+                args.players or "all", (old, new),
+            )  # fmt: skip
         case "combine":
             combine(args.data, args.out)
         case "families":
