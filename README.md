@@ -32,6 +32,9 @@ move trees, and a comparison of your own openings with the best moves.
   [Phase 5](reports/phase_5.md))
 - **Experience changes the best single moves, but not the best repertoire.** Gambits and sidelines such as
   1.b4 do well for players who know them, but one repertoire is best for newcomers, specialists and all others. ([specialists](reports/specialists.md))
+- **Stockfish's score can be adjusted for humans,** mostly by the mistakes that people make in a line. It
+  then explains twice as much, and the Vienna Gambit comes out best of the gambits.
+  ([playability](reports/playability.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
@@ -62,6 +65,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [specialists](reports/specialists.md) | Do players who know an opening well need different moves? |
 | [lines](reports/lines.md) | Are some moves better at moves 2 to 5? |
 | [punishable](reports/punishable.md) | Which opening moves can be punished? |
+| [playability](reports/playability.md) | Which positions are easier for people than Stockfish says? |
 | [critical](reports/critical.md) | Where are games won, and does Stockfish agree? |
 | [middlegame](reports/middlegame.md) | What decides games: blunders, strategy or something else? |
 | [decided](reports/decided.md) | How much of a blitz game is decided in the opening? |
