@@ -52,7 +52,7 @@ _HEADER = re.compile(r'^\[(\w+) "(.*)"\]$', re.M)
 
 
 def get(url: str, start: int | None = None, end: int | None = None):
-    headers = {"User-Agent": "chess-opening-analysis"}
+    headers = {"User-Agent": "python-urllib"}
     if start is not None:
         headers["Range"] = f"bytes={start}-{end - 1 if end else ''}"
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
