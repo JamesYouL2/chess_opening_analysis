@@ -202,6 +202,7 @@ matter in most games. All numbers count only the games that reach the position:
 - **3.Nf3 instead of 3.Nc3** in the Queen's Gambit Declined costs the least in blitz.
 - **At 2200 and up, a few become too close to call:** 2.c4 against 1...Nf6, 2.d5 against 1...c5, 1...Nf6
   against 1.d4, and 2...d6 in the Sicilian. For players that strong, either move is a fair choice there.
+  [With more games](strong.md), 2.c4 is 1.2 ± 0.2 points worse there, and the other three stay close.
 - **Others still cost points at 2200 and up:** 2.Nf3 in place of 2.Nc3 against 1...e5, the Berlin in place of the Schliemann, and
   2...e6 in place of 2...c5.
 

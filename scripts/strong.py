@@ -15,6 +15,8 @@ the rating gap and the color predict.
 Set before any result: moves chosen with all three replace the published ones at this level if the
 average sound repertoire scores more with them in the games of 2026, by more than two standard
 errors. What Maia adds is the difference from the same choice without it.
+
+That was met, but the gain disappears if rarely played moves are left out (`STRICTER`, added later).
 """
 
 import argparse

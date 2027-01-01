@@ -7,8 +7,6 @@ on:
     inputs:
       run:
         description: Earlier run whose games and scores to use, to only analyse again
-  push: # temporary
-    branches: [maia-strong]
 
 permissions:
   contents: read
@@ -42,7 +40,7 @@ jobs:
 
   slim:
     needs: test
-    if: ${{ false && !inputs.run }}
+    if: ${{ !inputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -181,21 +179,21 @@ jobs:
           pattern: "{games-*,positions}"
           path: data/strong
           merge-multiple: true
-          run-id: ${{ inputs.run || '53200197992' }}
+          run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
           pattern: engine-*
           path: data/strong/new
           merge-multiple: true
-          run-id: ${{ inputs.run || '53200197992' }}
+          run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
           pattern: maia-*
           path: data/strong/maia
           merge-multiple: true
-          run-id: ${{ inputs.run || '53200197992' }}
+          run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
