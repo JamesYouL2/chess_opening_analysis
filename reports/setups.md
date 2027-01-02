@@ -156,3 +156,22 @@ opening is known.
 - What one of them adds is the explained variance of all three minus that without it. The errors come from 50 groups of players.
 - The idea holds if the opening adds less than the pawns and motifs together do, by 2 standard errors.
 - The comparison is not quite fair, and favors the idea: motifs happen later than the opening, so they also carry news of how the game went.
+
+## What should show up again in November 2026
+
+Written after the results for June 2025 and before any from November were opened. The test uses every player's rated blitz games from about the
+first week of November 2026, in 6 blocks of players. None of these games was used above. Errors come from the differences between the blocks.
+
+1. *Plans:* two games of one player with the same setup are more alike than two of different players with the same rating. Plans are more
+   coherent at 2200 and above than below 1400.
+2. *What motifs are worth:* the 16 motifs that passed in June keep their sign, and at least 14 of them pass 2 standard errors. The six best in
+   June (three pieces at the king, rook to the 7th, knight outpost, kingside break, rook to an open file, heavy pieces doubled) are all worth at
+   least 1 point, and giving a bishop for a knight costs at least half a point.
+3. *Better players:* doubled heavy pieces, outposts, rerouted knights, rooks on half-open files and pawns advanced in front of the own king are more common at
+   2200 and above. Three pieces at the king, new passed pawns and pawn storms are less common.
+4. *Motifs that follow each other:* at least 65 of the 72 pairs that passed in June do so again.
+5. *Openings as a proxy:* pawns and motifs add more to the opening than the opening adds to them, by 2 standard errors. This should also hold in a harder
+   version that was added after June and not yet run: only 24 openings, which costs the opening less, and only motifs of moves 11 to 15.
+6. *Following the usual plan* does not pay by 2 standard errors and at least 0.3 points.
+
+Repeating a setup gave opposite answers in June, depending on the comparison, so nothing is predicted for it.
