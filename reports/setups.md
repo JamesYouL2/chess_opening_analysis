@@ -101,7 +101,7 @@ were plans. If there are, four things should hold, and each can fail:
 | Claim | Measure | It holds if |
 | --- | --- | --- |
 | 1. The position suggests the plan | How much of where the pieces go the setup explains in other players' games | the share is above zero; its size is what matters |
-| 2. Players have plans of their own | How alike two games of one player with the same setup are, against two games of different players with that setup | the first is higher in both halves |
+| 2. Players have plans of their own | How alike two games of one player with the same setup are, against two games of different players with that setup and the same rating (in steps of 200) | the first is higher in both halves |
 | 3. Better players have clearer plans | The coherence of the plans for ratings below 1400, 1400 to 1800, 1800 to 2200 and above | it is higher in the top group than in the bottom one, in both halves |
 | 4. Following the usual plan pays | How a player's points depend on how close the game is to the usual plan of the setup (from the other half's players), compared with the same player's other games, with the setup and the number of moved pieces held equal | the effect is above zero in both halves and by 2 standard errors together |
 
@@ -109,4 +109,7 @@ were plans. If there are, four things should hold, and each can fail:
   these, as above.
 - Claim 4 uses games with level material after both moves, as a side that wins material can more easily do what it wants. That does not make it
   causal: a side whose opponent defends badly also gets to follow its plan more often.
+- Claim 2 first compared with players of any rating. A test on made-up games showed that this mistakes a rating for a habit, so it was
+  changed before it was used on real ones. It is also given for games where the side's own pieces and pawns stand on exactly the same
+  squares after move 10, so that a habit in the opening is not taken for one in the plan.
 - Games that were over by move 20 are not used for the plans.

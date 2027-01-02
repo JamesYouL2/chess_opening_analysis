@@ -158,3 +158,34 @@ def test_openings_are_recognized_by_the_moves_of_their_side(tmp_path) -> None:
     found = table.sort("timestamp", "black")["named"].to_list()
     want = [x for pair in games.values() for x in pair]
     assert found == want
+
+
+def test_players_with_plans_of_their_own_are_told_from_those_without(monkeypatch) -> None:
+    rng = np.random.default_rng(0)
+    n, players = 30_000, 1000
+    player, setup = rng.integers(0, players, n), rng.integers(0, 2, n)
+    rating = player % 4
+    habit = rng.integers(0, 8, players)[player]  # where the player's queen goes, if they have one
+    queen = np.where(rng.random(n) < 0.5, habit, rng.integers(0, 8, n)) + 24
+    rook = np.where(rng.random(n) < rating / 4, 32 + setup, rng.integers(40, 48, n))
+    one = np.uint64(1)
+    table = pl.DataFrame(
+        {"player": player.astype(np.uint64) * 2, "half": player // 4 % 2, "black": False}
+        | {"setup": setup, "rating": rating, "level": rating, "ahead": 0, "exact": setup}
+        | {f"{kind}{time}": np.zeros(n, np.uint64) for time in (10, 20) for kind in plans.MOVED}
+    ).with_columns(
+        queens20=pl.Series(one << queen.astype(np.uint64)),
+        rooks20=pl.Series(one << rook.astype(np.uint64)),
+    )
+    table = table.with_columns(
+        white10=pl.lit(0, pl.UInt64), black10=pl.lit(0, pl.UInt64), black20=pl.lit(0, pl.UInt64),
+        white20=pl.col("queens20") | pl.col("rooks20"),
+        points=5.0 * pl.Series(rook < 40) + pl.Series(rng.normal(0, 20, n)),
+    )  # fmt: skip
+    monkeypatch.setattr(plans, "material", lambda table, _: np.zeros(len(table)))
+    found = plans.claims(table, 2).filter(half="both")
+    by = dict(zip(found["what"], found["value"], strict=True))
+    assert by["the difference, same setup"] == pytest.approx(0.5 * 0.25 * 7 / 8, abs=0.01)
+    assert by["2200 and above"] > by["1800 to 2200"] > by["below 1400"]
+    assert by["below 1400"] == pytest.approx(0, abs=0.01)
+    assert by["points for a standard deviation closer"] == pytest.approx(5 * 0.48, abs=0.5)

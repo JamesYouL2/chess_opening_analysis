@@ -35,6 +35,7 @@ CHUNK = 100_000
 GAP = 400
 VALUE = {"pawns": 1, "knights": 3, "bishops": 3, "rooks": 5, "queens": 9}
 SEED = 1
+RATINGS = ["below 1400", "1400 to 1800", "1800 to 2200", "2200 and above"]
 
 
 # What a side played, by its own first moves. `m` are its moves and `o` the other side's.
@@ -84,13 +85,15 @@ def load(games: str, boards: Path, folder: Path) -> pl.DataFrame:
                 hash(player) % 2 AS half, {OPENINGS} AS named,
                 CASE WHEN f[1] IN ('e4', 'd4', 'c4', 'Nf3') THEN f[1] ELSE 'other' END AS first,
                 black AND has(o[:3], 'c4') AS c4,
-                round((player_elo - opp_elo) / 20) AS gap, player_elo // 200 AS level, score
+                round((player_elo - opp_elo) / 20) AS gap, player_elo // 200 AS level, score,
+                (player_elo >= 1400)::INT + (player_elo >= 1800)::INT + (player_elo >= 2200)::INT
+                    AS rating
             FROM sides
         ), scored AS (
             SELECT *, 100 * (score - avg(score) OVER (PARTITION BY black, gap, level)) AS points
             FROM played
         )
-        SELECT s.* EXCLUDE (game_id, half, gap, level, score, points),
+        SELECT s.* EXCLUDE (game_id, half, gap, score, points),
             s.half::INT AS half, s.points::FLOAT AS points,
             b.* EXCLUDE (game_id, rooks15, kings15)
         FROM scored s JOIN read_parquet('{boards}/*.parquet') b USING (game_id)
@@ -165,13 +168,13 @@ def number(key: np.ndarray, top: np.ndarray) -> np.ndarray:
     return np.where(top[order][at] == key, order[at], len(top)).astype(np.int16)
 
 
-def material(table: pl.DataFrame) -> np.ndarray:
-    """How far ahead the player is after move 10."""
+def material(table: pl.DataFrame, time: int = 10) -> np.ndarray:
+    """How far ahead the player is after this move."""
     black = table["black"].to_numpy()
-    white, other = (table[f"{x}10"].to_numpy() for x in ("white", "black"))
+    white, other = (table[f"{x}{time}"].to_numpy() for x in ("white", "black"))
     out = np.zeros(len(table), dtype=np.int16)
     for kind, worth in VALUE.items():
-        here = table[f"{kind}10"].to_numpy()
+        here = table[f"{kind}{time}"].to_numpy()
         ahead = np.bitwise_count(here & white).astype(int) - np.bitwise_count(here & other)
         out += (worth * ahead).astype(np.int16)
     return np.where(black, -out, out)
@@ -238,6 +241,130 @@ def explained(table: pl.DataFrame, setups: dict[str, np.ndarray]) -> dict[str, d
                 np.concatenate([n[:, :groups], n[:, groups:].sum(axis=1, keepdims=True)], axis=1),
             )
             out[name][groups] = (base - left(*cut)) / total
+    return out
+
+
+def alike(table: pl.DataFrame, *by: str) -> pl.DataFrame:
+    """How alike the plans of two games with the same `by` are, for each that has two."""
+    there = np.flatnonzero(table["white20"].is_not_null().to_numpy())
+    some = table[there].with_columns(cell=pl.struct(by).rank("dense"), row=pl.int_range(pl.len()))
+    some = some.with_columns(n=pl.len().over("cell")).filter(pl.col("n") > 1).sort("cell")
+    cell = some["cell"].to_numpy()
+    new = np.flatnonzero(np.diff(cell)) + 1
+    near = np.searchsorted(new, np.arange(CHUNK, len(cell), CHUNK))
+    cuts = sorted({0, len(cell), *(int(new[i]) for i in near if i < len(new))})
+    out = []
+    for start, end in pairwise(cuts):
+        part = some[start:end]
+        _, here = np.unique(cell[start:end], return_inverse=True)
+        x = bits(part, 20, MOVED, True) & ~bits(part, 10, MOVED, True) & 1
+        x = x.astype(np.float32)
+        size = np.sqrt(x.sum(axis=1, keepdims=True))
+        sums = into(here, int(here.max()) + 1) @ (x / np.maximum(size, 1))
+        n = np.bincount(here).astype(float)
+        own = np.bincount(here, weights=size[:, 0] > 0)  # each game with itself
+        like = ((sums.astype(float) ** 2).sum(axis=1) - own) / (n * (n - 1))
+        first = np.unique(here, return_index=True)[1]
+        out.append(part[first].select(*by).with_columns(n=pl.Series(n), like=pl.Series(like)))
+    return pl.concat(out)
+
+
+def likeness(table: pl.DataFrame) -> float:
+    """How alike the plans of any two games are."""
+    return float(alike(table.with_columns(one=pl.lit(0)), "one")["like"][0])
+
+
+def habits(table: pl.DataFrame, among: str) -> pl.DataFrame:
+    """For each player, how alike two of their games with the same `among` are, and two of others.
+
+    The others have the same rating, and count as often as the player has such games.
+    """
+    pairs = pl.col("n") * (pl.col("n") - 1)
+    cell = ["black", among, "level"]
+    mine = alike(table, "player", *cell).with_columns(pairs=pairs, sum=pairs * pl.col("like"))
+    every = alike(table, *cell).with_columns(pairs=pairs, sum=pairs * pl.col("like"))
+    own = mine.group_by(cell).agg(pl.col("pairs", "sum").sum())
+    others = every.join(own, on=cell, suffix=" own").select(
+        *cell, left=pl.col("pairs") - pl.col("pairs own"), less=pl.col("sum") - pl.col("sum own")
+    )
+    others = others.filter(pl.col("left") > 0).with_columns(others=pl.col("less") / pl.col("left"))
+    both = mine.join(others, on=cell)
+    found = both.group_by("player").agg(
+        pl.col("n").sum(),
+        ((pl.col("like") * pl.col("n")).sum() / pl.col("n").sum()).alias("one player"),
+        ((pl.col("others") * pl.col("n")).sum() / pl.col("n").sum()).alias("different players"),
+    )
+    return found.with_columns(
+        (pl.col("one player") - pl.col("different players")).alias("the difference")
+    )
+
+
+def average(like: np.ndarray, n: np.ndarray) -> tuple[float, float]:
+    """The average of groups of games, each by its size, and the standard error."""
+    mean = float(np.average(like, weights=n))
+    return mean, float(np.sqrt((n**2 * (like - mean) ** 2).sum()) / n.sum())
+
+
+def claims(table: pl.DataFrame, groups: int) -> pl.DataFrame:
+    """Whether players have plans of their own, better ones clearer ones, and whether they pay."""
+    table = table.filter(pl.col("setup") < groups)  # the rest is not one setup
+    rows = []
+
+    def add(claim: str, what: str, half: str, found: tuple[float, float], games: int) -> None:
+        row = {"claim": claim, "what": what, "half": half, "value": found[0], "error": found[1]}
+        rows.append(row | {"games": games})
+
+    for name, part in (("A", table.filter(half=0)), ("B", table.filter(half=1)), ("both", table)):
+        add("2", "any two games", name, (likeness(part), float("nan")), len(part))
+        for what, among in (("setup", "setup"), ("squares of the pieces", "exact")):
+            own = habits(part, among)
+            n = own["n"].to_numpy()
+            for who in ("one player", "different players", "the difference"):
+                like = average(own[who].to_numpy(), n)
+                add("2", f"{who}, same {what}", name, like, int(n.sum()))
+        for i, rating in enumerate(RATINGS):
+            some = part.filter(rating=i)
+            base = likeness(some)
+            found = alike(some, "setup")
+            n = found["n"].to_numpy()
+            mean = float(np.average(found["like"].to_numpy(), weights=n))
+            add("3", rating, name, (mean - base, float("nan")), int(n.sum()))
+            add("3", f"{rating}, any two games", name, (base, float("nan")), int(n.sum()))
+    level = table.filter(pl.col("white20").is_not_null(), ahead=0)
+    level = level.filter(pl.Series(material(level, 20) == 0))
+    level = level.with_columns(close=pl.Series(closeness(table, level, groups)))
+    count = np.zeros(len(level))
+    for at, went in moved(level):
+        count[at] = went.sum(axis=1)
+    level = level.with_columns(moves=pl.Series(count))
+    spread = float(level["close"].std())  # pyright: ignore[reportArgumentType]
+    for name, part in (("A", level.filter(half=0)), ("B", level.filter(half=1)), ("both", level)):
+        setup = part["setup"].to_numpy()
+        close, moves = part["close"].to_numpy() / spread, part["moves"].to_numpy()
+
+        def x(use: np.ndarray, close=close, moves=moves, setup=setup) -> np.ndarray:
+            counts = np.stack([close[use], moves[use], moves[use] ** 2], axis=1)
+            return np.hstack([counts, dummies(setup[use], groups)])
+
+        beta, cov = regress(part["points"].to_numpy().astype(float), x, person(part))
+        found = float(beta[0]), float(np.sqrt(cov[0, 0]))
+        add("4", "points for a standard deviation closer", name, found, len(part))
+    return pl.DataFrame(rows)
+
+
+def closeness(table: pl.DataFrame, some: pl.DataFrame, groups: int) -> np.ndarray:
+    """How alike each game is to the average plan of its setup among the other half's players."""
+    half = table["half"].to_numpy()
+    sums = np.zeros((2 * groups, 64 * len(MOVED)))
+    setup = table["setup"].to_numpy()
+    for rows, x in moved(table):
+        sums += into(setup[rows] + groups * half[rows], 2 * groups) @ x
+    sums /= np.maximum(np.sqrt((sums**2).sum(axis=1, keepdims=True)), 1e-9)
+    other = some["setup"].to_numpy() + groups * (1 - some["half"].to_numpy())
+    out = np.zeros(len(some))
+    for rows, x in moved(some):
+        size = np.sqrt(x.sum(axis=1))
+        out[rows] = (x * sums[other[rows]]).sum(axis=1) / np.maximum(size, 1)
     return out
 
 
@@ -551,6 +678,8 @@ def main() -> None:
             found = describe(table, what, folder).select("key", "setup", "other")
             found.write_parquet(args.folder / f"{folder.name}.parquet")
         table = table.with_columns(ahead=pl.Series(material(table)))
+        exact = [pl.Series(seen(table, 10, kind, True)).alias(kind) for kind in MOVED]
+        table = table.with_columns(exact=pl.select(pl.struct(exact).hash()).to_series())
         late = [name for name in table.columns if name.endswith("15")]
         table.drop("timestamp", "opening4", *late).write_parquet(args.folder / "table.parquet")
     else:
@@ -565,6 +694,7 @@ def main() -> None:
             rows |= {f"level {name}": column for name, column in level.items()}
             pl.DataFrame(rows).write_csv(out / "value.csv", float_precision=3)
             experience(some, groups + 1).write_csv(out / "experience.csv", float_precision=4)
+            claims(some, groups).write_csv(out / "claims.csv", float_precision=5)
             openings(some).write_csv(out / "named.csv", float_precision=3)
 
 
