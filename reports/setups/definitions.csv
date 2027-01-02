@@ -1,0 +1,8 @@
+definition,24 setups,48 setups,96 setups,in 24,in 48,in 96,chosen
+"opening, 2 moves",0.0016,0.0020,0.0026,0.3828,0.4849,0.5925,false
+"opening, 4 moves",0.0006,0.0008,0.0011,0.0505,0.0739,0.1048,false
+own pawns,0.0067,0.0096,0.0128,0.4889,0.6365,0.7802,false
+own pawns and bishops,0.0016,0.0026,0.0042,0.0651,0.1051,0.1673,false
+own pieces,0.0104,0.0104,0.0104,1.0000,1.0000,1.0000,true
+both sides' pawns,0.0022,0.0032,0.0044,0.1049,0.1523,0.2113,false
+"every piece of both sides, linear",0.0593,,,,,,

@@ -1,0 +1,10 @@
+what,kind,explained,error
+opening,alone,-0.0006646,0.0000870
+pawns,alone,-0.0003595,0.0000997
+motifs,alone,0.0044937,0.0002115
+all,together,0.0033601,0.0002369
+opening,adds to the others,-0.0006967,0.0000825
+pawns,adds to the others,-0.0004750,0.0000942
+motifs,adds to the others,0.0044498,0.0002031
+pawns and motifs,adds to the opening,0.0040247,0.0002223
+the difference,"",0.0047214,0.0002438

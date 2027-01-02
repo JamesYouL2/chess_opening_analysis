@@ -450,6 +450,13 @@ def measure(table: pl.DataFrame, out: Path) -> None:
         np.hstack([mine[fair], theirs[fair]]),
     )
     found.write_csv(out / "proxy.csv", float_precision=7)
+    # A harder test: few groups, which cost the opening less, and only what came early.
+    found = proxy(
+        table.filter(even),
+        {"opening": places[f"first two moves, {MOST[0]}"][fair], "pawns": setup[fair]},
+        np.hstack([flags(masks["early"][fair]), flags(masks["their early"][fair])]),
+    )
+    found.write_csv(out / "proxy-early.csv", float_precision=7)
 
     early, late = flags(masks["early"]), flags(masks["late"])  # claim 5
     usual = rates(late, cell)
@@ -516,6 +523,7 @@ COMBINED = {
     "motifs.csv": ["motif"],
     "follow.csv": ["first", "then"],
     "proxy.csv": ["what", "kind"],
+    "proxy-early.csv": ["what", "kind"],
     "openings-motifs.csv": ["part", "opening", "motif"],
     "own-pawns/claims.csv": ["claim", "what", "half"],
     "own-pawns/named.csv": ["part", "opening"],
