@@ -127,7 +127,9 @@ def sample(games: str, size: int, folder: Path) -> pl.DataFrame:
             any_value({plans.OPENINGS}) FILTER (black) AS black_named
         FROM named GROUP BY game_id ORDER BY game_id
         ) TO '{folder}/sample.parquet' (FORMAT parquet)""")
-    return pl.read_parquet(folder / "sample.parquet")
+    table = pl.read_parquet(folder / "sample.parquet")
+    (folder / "sample.parquet").unlink()
+    return table
 
 
 def record(games: str, size: int, out: Path, processes: int) -> None:

@@ -82,13 +82,13 @@ def test_rows_of_a_game_have_the_clocks_of_both_sides() -> None:
 SIGN, GOOD, HUMAN = worth.NAMES[:3]  # only follows a good position; a good move; good for people
 
 
-def make_up(seed: int, noise: float = 0) -> pl.DataFrame:
+def make_up(seed: int, noise: float = 0, n: int = 12_000) -> pl.DataFrame:
     """Games where motifs are known to do nothing, to be good moves or to help only people.
 
     `noise` is how far Stockfish is off, in pawns.
     """
     chance = np.random.default_rng(seed)
-    n, bits = 12_000, [motifs.BIT[x] for x in (SIGN, GOOD, HUMAN)]
+    bits = [motifs.BIT[x] for x in (SIGN, GOOD, HUMAN)]
     plies = range(motifs.START, motifs.END + 1)
     pawns, hidden = chance.normal(0, 1, n), np.zeros(n)
     could = np.array([chance.random(n) < 0.4 for _ in bits])
@@ -180,8 +180,10 @@ def test_moves_are_compared_with_others_that_cost_as_much(found: dict[str, pl.Da
     assert (everyone[worth.BEYOND].to_numpy() > 1).all()  # from the one that helps people
 
 
-def test_quiet_moves_only(found: dict[str, pl.DataFrame]) -> None:
-    loud = make_up(5, 0.2).with_columns(takes=pl.col("ply") < 25)
+def test_quiet_moves_only() -> None:
+    table = make_up(5, 0.2, n=1500)
+    found = worth.played(worth.expected(table))
+    loud = table.with_columns(takes=pl.col("ply") < 25)
     quiet = worth.estimate(loud, [(SIGN, GOOD)], quiet=True)
     assert set(quiet) == {"played", "allowed"}
-    assert (quiet["played"]["positions"] < found["played"]["positions"]).all()
+    assert (quiet["played"]["positions"] < found["positions"]).all()
