@@ -120,3 +120,15 @@ def test_what_is_put_into_made_up_games_is_found(tmp_path) -> None:
     assert found["minority attack"]["worth both"] == pytest.approx(6, abs=1.5)
     follows = pl.read_csv(tmp_path / "follow.csv").filter("holds")
     assert follows.select("first", "then").rows() == [("rook to an open file", "rook to the 7th")]
+
+
+def test_blocks_of_players_are_averaged(tmp_path) -> None:
+    for i, value in enumerate((1.0, 3.0)):
+        (tmp_path / str(i)).mkdir()
+        pl.DataFrame({"motif": ["a", "b"], "worth": [value, 5.0]}).write_csv(
+            tmp_path / str(i) / "x.csv"
+        )
+    motifs.combine([tmp_path / "0", tmp_path / "1"], tmp_path, {"x.csv": ["motif"]})
+    found = pl.read_csv(tmp_path / "x.csv")
+    assert found["worth"].to_list() == [2, 5]
+    assert found["worth spread"].to_list() == [1, 0]

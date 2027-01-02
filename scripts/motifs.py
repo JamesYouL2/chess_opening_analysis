@@ -439,6 +439,33 @@ def measure(table: pl.DataFrame, out: Path) -> None:
     pl.DataFrame(found).write_csv(out / "openings-motifs.csv", float_precision=4)
 
 
+def combine(parts: list[Path], out: Path, names: dict[str, list[str]]) -> None:
+    """The average of each table over separate blocks of players, and its standard error.
+
+    `names` are the columns of each table that say what a row is.
+    """
+    for name, by in names.items():
+        tables = [pl.read_csv(part / name, infer_schema_length=None) for part in parts]
+        every = pl.concat(tables, how="vertical_relaxed")
+        numbers = [x for x in every.columns if every[x].dtype.is_numeric() and x not in by]
+        found = every.group_by(by, maintain_order=True).agg(
+            *(pl.col(x).mean() for x in numbers),
+            *((pl.col(x).std() / pl.len() ** 0.5).alias(f"{x} spread") for x in numbers),
+            blocks=pl.len(),
+        )
+        found.write_csv(out / name, float_precision=5)
+
+
+COMBINED = {
+    "motifs.csv": ["motif"],
+    "follow.csv": ["first", "then"],
+    "openings-motifs.csv": ["part", "opening", "motif"],
+    "own-pawns/claims.csv": ["claim", "what", "half"],
+    "own-pawns/named.csv": ["part", "opening"],
+    "own-pawns/experience.csv": ["half", "a doubling of"],
+}
+
+
 def spread(rest: np.ndarray, player: np.ndarray) -> np.ndarray:
     """The variance of the averages, as several games of one player are not independent."""
     _, who = np.unique(player, return_inverse=True)
@@ -448,17 +475,22 @@ def spread(rest: np.ndarray, player: np.ndarray) -> np.ndarray:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["record", "measure"])
+    parser.add_argument("step", choices=["record", "measure", "combine"])
     parser.add_argument("--games", default="data/games/month=2025-06/*.parquet")
     parser.add_argument("--motifs", type=Path, default=Path("data/motifs"))
     parser.add_argument("--processes", type=int, default=5)
     parser.add_argument("--files", type=int)
     parser.add_argument("--folder", type=Path, default=Path("data/setups"))
+    parser.add_argument("--parts", type=Path, help="folder with a folder for each block")
     parser.add_argument("--out", type=Path, default=Path("reports/setups"))
     args = parser.parse_args()
     if args.step == "record":
         record(args.games, args.motifs, args.processes, args.files)
+    elif args.step == "combine":
+        (args.out / "own-pawns").mkdir(parents=True, exist_ok=True)
+        combine(sorted(x for x in args.parts.iterdir() if x.is_dir()), args.out, COMBINED)
     else:
+        args.out.mkdir(parents=True, exist_ok=True)
         measure(load(args.folder, args.motifs), args.out)
 
 

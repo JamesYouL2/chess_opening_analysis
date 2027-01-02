@@ -63,8 +63,9 @@ OPENINGS = """CASE
         ELSE 'other' END END"""
 
 
-def load(games: str, boards: Path, folder: Path) -> pl.DataFrame:
-    """One row per sampled player and game, in the order that they were played."""
+def load(games: str, boards: Path, folder: Path, block: str = "1/1") -> pl.DataFrame:
+    """One row per player and game, in the order played. A block is a part of the players."""
+    index, blocks = map(int, block.split("/"))
     con = duckdb.connect()
     con.execute("SET memory_limit='2GB'")
     con.execute(f"SET temp_directory='{folder}'")
@@ -75,6 +76,7 @@ def load(games: str, boards: Path, folder: Path) -> pl.DataFrame:
                 string_split(replace(left(moves, 120), '+', ''), ' ')[:12] AS f
             FROM read_parquet('{games}')
             WHERE abs(player_elo - opp_elo) <= {GAP} AND n_plies >= 20
+                AND hash(player) // 2 % {blocks} = {index - 1}
         ), sides AS (
             SELECT *, CASE WHEN black THEN f[2:12:2] ELSE f[1:12:2] END AS m,
                 CASE WHEN black THEN f[1:12:2] ELSE f[2:12:2] END AS o
@@ -674,14 +676,17 @@ def main() -> None:
     parser.add_argument("--folder", type=Path, default=Path("data/setups"))
     parser.add_argument("--out", type=Path, default=Path("reports/setups"))
     parser.add_argument("--setups", default="own-*", help="measure only this definition")
+    parser.add_argument("--only", help="use this definition, and do not look for the best")
+    parser.add_argument("--block", default="1/1", help="of the players, e.g. 2/4")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     args.folder.mkdir(parents=True, exist_ok=True)
     if args.step == "define":
-        table = load(args.games, args.boards, args.folder)
+        table = load(args.games, args.boards, args.folder, args.block)
         print(len(table), "games", flush=True)
-        best = define(table, args.out)
-        for what in dict.fromkeys(["own pawns", best]):  # the pawns as well, as they can be read
+        # The pawns are always used as well, as they can be read.
+        best = args.only or define(table, args.out)
+        for what in dict.fromkeys(["own pawns", best]):
             folder = args.out / what.replace(" ", "-")
             folder.mkdir(exist_ok=True)
             found = describe(table, what, folder).select("key", "setup", "other")

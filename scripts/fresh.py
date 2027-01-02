@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from datetime import datetime
+from functools import partial
 from itertools import batched, islice
 from multiprocessing import Pool
 from pathlib import Path
@@ -120,43 +121,56 @@ def plies(text: str, most: int) -> list[str]:
     return list(islice((x for x in tokens if x and x not in SCORES and x != "*"), most))
 
 
-def rows(game: str) -> list[tuple]:
-    """One row per player of a rated blitz game without bots that lasted 5 moves."""
+def rows(game: str, most: int = OPENING_PLIES) -> list[tuple]:
+    """One row per player of a rated blitz game without bots that lasted 5 moves.
+
+    With `most` above the opening, the moves up to there are kept as text, and `n_plies` counts no
+    further.
+    """
     if not game.startswith(("Rated Blitz ", "Blitz ")):
         return []
     head, _, body = game.partition("\n\n")
     tags = dict(_HEADER.findall(head))
     if tags["Result"] not in SCORES or "BOT" in (tags.get("WhiteTitle"), tags.get("BlackTitle")):
         return []
-    line = plies(body, OPENING_PLIES)
+    found = plies(body, most)
+    line = found[:OPENING_PLIES]
     if len(line) < OPENING_PLIES:
         return []
     score = SCORES[tags["Result"]]
     white, black = int(tags["WhiteElo"]), int(tags["BlackElo"])
     name = tags["Site"].rpartition("/")[2]
     at = datetime.strptime(f"{tags['UTCDate']} {tags['UTCTime']}", "%Y.%m.%d %H:%M:%S")
+    last = (" ".join(found), len(found)) if most > OPENING_PLIES else (None,)
     return [
-        (name, tags["White"], "white", white, black, score, at, line, None),
-        (name, tags["Black"], "black", black, white, 1 - score, at, line, None),
+        (name, tags["White"], "white", white, black, score, at, line, *last),
+        (name, tags["Black"], "black", black, white, 1 - score, at, line, *last),
     ]
 
 
-def parse(frame: bytes) -> tuple[bytes, list[tuple], bytes]:
+def parse(frame: bytes, most: int = OPENING_PLIES) -> tuple[bytes, list[tuple], bytes]:
     """The rows of the whole games in a frame, and the pieces of games at its two ends."""
     text = zstandard.ZstdDecompressor().decompressobj().decompress(frame)
     first, last = text.find(GAME), text.rfind(GAME)
     if first < 0:
         return text, [], b""
     games = text[first + len(GAME) : last].decode().split(GAME.decode()) if last > first else []
-    return text[:first], [row for game in games for row in rows(game)], text[last:]
+    return text[:first], [row for game in games for row in rows(game, most)], text[last:]
 
 
-def joined(pieces: bytes) -> list[tuple]:
+def joined(pieces: bytes, most: int = OPENING_PLIES) -> list[tuple]:
     """The rows of the games in pieces that belong together."""
-    return [row for game in pieces.decode().split(GAME.decode())[1:] for row in rows(game)]
+    return [row for game in pieces.decode().split(GAME.decode())[1:] for row in rows(game, most)]
 
 
-def lichess(month: str, share: float, part: tuple[int, int], out: Path, processes: int) -> None:
+def lichess(
+    month: str,
+    share: float,
+    part: tuple[int, int],
+    out: Path,
+    processes: int,
+    most: int = OPENING_PLIES,
+) -> None:
     """Games of the first `share` of a month's file, or part `i` of `n` of that.
 
     A game that spans two parts is left out.
@@ -174,13 +188,14 @@ def lichess(month: str, share: float, part: tuple[int, int], out: Path, processe
     def write() -> None:
         nonlocal batch, files, total
         name = out / f"{month}-{index}-{files:03}.parquet"
-        pl.DataFrame(batch, schema=SCHEMA, orient="row").write_parquet(name)
+        schema = SCHEMA | ({"n_plies": pl.Int16} if most > OPENING_PLIES else {})
+        pl.DataFrame(batch, schema=schema, orient="row").write_parquet(name)
         files, total, batch = files + 1, total + len(batch), []
 
     with Pool(processes) as pool:
         for group in batched(frames(url, start, end, size), 4 * processes, strict=False):
-            for first, found, last in pool.map(parse, group, 1):
-                batch += joined(left + first) + found if left else found
+            for first, found, last in pool.map(partial(parse, most=most), group, 1):
+                batch += joined(left + first, most) + found if left else found
                 left = last if last else left + first
             if len(batch) > 1_000_000:
                 write()
@@ -289,6 +304,7 @@ def main() -> None:
     parser.add_argument("--month", help="e.g. 2026-11")
     parser.add_argument("--share", type=float, default=0.25, help="of the month's file")
     parser.add_argument("--part", default="1/1")
+    parser.add_argument("--moves", type=int, default=OPENING_PLIES, help="half-moves to keep")
     parser.add_argument("--processes", type=int, default=4)
     parser.add_argument("--raw", type=Path, default=Path("data/raw/broadcasts"))
     parser.add_argument("--lines", type=Path, help="folder with the results of `lines`")
@@ -298,7 +314,8 @@ def main() -> None:
     match args.step:
         case "lichess":
             index, parts = map(int, args.part.split("/"))
-            lichess(args.month, args.share, (index, parts), args.out, args.processes)
+            part = index, parts
+            lichess(args.month, args.share, part, args.out, args.processes, args.moves)
         case "broadcasts":
             broadcasts(args.raw, args.out, args.processes)
         case "explorer":
