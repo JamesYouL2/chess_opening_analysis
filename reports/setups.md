@@ -113,3 +113,34 @@ were plans. If there are, four things should hold, and each can fail:
   changed before it was used on real ones. It is also given for games where the side's own pieces and pawns stand on exactly the same
   squares after move 10, so that a habit in the opening is not taken for one in the plan.
 - Games that were over by move 20 are not used for the plans.
+
+## Plans as motifs
+
+Written before any motif was counted, and before the results of the four claims above had been looked at.
+
+Squares may be the wrong thing to compare, as the same idea can be carried out on other squares. So plans are also measured as *motifs*: things
+that a side does and that chess books have names for. Each is a rule in `scripts/motifs.py` that is met or not by a move. The list follows the
+themes of the Strategic Test Suite (undermining, open files, outposts, advancing the pawns of either wing, simplification) and
+common books. It was not chosen by results.
+
+| Kind | Motifs |
+| --- | --- |
+| Pawns | break in the center, on the queenside, on the kingside; minority attack; queenside expansion; pawn storm against a king on the other side; advance in front of the own king; new passed pawn |
+| Pieces | knight outpost; knight rerouted; rook to an open file, to a half-open file, to the 7th rank; rook lift; heavy pieces doubled; fianchetto; queen and bishop battery at the king; three pieces aimed at the king; castling |
+| Trades | queens; bishop for knight; knight for bishop; doubling the other side's pawns |
+
+Each side's moves 11 to 20 are checked. A *plan* is then a set of motifs that the position suggests and that follow each other. The claims are the same,
+and two more can be asked:
+
+| Claim | Measure | It holds if |
+| --- | --- | --- |
+| 1. The position suggests the motif | Share of the variance explained in the other half's games, by the first moves, by a side's own pawns and by both sides' pawns (the 24 and the 500 most common) | it is above 5% for a motif; the average is what matters |
+| 2. Players have motifs of their own | How much more alike two games of one player are than two games of others with the same pawns, rating and color | it is above zero in both halves |
+| 3. Better players use other motifs | How often players rated 2200 and above use each, against those below 1400, with the same pawns | both halves agree and the 5% false discovery rate is met |
+| 4. Motifs pay | Points with a motif against the same player's games without it, all motifs of both sides at once, with both sides' pawns held equal | the same |
+| 5. Motifs follow each other | How often a motif comes in moves 16 to 20 if another came in moves 11 to 15, against what the pawns and the rating suggest | at least 1.25 times as often, in both halves |
+| 6. Openings have motifs | How often each named opening leads to each motif, against the other openings of the same kind | described only |
+
+- Claims 1 to 4 and 6 use games that lasted 20 moves, and claim 4 only those with level material after moves 10 and 20, as above. It has the same weakness: a
+  motif may show that things were going well already.
+- Motifs are found by rules, so some are missed and some are accidents. That makes all the differences look smaller than they are.
