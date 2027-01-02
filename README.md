@@ -48,6 +48,9 @@ move trees, and a comparison of your own openings with the best moves.
   the page now has that one. Leaving out all moves that under 5% play costs 0.2 to 0.4 points. ([common](reports/common.md))
 - **Surprise explains about a fifth of the edge of less common moves,** and time saved on the clock
   perhaps a quarter. The two overlap. ([surprise](reports/surprise.md), [clock](reports/clock.md))
+- **Plans can be measured, but they are faint.** Players have plans of their own, and better players have clearer
+  ones. In level games the opening says nothing measurable about who wins, and motifs such as outposts and rooks on
+  open files say a little. This held up in new games. ([setups](reports/setups.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
   ([theory](reports/theory.md), [learning](reports/learning.md))
 
@@ -87,6 +90,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [surprise](reports/surprise.md) | Do less common moves score well because they surprise? |
 | [clock](reports/clock.md) | Do the better openings work by saving time? |
 | [form](reports/form.md) | Do openings only look good because of when people play them? |
+| [setups](reports/setups.md) | What are setups and plans, do they matter, and are openings only a proxy for them? |
 | [theory](reports/theory.md) | Do openings with less theory score better? |
 | [learning](reports/learning.md) | Which openings teach the most? |
 
@@ -151,6 +155,8 @@ ones are in `reports/`.
 | [strong](.github/workflows/strong.yml) | Repertoires for players rated 2200 and up, about 20 minutes |
 | [common](.github/workflows/common.yml) | The repertoires against more common moves, about 10 minutes |
 | [swap](.github/workflows/swap.yml) | The repertoires on the page, with common moves where rare ones are not clearly better, about 15 minutes |
+| [setups](.github/workflows/setups.yml) | The named openings as repertoires, such as the London against the Queen's Gambit |
+| [motifs](.github/workflows/motifs.yml) | Plans and motifs in a later month; reading the games takes almost 3 hours, the rest 6 minutes |
 
 ### The page
 

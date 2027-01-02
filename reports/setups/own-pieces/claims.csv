@@ -1,0 +1,49 @@
+claim,what,half,value,error,games
+2,any two games,A,0.05591,NaN,1972557
+2,"one player, same setup",A,0.08341,0.00030,1463465
+2,"different players, same setup",A,0.06656,0.00009,1463465
+2,"the difference, same setup",A,0.01685,0.00027,1463465
+2,"one player, same squares of the pieces",A,0.16911,0.00149,75699
+2,"different players, same squares of the pieces",A,0.13439,0.00098,75699
+2,"the difference, same squares of the pieces",A,0.03473,0.00111,75699
+3,below 1400,A,0.00707,NaN,434000
+3,"below 1400, any two games",A,0.05231,NaN,434000
+3,1400 to 1800,A,0.00929,NaN,653599
+3,"1400 to 1800, any two games",A,0.05680,NaN,653599
+3,1800 to 2200,A,0.01089,NaN,500445
+3,"1800 to 2200, any two games",A,0.05891,NaN,500445
+3,2200 and above,A,0.01184,NaN,91016
+3,"2200 and above, any two games",A,0.06113,NaN,91016
+2,any two games,B,0.05579,NaN,1996705
+2,"one player, same setup",B,0.08366,0.00032,1483717
+2,"different players, same setup",B,0.06636,0.00009,1483717
+2,"the difference, same setup",B,0.01729,0.00029,1483717
+2,"one player, same squares of the pieces",B,0.16742,0.00169,79338
+2,"different players, same squares of the pieces",B,0.13337,0.00118,79338
+2,"the difference, same squares of the pieces",B,0.03405,0.00102,79338
+3,below 1400,B,0.00720,NaN,419148
+3,"below 1400, any two games",B,0.05182,NaN,419148
+3,1400 to 1800,B,0.00909,NaN,690064
+3,"1400 to 1800, any two games",B,0.05650,NaN,690064
+3,1800 to 2200,B,0.01089,NaN,519806
+3,"1800 to 2200, any two games",B,0.05905,NaN,519806
+3,2200 and above,B,0.01199,NaN,72888
+3,"2200 and above, any two games",B,0.06170,NaN,72888
+2,any two games,both,0.05585,NaN,3969262
+2,"one player, same setup",both,0.08353,0.00022,2947239
+2,"different players, same setup",both,0.06646,0.00006,2947239
+2,"the difference, same setup",both,0.01708,0.00020,2947239
+2,"one player, same squares of the pieces",both,0.16919,0.00113,177089
+2,"different players, same squares of the pieces",both,0.13416,0.00071,177089
+2,"the difference, same squares of the pieces",both,0.03503,0.00075,177089
+3,below 1400,both,0.00712,NaN,853148
+3,"below 1400, any two games",both,0.05206,NaN,853148
+3,1400 to 1800,both,0.00918,NaN,1343663
+3,"1400 to 1800, any two games",both,0.05665,NaN,1343663
+3,1800 to 2200,both,0.01087,NaN,1020251
+3,"1800 to 2200, any two games",both,0.05898,NaN,1020251
+3,2200 and above,both,0.01186,NaN,163904
+3,"2200 and above, any two games",both,0.06137,NaN,163904
+4,points for a standard deviation closer,A,-0.00843,0.09946,412832
+4,points for a standard deviation closer,B,0.02136,0.09809,420452
+4,points for a standard deviation closer,both,0.00697,0.06985,833284

@@ -1,0 +1,10 @@
+what,kind,explained,error,explained spread,error spread,blocks
+opening,alone,-0.00078,0.00011,0.00004,0.00000,6
+pawns,alone,-0.00048,0.00010,0.00004,0.00001,6
+motifs,alone,0.00448,0.00021,0.00011,0.00001,6
+all,together,0.00309,0.00027,0.00012,0.00001,6
+opening,adds to the others,-0.00086,0.00011,0.00004,0.00000,6
+pawns,adds to the others,-0.00060,0.00009,0.00003,0.00000,6
+motifs,adds to the others,0.00444,0.00021,0.00012,0.00001,6
+pawns and motifs,adds to the opening,0.00387,0.00024,0.00011,0.00001,6
+the difference,"",0.00473,0.00025,0.00011,0.00001,6

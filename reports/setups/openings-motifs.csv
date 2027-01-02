@@ -1,0 +1,599 @@
+part,opening,games,motif,how often,times
+White's first move,Nf3,59699,central break,0.2342,1.1857
+White's first move,Nf3,59699,queenside break,0.0903,1.1401
+White's first move,Nf3,59699,kingside break,0.0568,0.7952
+White's first move,Nf3,59699,minority attack,0.0201,1.5602
+White's first move,Nf3,59699,queenside expansion,0.2033,1.2657
+White's first move,Nf3,59699,pawn storm,0.0951,0.8171
+White's first move,Nf3,59699,advance in front of the king,0.1955,1.1466
+White's first move,Nf3,59699,passed pawn,0.1617,0.9457
+White's first move,Nf3,59699,knight outpost,0.1094,1.0692
+White's first move,Nf3,59699,knight rerouted,0.3425,1.0004
+White's first move,Nf3,59699,rook to an open file,0.2322,1.0239
+White's first move,Nf3,59699,rook to a half-open file,0.2075,0.9969
+White's first move,Nf3,59699,rook to the 7th,0.0348,0.9101
+White's first move,Nf3,59699,rook lift,0.0914,0.9234
+White's first move,Nf3,59699,heavy pieces doubled,0.1370,0.9599
+White's first move,Nf3,59699,fianchetto,0.0997,1.8195
+White's first move,Nf3,59699,battery at the king,0.0586,0.9499
+White's first move,Nf3,59699,three pieces at the king,0.0474,0.6871
+White's first move,Nf3,59699,castling,0.2604,0.8149
+White's first move,Nf3,59699,queens traded,0.0693,0.9507
+White's first move,Nf3,59699,bishop for knight,0.1702,0.9475
+White's first move,Nf3,59699,knight for bishop,0.1027,1.1392
+White's first move,Nf3,59699,pawns doubled,0.1447,0.9855
+White's first move,c4,55050,central break,0.2252,1.1400
+White's first move,c4,55050,queenside break,0.1027,1.2967
+White's first move,c4,55050,kingside break,0.0544,0.7626
+White's first move,c4,55050,minority attack,0.0419,3.2501
+White's first move,c4,55050,queenside expansion,0.2322,1.4454
+White's first move,c4,55050,pawn storm,0.0791,0.6795
+White's first move,c4,55050,advance in front of the king,0.2072,1.2157
+White's first move,c4,55050,passed pawn,0.1735,1.0144
+White's first move,c4,55050,knight outpost,0.1310,1.2801
+White's first move,c4,55050,knight rerouted,0.3040,0.8880
+White's first move,c4,55050,rook to an open file,0.2354,1.0382
+White's first move,c4,55050,rook to a half-open file,0.2106,1.0120
+White's first move,c4,55050,rook to the 7th,0.0320,0.8376
+White's first move,c4,55050,rook lift,0.0781,0.7888
+White's first move,c4,55050,heavy pieces doubled,0.1299,0.9100
+White's first move,c4,55050,fianchetto,0.1604,2.9276
+White's first move,c4,55050,battery at the king,0.0565,0.9158
+White's first move,c4,55050,three pieces at the king,0.0350,0.5075
+White's first move,c4,55050,castling,0.2927,0.9159
+White's first move,c4,55050,queens traded,0.0654,0.8970
+White's first move,c4,55050,bishop for knight,0.1639,0.9128
+White's first move,c4,55050,knight for bishop,0.1062,1.1784
+White's first move,c4,55050,pawns doubled,0.1445,0.9842
+White's first move,d4,431675,central break,0.1987,1.0060
+White's first move,d4,431675,queenside break,0.0817,1.0319
+White's first move,d4,431675,kingside break,0.0775,1.0854
+White's first move,d4,431675,minority attack,0.0212,1.6435
+White's first move,d4,431675,queenside expansion,0.1811,1.1278
+White's first move,d4,431675,pawn storm,0.1194,1.0257
+White's first move,d4,431675,advance in front of the king,0.1465,0.8596
+White's first move,d4,431675,passed pawn,0.1753,1.0252
+White's first move,d4,431675,knight outpost,0.1109,1.0840
+White's first move,d4,431675,knight rerouted,0.3199,0.9344
+White's first move,d4,431675,rook to an open file,0.2226,0.9819
+White's first move,d4,431675,rook to a half-open file,0.2096,1.0072
+White's first move,d4,431675,rook to the 7th,0.0375,0.9829
+White's first move,d4,431675,rook lift,0.0957,0.9661
+White's first move,d4,431675,heavy pieces doubled,0.1430,1.0016
+White's first move,d4,431675,fianchetto,0.0616,1.1249
+White's first move,d4,431675,battery at the king,0.0837,1.3578
+White's first move,d4,431675,three pieces at the king,0.0586,0.8499
+White's first move,d4,431675,castling,0.3845,1.2034
+White's first move,d4,431675,queens traded,0.0700,0.9598
+White's first move,d4,431675,bishop for knight,0.1723,0.9594
+White's first move,d4,431675,knight for bishop,0.0817,0.9066
+White's first move,d4,431675,pawns doubled,0.1500,1.0220
+White's first move,e4,1007530,central break,0.1857,0.9399
+White's first move,e4,1007530,queenside break,0.0760,0.9594
+White's first move,e4,1007530,kingside break,0.0692,0.9689
+White's first move,e4,1007530,minority attack,0.0073,0.5644
+White's first move,e4,1007530,queenside expansion,0.1436,0.8940
+White's first move,e4,1007530,pawn storm,0.1135,0.9751
+White's first move,e4,1007530,advance in front of the king,0.1781,1.0449
+White's first move,e4,1007530,passed pawn,0.1698,0.9929
+White's first move,e4,1007530,knight outpost,0.0967,0.9446
+White's first move,e4,1007530,knight rerouted,0.3488,1.0189
+White's first move,e4,1007530,rook to an open file,0.2354,1.0383
+White's first move,e4,1007530,rook to a half-open file,0.2145,1.0308
+White's first move,e4,1007530,rook to the 7th,0.0402,1.0524
+White's first move,e4,1007530,rook lift,0.1033,1.0428
+White's first move,e4,1007530,heavy pieces doubled,0.1482,1.0382
+White's first move,e4,1007530,fianchetto,0.0381,0.6952
+White's first move,e4,1007530,battery at the king,0.0554,0.8979
+White's first move,e4,1007530,three pieces at the king,0.0798,1.1572
+White's first move,e4,1007530,castling,0.3004,0.9399
+White's first move,e4,1007530,queens traded,0.0757,1.0379
+White's first move,e4,1007530,bishop for knight,0.1858,1.0347
+White's first move,e4,1007530,knight for bishop,0.0911,1.0105
+White's first move,e4,1007530,pawns doubled,0.1457,0.9924
+White's first move,other,135479,central break,0.2546,1.2890
+White's first move,other,135479,queenside break,0.0806,1.0179
+White's first move,other,135479,kingside break,0.0818,1.1455
+White's first move,other,135479,minority attack,0.0133,1.0281
+White's first move,other,135479,queenside expansion,0.1740,1.0830
+White's first move,other,135479,pawn storm,0.1529,1.3140
+White's first move,other,135479,advance in front of the king,0.1638,0.9610
+White's first move,other,135479,passed pawn,0.1694,0.9906
+White's first move,other,135479,knight outpost,0.1023,1.0002
+White's first move,other,135479,knight rerouted,0.3813,1.1136
+White's first move,other,135479,rook to an open file,0.1694,0.7469
+White's first move,other,135479,rook to a half-open file,0.1549,0.7446
+White's first move,other,135479,rook to the 7th,0.0294,0.7708
+White's first move,other,135479,rook lift,0.0901,0.9093
+White's first move,other,135479,heavy pieces doubled,0.1092,0.7649
+White's first move,other,135479,fianchetto,0.0945,1.7246
+White's first move,other,135479,battery at the king,0.0416,0.6755
+White's first move,other,135479,three pieces at the king,0.0446,0.6472
+White's first move,other,135479,castling,0.2923,0.9146
+White's first move,other,135479,queens traded,0.0664,0.9097
+White's first move,other,135479,bishop for knight,0.1670,0.9299
+White's first move,other,135479,knight for bishop,0.0978,1.0854
+White's first move,other,135479,pawns doubled,0.1467,0.9991
+White with 1.d4,Catalan: c4 and g3,9580,central break,0.2602,1.3096
+White with 1.d4,Catalan: c4 and g3,9580,queenside break,0.1033,1.2646
+White with 1.d4,Catalan: c4 and g3,9580,kingside break,0.0237,0.3058
+White with 1.d4,Catalan: c4 and g3,9580,minority attack,0.0364,1.7191
+White with 1.d4,Catalan: c4 and g3,9580,queenside expansion,0.2177,1.2020
+White with 1.d4,Catalan: c4 and g3,9580,pawn storm,0.0264,0.2212
+White with 1.d4,Catalan: c4 and g3,9580,advance in front of the king,0.1995,1.3614
+White with 1.d4,Catalan: c4 and g3,9580,passed pawn,0.1770,1.0098
+White with 1.d4,Catalan: c4 and g3,9580,knight outpost,0.1356,1.2224
+White with 1.d4,Catalan: c4 and g3,9580,knight rerouted,0.3286,1.0272
+White with 1.d4,Catalan: c4 and g3,9580,rook to an open file,0.2804,1.2594
+White with 1.d4,Catalan: c4 and g3,9580,rook to a half-open file,0.2472,1.1794
+White with 1.d4,Catalan: c4 and g3,9580,rook to the 7th,0.0377,1.0039
+White with 1.d4,Catalan: c4 and g3,9580,rook lift,0.0981,1.0256
+White with 1.d4,Catalan: c4 and g3,9580,heavy pieces doubled,0.1707,1.1939
+White with 1.d4,Catalan: c4 and g3,9580,fianchetto,0.1318,2.1389
+White with 1.d4,Catalan: c4 and g3,9580,battery at the king,0.0491,0.5861
+White with 1.d4,Catalan: c4 and g3,9580,three pieces at the king,0.0325,0.5541
+White with 1.d4,Catalan: c4 and g3,9580,castling,0.1382,0.3594
+White with 1.d4,Catalan: c4 and g3,9580,queens traded,0.0665,0.9497
+White with 1.d4,Catalan: c4 and g3,9580,bishop for knight,0.1562,0.9064
+White with 1.d4,Catalan: c4 and g3,9580,knight for bishop,0.1044,1.2776
+White with 1.d4,Catalan: c4 and g3,9580,pawns doubled,0.1276,0.8502
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,central break,0.2408,1.2120
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,queenside break,0.0519,0.6357
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,kingside break,0.1749,2.2566
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,minority attack,0.0039,0.1830
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,queenside expansion,0.1042,0.5751
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,pawn storm,0.2176,1.8225
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,advance in front of the king,0.1084,0.7399
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,passed pawn,0.1752,0.9993
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,knight outpost,0.0878,0.7917
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,knight rerouted,0.3040,0.9503
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,rook to an open file,0.1705,0.7658
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,rook to a half-open file,0.2052,0.9788
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,rook to the 7th,0.0436,1.1611
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,rook lift,0.1038,1.0846
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,heavy pieces doubled,0.1676,1.1726
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,fianchetto,0.0222,0.3604
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,battery at the king,0.0434,0.5182
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,three pieces at the king,0.0787,1.3436
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,castling,0.4336,1.1276
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,queens traded,0.0800,1.1423
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,bishop for knight,0.1616,0.9378
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,knight for bishop,0.0690,0.8444
+White with 1.d4,Jobava London: Bf4 and Nc3,24757,pawns doubled,0.1560,1.0401
+White with 1.d4,London: Bf4,82145,central break,0.2124,1.0690
+White with 1.d4,London: Bf4,82145,queenside break,0.0872,1.0675
+White with 1.d4,London: Bf4,82145,kingside break,0.0887,1.1453
+White with 1.d4,London: Bf4,82145,minority attack,0.0113,0.5337
+White with 1.d4,London: Bf4,82145,queenside expansion,0.1697,0.9368
+White with 1.d4,London: Bf4,82145,pawn storm,0.1492,1.2496
+White with 1.d4,London: Bf4,82145,advance in front of the king,0.1167,0.7962
+White with 1.d4,London: Bf4,82145,passed pawn,0.1553,0.8860
+White with 1.d4,London: Bf4,82145,knight outpost,0.1082,0.9759
+White with 1.d4,London: Bf4,82145,knight rerouted,0.3519,1.0999
+White with 1.d4,London: Bf4,82145,rook to an open file,0.1899,0.8529
+White with 1.d4,London: Bf4,82145,rook to a half-open file,0.2142,1.0222
+White with 1.d4,London: Bf4,82145,rook to the 7th,0.0402,1.0719
+White with 1.d4,London: Bf4,82145,rook lift,0.0870,0.9095
+White with 1.d4,London: Bf4,82145,heavy pieces doubled,0.1429,0.9996
+White with 1.d4,London: Bf4,82145,fianchetto,0.0099,0.1604
+White with 1.d4,London: Bf4,82145,battery at the king,0.0853,1.0187
+White with 1.d4,London: Bf4,82145,three pieces at the king,0.0601,1.0264
+White with 1.d4,London: Bf4,82145,castling,0.4551,1.1835
+White with 1.d4,London: Bf4,82145,queens traded,0.0696,0.9935
+White with 1.d4,London: Bf4,82145,bishop for knight,0.1669,0.9687
+White with 1.d4,London: Bf4,82145,knight for bishop,0.0770,0.9421
+White with 1.d4,London: Bf4,82145,pawns doubled,0.1798,1.1983
+White with 1.d4,Queen's Gambit: c4,162428,central break,0.1646,0.8282
+White with 1.d4,Queen's Gambit: c4,162428,queenside break,0.0847,1.0361
+White with 1.d4,Queen's Gambit: c4,162428,kingside break,0.0613,0.7913
+White with 1.d4,Queen's Gambit: c4,162428,minority attack,0.0371,1.7515
+White with 1.d4,Queen's Gambit: c4,162428,queenside expansion,0.2009,1.1091
+White with 1.d4,Queen's Gambit: c4,162428,pawn storm,0.0877,0.7347
+White with 1.d4,Queen's Gambit: c4,162428,advance in front of the king,0.1516,1.0349
+White with 1.d4,Queen's Gambit: c4,162428,passed pawn,0.1858,1.0598
+White with 1.d4,Queen's Gambit: c4,162428,knight outpost,0.1172,1.0565
+White with 1.d4,Queen's Gambit: c4,162428,knight rerouted,0.2856,0.8927
+White with 1.d4,Queen's Gambit: c4,162428,rook to an open file,0.2598,1.1668
+White with 1.d4,Queen's Gambit: c4,162428,rook to a half-open file,0.2236,1.0670
+White with 1.d4,Queen's Gambit: c4,162428,rook to the 7th,0.0380,1.0135
+White with 1.d4,Queen's Gambit: c4,162428,rook lift,0.0908,0.9492
+White with 1.d4,Queen's Gambit: c4,162428,heavy pieces doubled,0.1410,0.9863
+White with 1.d4,Queen's Gambit: c4,162428,fianchetto,0.0693,1.1246
+White with 1.d4,Queen's Gambit: c4,162428,battery at the king,0.1091,1.3032
+White with 1.d4,Queen's Gambit: c4,162428,three pieces at the king,0.0506,0.8637
+White with 1.d4,Queen's Gambit: c4,162428,castling,0.4355,1.1324
+White with 1.d4,Queen's Gambit: c4,162428,queens traded,0.0677,0.9670
+White with 1.d4,Queen's Gambit: c4,162428,bishop for knight,0.1753,1.0173
+White with 1.d4,Queen's Gambit: c4,162428,knight for bishop,0.0780,0.9546
+White with 1.d4,Queen's Gambit: c4,162428,pawns doubled,0.1262,0.8409
+White with 1.d4,other,152765,central break,0.2169,1.0918
+White with 1.d4,other,152765,queenside break,0.0791,0.9678
+White with 1.d4,other,152765,kingside break,0.0762,0.9837
+White with 1.d4,other,152765,minority attack,0.0114,0.5390
+White with 1.d4,other,152765,queenside expansion,0.1765,0.9742
+White with 1.d4,other,152765,pawn storm,0.1269,1.0634
+White with 1.d4,other,152765,advance in front of the king,0.1600,1.0919
+White with 1.d4,other,152765,passed pawn,0.1748,0.9972
+White with 1.d4,other,152765,knight outpost,0.1079,0.9727
+White with 1.d4,other,152765,knight rerouted,0.3413,1.0667
+White with 1.d4,other,152765,rook to an open file,0.2056,0.9234
+White with 1.d4,other,152765,rook to a half-open file,0.1905,0.9090
+White with 1.d4,other,152765,rook to the 7th,0.0346,0.9206
+White with 1.d4,other,152765,rook lift,0.1040,1.0873
+White with 1.d4,other,152765,heavy pieces doubled,0.1393,0.9747
+White with 1.d4,other,152765,fianchetto,0.0833,1.3513
+White with 1.d4,other,152765,battery at the king,0.0646,0.7716
+White with 1.d4,other,152765,three pieces at the king,0.0646,1.1030
+White with 1.d4,other,152765,castling,0.3000,0.7800
+White with 1.d4,other,152765,queens traded,0.0713,1.0186
+White with 1.d4,other,152765,bishop for knight,0.1748,1.0144
+White with 1.d4,other,152765,knight for bishop,0.0888,1.0872
+White with 1.d4,other,152765,pawns doubled,0.1598,1.0654
+Black against 1.e4,1...e5,389825,central break,0.2172,1.0662
+Black against 1.e4,1...e5,389825,queenside break,0.0698,0.9204
+Black against 1.e4,1...e5,389825,kingside break,0.0519,1.0555
+Black against 1.e4,1...e5,389825,minority attack,0.0089,0.3505
+Black against 1.e4,1...e5,389825,queenside expansion,0.1484,0.9408
+Black against 1.e4,1...e5,389825,pawn storm,0.1304,1.0036
+Black against 1.e4,1...e5,389825,advance in front of the king,0.1380,1.0230
+Black against 1.e4,1...e5,389825,passed pawn,0.1641,0.9712
+Black against 1.e4,1...e5,389825,knight outpost,0.0737,0.8117
+Black against 1.e4,1...e5,389825,knight rerouted,0.3143,0.9277
+Black against 1.e4,1...e5,389825,rook to an open file,0.2365,1.0000
+Black against 1.e4,1...e5,389825,rook to a half-open file,0.2251,1.0211
+Black against 1.e4,1...e5,389825,rook to the 7th,0.0420,1.1161
+Black against 1.e4,1...e5,389825,rook lift,0.1053,1.1107
+Black against 1.e4,1...e5,389825,heavy pieces doubled,0.1273,0.9536
+Black against 1.e4,1...e5,389825,fianchetto,0.0588,0.6538
+Black against 1.e4,1...e5,389825,battery at the king,0.0411,0.6757
+Black against 1.e4,1...e5,389825,three pieces at the king,0.0668,1.2525
+Black against 1.e4,1...e5,389825,castling,0.3076,0.8854
+Black against 1.e4,1...e5,389825,queens traded,0.0719,1.0627
+Black against 1.e4,1...e5,389825,bishop for knight,0.1558,0.9691
+Black against 1.e4,1...e5,389825,knight for bishop,0.0880,0.8863
+Black against 1.e4,1...e5,389825,pawns doubled,0.1435,1.1039
+Black against 1.e4,Caro-Kann,86447,central break,0.1744,0.8557
+Black against 1.e4,Caro-Kann,86447,queenside break,0.0919,1.2108
+Black against 1.e4,Caro-Kann,86447,kingside break,0.0445,0.9050
+Black against 1.e4,Caro-Kann,86447,minority attack,0.0752,2.9524
+Black against 1.e4,Caro-Kann,86447,queenside expansion,0.1612,1.0215
+Black against 1.e4,Caro-Kann,86447,pawn storm,0.1107,0.8519
+Black against 1.e4,Caro-Kann,86447,advance in front of the king,0.1025,0.7596
+Black against 1.e4,Caro-Kann,86447,passed pawn,0.1831,1.0834
+Black against 1.e4,Caro-Kann,86447,knight outpost,0.1083,1.1927
+Black against 1.e4,Caro-Kann,86447,knight rerouted,0.3771,1.1131
+Black against 1.e4,Caro-Kann,86447,rook to an open file,0.2143,0.9062
+Black against 1.e4,Caro-Kann,86447,rook to a half-open file,0.2800,1.2704
+Black against 1.e4,Caro-Kann,86447,rook to the 7th,0.0346,0.9201
+Black against 1.e4,Caro-Kann,86447,rook lift,0.0848,0.8949
+Black against 1.e4,Caro-Kann,86447,heavy pieces doubled,0.1521,1.1397
+Black against 1.e4,Caro-Kann,86447,fianchetto,0.0591,0.6578
+Black against 1.e4,Caro-Kann,86447,battery at the king,0.1014,1.6672
+Black against 1.e4,Caro-Kann,86447,three pieces at the king,0.0406,0.7604
+Black against 1.e4,Caro-Kann,86447,castling,0.4849,1.3957
+Black against 1.e4,Caro-Kann,86447,queens traded,0.0613,0.9058
+Black against 1.e4,Caro-Kann,86447,bishop for knight,0.1764,1.0969
+Black against 1.e4,Caro-Kann,86447,knight for bishop,0.1072,1.0795
+Black against 1.e4,Caro-Kann,86447,pawns doubled,0.1199,0.9219
+Black against 1.e4,French,105735,central break,0.1690,0.8292
+Black against 1.e4,French,105735,queenside break,0.0769,1.0136
+Black against 1.e4,French,105735,kingside break,0.0503,1.0233
+Black against 1.e4,French,105735,minority attack,0.0198,0.7768
+Black against 1.e4,French,105735,queenside expansion,0.1646,1.0429
+Black against 1.e4,French,105735,pawn storm,0.1285,0.9887
+Black against 1.e4,French,105735,advance in front of the king,0.1254,0.9294
+Black against 1.e4,French,105735,passed pawn,0.1817,1.0753
+Black against 1.e4,French,105735,knight outpost,0.1046,1.1516
+Black against 1.e4,French,105735,knight rerouted,0.3661,1.0806
+Black against 1.e4,French,105735,rook to an open file,0.2909,1.2300
+Black against 1.e4,French,105735,rook to a half-open file,0.1690,0.7667
+Black against 1.e4,French,105735,rook to the 7th,0.0361,0.9600
+Black against 1.e4,French,105735,rook lift,0.0929,0.9807
+Black against 1.e4,French,105735,heavy pieces doubled,0.1349,1.0107
+Black against 1.e4,French,105735,fianchetto,0.0858,0.9543
+Black against 1.e4,French,105735,battery at the king,0.0975,1.6030
+Black against 1.e4,French,105735,three pieces at the king,0.0479,0.8978
+Black against 1.e4,French,105735,castling,0.3519,1.0129
+Black against 1.e4,French,105735,queens traded,0.0639,0.9443
+Black against 1.e4,French,105735,bishop for knight,0.1682,1.0460
+Black against 1.e4,French,105735,knight for bishop,0.1006,1.0132
+Black against 1.e4,French,105735,pawns doubled,0.1214,0.9337
+Black against 1.e4,Scandinavian,105266,central break,0.1354,0.6643
+Black against 1.e4,Scandinavian,105266,queenside break,0.0545,0.7182
+Black against 1.e4,Scandinavian,105266,kingside break,0.0608,1.2366
+Black against 1.e4,Scandinavian,105266,minority attack,0.0131,0.5145
+Black against 1.e4,Scandinavian,105266,queenside expansion,0.1119,0.7093
+Black against 1.e4,Scandinavian,105266,pawn storm,0.1703,1.3105
+Black against 1.e4,Scandinavian,105266,advance in front of the king,0.1075,0.7971
+Black against 1.e4,Scandinavian,105266,passed pawn,0.1485,0.8787
+Black against 1.e4,Scandinavian,105266,knight outpost,0.0718,0.7901
+Black against 1.e4,Scandinavian,105266,knight rerouted,0.3490,1.0301
+Black against 1.e4,Scandinavian,105266,rook to an open file,0.2086,0.8820
+Black against 1.e4,Scandinavian,105266,rook to a half-open file,0.2125,0.9639
+Black against 1.e4,Scandinavian,105266,rook to the 7th,0.0391,1.0377
+Black against 1.e4,Scandinavian,105266,rook lift,0.0977,1.0306
+Black against 1.e4,Scandinavian,105266,heavy pieces doubled,0.1466,1.0985
+Black against 1.e4,Scandinavian,105266,fianchetto,0.0793,0.8827
+Black against 1.e4,Scandinavian,105266,battery at the king,0.0866,1.4238
+Black against 1.e4,Scandinavian,105266,three pieces at the king,0.0626,1.1728
+Black against 1.e4,Scandinavian,105266,castling,0.3995,1.1498
+Black against 1.e4,Scandinavian,105266,queens traded,0.0773,1.1436
+Black against 1.e4,Scandinavian,105266,bishop for knight,0.1726,1.0729
+Black against 1.e4,Scandinavian,105266,knight for bishop,0.1001,1.0072
+Black against 1.e4,Scandinavian,105266,pawns doubled,0.1192,0.9169
+Black against 1.e4,Sicilian,180678,central break,0.2077,1.0195
+Black against 1.e4,Sicilian,180678,queenside break,0.0884,1.1650
+Black against 1.e4,Sicilian,180678,kingside break,0.0349,0.7098
+Black against 1.e4,Sicilian,180678,minority attack,0.0549,2.1563
+Black against 1.e4,Sicilian,180678,queenside expansion,0.1906,1.2082
+Black against 1.e4,Sicilian,180678,pawn storm,0.0999,0.7693
+Black against 1.e4,Sicilian,180678,advance in front of the king,0.1380,1.0230
+Black against 1.e4,Sicilian,180678,passed pawn,0.1791,1.0595
+Black against 1.e4,Sicilian,180678,knight outpost,0.1141,1.2558
+Black against 1.e4,Sicilian,180678,knight rerouted,0.3228,0.9528
+Black against 1.e4,Sicilian,180678,rook to an open file,0.2545,1.0761
+Black against 1.e4,Sicilian,180678,rook to a half-open file,0.2471,1.1211
+Black against 1.e4,Sicilian,180678,rook to the 7th,0.0339,0.9008
+Black against 1.e4,Sicilian,180678,rook lift,0.0794,0.8379
+Black against 1.e4,Sicilian,180678,heavy pieces doubled,0.1447,1.0843
+Black against 1.e4,Sicilian,180678,fianchetto,0.1640,1.8242
+Black against 1.e4,Sicilian,180678,battery at the king,0.0645,1.0609
+Black against 1.e4,Sicilian,180678,three pieces at the king,0.0377,0.7058
+Black against 1.e4,Sicilian,180678,castling,0.3712,1.0683
+Black against 1.e4,Sicilian,180678,queens traded,0.0642,0.9491
+Black against 1.e4,Sicilian,180678,bishop for knight,0.1543,0.9592
+Black against 1.e4,Sicilian,180678,knight for bishop,0.1047,1.0542
+Black against 1.e4,Sicilian,180678,pawns doubled,0.1177,0.9055
+Black against 1.e4,other,144245,central break,0.2554,1.2535
+Black against 1.e4,other,144245,queenside break,0.0818,1.0778
+Black against 1.e4,other,144245,kingside break,0.0531,1.0808
+Black against 1.e4,other,144245,minority attack,0.0167,0.6546
+Black against 1.e4,other,144245,queenside expansion,0.1684,1.0670
+Black against 1.e4,other,144245,pawn storm,0.1494,1.1498
+Black against 1.e4,other,144245,advance in front of the king,0.1690,1.2530
+Black against 1.e4,other,144245,passed pawn,0.1667,0.9866
+Black against 1.e4,other,144245,knight outpost,0.1013,1.1149
+Black against 1.e4,other,144245,knight rerouted,0.3746,1.1057
+Black against 1.e4,other,144245,rook to an open file,0.2077,0.8783
+Black against 1.e4,other,144245,rook to a half-open file,0.1822,0.8265
+Black against 1.e4,other,144245,rook to the 7th,0.0324,0.8602
+Black against 1.e4,other,144245,rook lift,0.0909,0.9588
+Black against 1.e4,other,144245,heavy pieces doubled,0.1143,0.8564
+Black against 1.e4,other,144245,fianchetto,0.1103,1.2275
+Black against 1.e4,other,144245,battery at the king,0.0395,0.6491
+Black against 1.e4,other,144245,three pieces at the king,0.0415,0.7786
+Black against 1.e4,other,144245,castling,0.3017,0.8683
+Black against 1.e4,other,144245,queens traded,0.0600,0.8869
+Black against 1.e4,other,144245,bishop for knight,0.1592,0.9897
+Black against 1.e4,other,144245,knight for bishop,0.1169,1.1767
+Black against 1.e4,other,144245,pawns doubled,0.1292,0.9937
+Black against 1.d4,Benko: c5 and b5,2519,central break,0.1552,0.6482
+Black against 1.d4,Benko: c5 and b5,2519,queenside break,0.1068,1.1499
+Black against 1.d4,Benko: c5 and b5,2519,kingside break,0.0123,0.2271
+Black against 1.d4,Benko: c5 and b5,2519,minority attack,0.0052,0.3114
+Black against 1.d4,Benko: c5 and b5,2519,queenside expansion,0.1306,0.7201
+Black against 1.d4,Benko: c5 and b5,2519,pawn storm,0.0250,0.2281
+Black against 1.d4,Benko: c5 and b5,2519,advance in front of the king,0.1207,0.7170
+Black against 1.d4,Benko: c5 and b5,2519,passed pawn,0.2295,1.3474
+Black against 1.d4,Benko: c5 and b5,2519,knight outpost,0.1620,1.4732
+Black against 1.d4,Benko: c5 and b5,2519,knight rerouted,0.6145,1.6777
+Black against 1.d4,Benko: c5 and b5,2519,rook to an open file,0.1862,0.8344
+Black against 1.d4,Benko: c5 and b5,2519,rook to a half-open file,0.3716,1.7785
+Black against 1.d4,Benko: c5 and b5,2519,rook to the 7th,0.0719,2.0400
+Black against 1.d4,Benko: c5 and b5,2519,rook lift,0.1167,1.1722
+Black against 1.d4,Benko: c5 and b5,2519,heavy pieces doubled,0.3255,2.4876
+Black against 1.d4,Benko: c5 and b5,2519,fianchetto,0.1112,1.1836
+Black against 1.d4,Benko: c5 and b5,2519,battery at the king,0.0389,0.8214
+Black against 1.d4,Benko: c5 and b5,2519,three pieces at the king,0.0393,0.9228
+Black against 1.d4,Benko: c5 and b5,2519,castling,0.3144,1.0421
+Black against 1.d4,Benko: c5 and b5,2519,queens traded,0.0544,0.8420
+Black against 1.d4,Benko: c5 and b5,2519,bishop for knight,0.1425,0.9259
+Black against 1.d4,Benko: c5 and b5,2519,knight for bishop,0.1048,1.1178
+Black against 1.d4,Benko: c5 and b5,2519,pawns doubled,0.0806,0.5625
+Black against 1.d4,Benoni: c5,26660,central break,0.1355,0.5658
+Black against 1.d4,Benoni: c5,26660,queenside break,0.1092,1.1761
+Black against 1.d4,Benoni: c5,26660,kingside break,0.0404,0.7447
+Black against 1.d4,Benoni: c5,26660,minority attack,0.0549,3.3112
+Black against 1.d4,Benoni: c5,26660,queenside expansion,0.1874,1.0333
+Black against 1.d4,Benoni: c5,26660,pawn storm,0.0845,0.7710
+Black against 1.d4,Benoni: c5,26660,advance in front of the king,0.1647,0.9788
+Black against 1.d4,Benoni: c5,26660,passed pawn,0.1753,1.0295
+Black against 1.d4,Benoni: c5,26660,knight outpost,0.1125,1.0228
+Black against 1.d4,Benoni: c5,26660,knight rerouted,0.3725,1.0169
+Black against 1.d4,Benoni: c5,26660,rook to an open file,0.2175,0.9748
+Black against 1.d4,Benoni: c5,26660,rook to a half-open file,0.2459,1.1768
+Black against 1.d4,Benoni: c5,26660,rook to the 7th,0.0321,0.9126
+Black against 1.d4,Benoni: c5,26660,rook lift,0.0910,0.9135
+Black against 1.d4,Benoni: c5,26660,heavy pieces doubled,0.1291,0.9869
+Black against 1.d4,Benoni: c5,26660,fianchetto,0.1351,1.4383
+Black against 1.d4,Benoni: c5,26660,battery at the king,0.0598,1.2624
+Black against 1.d4,Benoni: c5,26660,three pieces at the king,0.0419,0.9847
+Black against 1.d4,Benoni: c5,26660,castling,0.3002,0.9950
+Black against 1.d4,Benoni: c5,26660,queens traded,0.0660,1.0221
+Black against 1.d4,Benoni: c5,26660,bishop for knight,0.1611,1.0464
+Black against 1.d4,Benoni: c5,26660,knight for bishop,0.0993,1.0589
+Black against 1.d4,Benoni: c5,26660,pawns doubled,0.1050,0.7329
+Black against 1.d4,Grünfeld: g6 and d5,11907,central break,0.3180,1.3283
+Black against 1.d4,Grünfeld: g6 and d5,11907,queenside break,0.0868,0.9341
+Black against 1.d4,Grünfeld: g6 and d5,11907,kingside break,0.0334,0.6167
+Black against 1.d4,Grünfeld: g6 and d5,11907,minority attack,0.0115,0.6943
+Black against 1.d4,Grünfeld: g6 and d5,11907,queenside expansion,0.2037,1.1234
+Black against 1.d4,Grünfeld: g6 and d5,11907,pawn storm,0.0743,0.6778
+Black against 1.d4,Grünfeld: g6 and d5,11907,advance in front of the king,0.1896,1.1267
+Black against 1.d4,Grünfeld: g6 and d5,11907,passed pawn,0.1843,1.0820
+Black against 1.d4,Grünfeld: g6 and d5,11907,knight outpost,0.1124,1.0221
+Black against 1.d4,Grünfeld: g6 and d5,11907,knight rerouted,0.3770,1.0293
+Black against 1.d4,Grünfeld: g6 and d5,11907,rook to an open file,0.2667,1.1953
+Black against 1.d4,Grünfeld: g6 and d5,11907,rook to a half-open file,0.2313,1.1070
+Black against 1.d4,Grünfeld: g6 and d5,11907,rook to the 7th,0.0378,1.0730
+Black against 1.d4,Grünfeld: g6 and d5,11907,rook lift,0.1042,1.0467
+Black against 1.d4,Grünfeld: g6 and d5,11907,heavy pieces doubled,0.1430,1.0930
+Black against 1.d4,Grünfeld: g6 and d5,11907,fianchetto,0.1171,1.2467
+Black against 1.d4,Grünfeld: g6 and d5,11907,battery at the king,0.0361,0.7625
+Black against 1.d4,Grünfeld: g6 and d5,11907,three pieces at the king,0.0308,0.7237
+Black against 1.d4,Grünfeld: g6 and d5,11907,castling,0.1728,0.5726
+Black against 1.d4,Grünfeld: g6 and d5,11907,queens traded,0.0855,1.3237
+Black against 1.d4,Grünfeld: g6 and d5,11907,bishop for knight,0.1639,1.0646
+Black against 1.d4,Grünfeld: g6 and d5,11907,knight for bishop,0.1036,1.1053
+Black against 1.d4,Grünfeld: g6 and d5,11907,pawns doubled,0.1533,1.0699
+Black against 1.d4,King's Indian: g6 and d6,46805,central break,0.3102,1.2953
+Black against 1.d4,King's Indian: g6 and d6,46805,queenside break,0.1263,1.3596
+Black against 1.d4,King's Indian: g6 and d6,46805,kingside break,0.0535,0.9867
+Black against 1.d4,King's Indian: g6 and d6,46805,minority attack,0.0145,0.8766
+Black against 1.d4,King's Indian: g6 and d6,46805,queenside expansion,0.1909,1.0525
+Black against 1.d4,King's Indian: g6 and d6,46805,pawn storm,0.0969,0.8840
+Black against 1.d4,King's Indian: g6 and d6,46805,advance in front of the king,0.2745,1.6311
+Black against 1.d4,King's Indian: g6 and d6,46805,passed pawn,0.1693,0.9943
+Black against 1.d4,King's Indian: g6 and d6,46805,knight outpost,0.1265,1.1508
+Black against 1.d4,King's Indian: g6 and d6,46805,knight rerouted,0.4160,1.1358
+Black against 1.d4,King's Indian: g6 and d6,46805,rook to an open file,0.2384,1.0683
+Black against 1.d4,King's Indian: g6 and d6,46805,rook to a half-open file,0.1744,0.8346
+Black against 1.d4,King's Indian: g6 and d6,46805,rook to the 7th,0.0363,1.0293
+Black against 1.d4,King's Indian: g6 and d6,46805,rook lift,0.0939,0.9430
+Black against 1.d4,King's Indian: g6 and d6,46805,heavy pieces doubled,0.1316,1.0059
+Black against 1.d4,King's Indian: g6 and d6,46805,fianchetto,0.1136,1.2092
+Black against 1.d4,King's Indian: g6 and d6,46805,battery at the king,0.0266,0.5621
+Black against 1.d4,King's Indian: g6 and d6,46805,three pieces at the king,0.0291,0.6823
+Black against 1.d4,King's Indian: g6 and d6,46805,castling,0.1270,0.4208
+Black against 1.d4,King's Indian: g6 and d6,46805,queens traded,0.0584,0.9047
+Black against 1.d4,King's Indian: g6 and d6,46805,bishop for knight,0.1530,0.9943
+Black against 1.d4,King's Indian: g6 and d6,46805,knight for bishop,0.1242,1.3246
+Black against 1.d4,King's Indian: g6 and d6,46805,pawns doubled,0.1168,0.8156
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,central break,0.2944,1.2296
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,queenside break,0.0830,0.8941
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,kingside break,0.0450,0.8296
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,minority attack,0.0062,0.3731
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,queenside expansion,0.1744,0.9615
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,pawn storm,0.0889,0.8104
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,advance in front of the king,0.1989,1.1819
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,passed pawn,0.1675,0.9836
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,knight outpost,0.1662,1.5114
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,knight rerouted,0.4366,1.1919
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,rook to an open file,0.1939,0.8690
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,rook to a half-open file,0.2102,1.0059
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,rook to the 7th,0.0267,0.7574
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,rook lift,0.1081,1.0859
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,heavy pieces doubled,0.1340,1.0241
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,fianchetto,0.1220,1.2991
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,battery at the king,0.0280,0.5913
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,three pieces at the king,0.0335,0.7862
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,castling,0.2061,0.6831
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,queens traded,0.0618,0.9574
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,bishop for knight,0.1255,0.8156
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,knight for bishop,0.1192,1.2710
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,11320,pawns doubled,0.1307,0.9120
+Black against 1.d4,Queen's Gambit Accepted,21429,central break,0.2029,0.8476
+Black against 1.d4,Queen's Gambit Accepted,21429,queenside break,0.0609,0.6562
+Black against 1.d4,Queen's Gambit Accepted,21429,kingside break,0.0283,0.5226
+Black against 1.d4,Queen's Gambit Accepted,21429,minority attack,0.0006,0.0366
+Black against 1.d4,Queen's Gambit Accepted,21429,queenside expansion,0.2183,1.2037
+Black against 1.d4,Queen's Gambit Accepted,21429,pawn storm,0.0847,0.7724
+Black against 1.d4,Queen's Gambit Accepted,21429,advance in front of the king,0.1215,0.7217
+Black against 1.d4,Queen's Gambit Accepted,21429,passed pawn,0.2003,1.1761
+Black against 1.d4,Queen's Gambit Accepted,21429,knight outpost,0.1402,1.2751
+Black against 1.d4,Queen's Gambit Accepted,21429,knight rerouted,0.4038,1.1024
+Black against 1.d4,Queen's Gambit Accepted,21429,rook to an open file,0.2687,1.2044
+Black against 1.d4,Queen's Gambit Accepted,21429,rook to a half-open file,0.1855,0.8878
+Black against 1.d4,Queen's Gambit Accepted,21429,rook to the 7th,0.0347,0.9844
+Black against 1.d4,Queen's Gambit Accepted,21429,rook lift,0.0926,0.9303
+Black against 1.d4,Queen's Gambit Accepted,21429,heavy pieces doubled,0.1029,0.7863
+Black against 1.d4,Queen's Gambit Accepted,21429,fianchetto,0.1033,1.1002
+Black against 1.d4,Queen's Gambit Accepted,21429,battery at the king,0.0498,1.0513
+Black against 1.d4,Queen's Gambit Accepted,21429,three pieces at the king,0.0431,1.0125
+Black against 1.d4,Queen's Gambit Accepted,21429,castling,0.3876,1.2845
+Black against 1.d4,Queen's Gambit Accepted,21429,queens traded,0.0755,1.1690
+Black against 1.d4,Queen's Gambit Accepted,21429,bishop for knight,0.1884,1.2240
+Black against 1.d4,Queen's Gambit Accepted,21429,knight for bishop,0.0984,1.0497
+Black against 1.d4,Queen's Gambit Accepted,21429,pawns doubled,0.1007,0.7026
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,central break,0.2408,1.0057
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,queenside break,0.0947,1.0202
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,kingside break,0.0431,0.7945
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,minority attack,0.0214,1.2942
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,queenside expansion,0.2038,1.1236
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,pawn storm,0.0881,0.8037
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,advance in front of the king,0.1658,0.9849
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,passed pawn,0.1698,0.9970
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,knight outpost,0.1106,1.0060
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,knight rerouted,0.3497,0.9547
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,rook to an open file,0.2251,1.0086
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,rook to a half-open file,0.2136,1.0224
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,rook to the 7th,0.0301,0.8536
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,rook lift,0.0985,0.9893
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,heavy pieces doubled,0.1308,0.9996
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,fianchetto,0.1141,1.2148
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,battery at the king,0.0544,1.1497
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,three pieces at the king,0.0363,0.8526
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,castling,0.2850,0.9447
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,queens traded,0.0653,1.0106
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,bishop for knight,0.1421,0.9234
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,knight for bishop,0.0839,0.8953
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,93059,pawns doubled,0.1580,1.1031
+Black against 1.d4,Slav: d5 and c6,47686,central break,0.2642,1.1033
+Black against 1.d4,Slav: d5 and c6,47686,queenside break,0.1031,1.1100
+Black against 1.d4,Slav: d5 and c6,47686,kingside break,0.0497,0.9166
+Black against 1.d4,Slav: d5 and c6,47686,minority attack,0.0094,0.5656
+Black against 1.d4,Slav: d5 and c6,47686,queenside expansion,0.2082,1.1477
+Black against 1.d4,Slav: d5 and c6,47686,pawn storm,0.0959,0.8741
+Black against 1.d4,Slav: d5 and c6,47686,advance in front of the king,0.1498,0.8902
+Black against 1.d4,Slav: d5 and c6,47686,passed pawn,0.1681,0.9872
+Black against 1.d4,Slav: d5 and c6,47686,knight outpost,0.1230,1.1187
+Black against 1.d4,Slav: d5 and c6,47686,knight rerouted,0.3818,1.0423
+Black against 1.d4,Slav: d5 and c6,47686,rook to an open file,0.2304,1.0323
+Black against 1.d4,Slav: d5 and c6,47686,rook to a half-open file,0.1959,0.9376
+Black against 1.d4,Slav: d5 and c6,47686,rook to the 7th,0.0292,0.8287
+Black against 1.d4,Slav: d5 and c6,47686,rook lift,0.0928,0.9317
+Black against 1.d4,Slav: d5 and c6,47686,heavy pieces doubled,0.1239,0.9468
+Black against 1.d4,Slav: d5 and c6,47686,fianchetto,0.0835,0.8892
+Black against 1.d4,Slav: d5 and c6,47686,battery at the king,0.0618,1.3053
+Black against 1.d4,Slav: d5 and c6,47686,three pieces at the king,0.0320,0.7509
+Black against 1.d4,Slav: d5 and c6,47686,castling,0.3829,1.2692
+Black against 1.d4,Slav: d5 and c6,47686,queens traded,0.0597,0.9237
+Black against 1.d4,Slav: d5 and c6,47686,bishop for knight,0.1555,1.0103
+Black against 1.d4,Slav: d5 and c6,47686,knight for bishop,0.0841,0.8971
+Black against 1.d4,Slav: d5 and c6,47686,pawns doubled,0.1706,1.1907
+Black against 1.d4,other,88065,central break,0.2215,0.9249
+Black against 1.d4,other,88065,queenside break,0.0858,0.9241
+Black against 1.d4,other,88065,kingside break,0.0673,1.2418
+Black against 1.d4,other,88065,minority attack,0.0117,0.7057
+Black against 1.d4,other,88065,queenside expansion,0.1544,0.8514
+Black against 1.d4,other,88065,pawn storm,0.1466,1.3367
+Black against 1.d4,other,88065,advance in front of the king,0.1596,0.9479
+Black against 1.d4,other,88065,passed pawn,0.1616,0.9492
+Black against 1.d4,other,88065,knight outpost,0.0919,0.8362
+Black against 1.d4,other,88065,knight rerouted,0.3693,1.0082
+Black against 1.d4,other,88065,rook to an open file,0.2103,0.9422
+Black against 1.d4,other,88065,rook to a half-open file,0.1936,0.9264
+Black against 1.d4,other,88065,rook to the 7th,0.0351,0.9971
+Black against 1.d4,other,88065,rook lift,0.1005,1.0094
+Black against 1.d4,other,88065,heavy pieces doubled,0.1298,0.9917
+Black against 1.d4,other,88065,fianchetto,0.0915,0.9741
+Black against 1.d4,other,88065,battery at the king,0.0440,0.9281
+Black against 1.d4,other,88065,three pieces at the king,0.0538,1.2625
+Black against 1.d4,other,88065,castling,0.2749,0.9111
+Black against 1.d4,other,88065,queens traded,0.0608,0.9416
+Black against 1.d4,other,88065,bishop for knight,0.1635,1.0626
+Black against 1.d4,other,88065,knight for bishop,0.0954,1.0179
+Black against 1.d4,other,88065,pawns doubled,0.1359,0.9487
+Black against 1.d4,other d5,87111,central break,0.2300,0.9605
+Black against 1.d4,other d5,87111,queenside break,0.0790,0.8508
+Black against 1.d4,other d5,87111,kingside break,0.0716,1.3204
+Black against 1.d4,other d5,87111,minority attack,0.0159,0.9601
+Black against 1.d4,other d5,87111,queenside expansion,0.1533,0.8451
+Black against 1.d4,other d5,87111,pawn storm,0.1335,1.2177
+Black against 1.d4,other d5,87111,advance in front of the king,0.1400,0.8320
+Black against 1.d4,other d5,87111,passed pawn,0.1691,0.9932
+Black against 1.d4,other d5,87111,knight outpost,0.0940,0.8554
+Black against 1.d4,other d5,87111,knight rerouted,0.3169,0.8652
+Black against 1.d4,other d5,87111,rook to an open file,0.2114,0.9474
+Black against 1.d4,other d5,87111,rook to a half-open file,0.2317,1.1091
+Black against 1.d4,other d5,87111,rook to the 7th,0.0444,1.2593
+Black against 1.d4,other d5,87111,rook lift,0.1086,1.0910
+Black against 1.d4,other d5,87111,heavy pieces doubled,0.1351,1.0325
+Black against 1.d4,other d5,87111,fianchetto,0.0477,0.5083
+Black against 1.d4,other d5,87111,battery at the king,0.0464,0.9787
+Black against 1.d4,other d5,87111,three pieces at the king,0.0540,1.2685
+Black against 1.d4,other d5,87111,castling,0.4051,1.3427
+Black against 1.d4,other d5,87111,queens traded,0.0683,1.0582
+Black against 1.d4,other d5,87111,bishop for knight,0.1484,0.9640
+Black against 1.d4,other d5,87111,knight for bishop,0.0837,0.8924
+Black against 1.d4,other d5,87111,pawns doubled,0.1584,1.1058

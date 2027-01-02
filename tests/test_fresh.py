@@ -41,6 +41,13 @@ def test_a_game_gives_a_row_for_each_player() -> None:
     assert not fresh.rows(game.replace(" Be7 6. Re1", ""))  # under 5 moves
 
 
+def test_more_moves_are_kept_if_asked() -> None:
+    game = games(1).removeprefix('[Event "')
+    *same, moves, number = fresh.rows(game, 40)[0]
+    assert same == list(fresh.rows(game)[0][:-1])
+    assert moves == "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1" and number == 11
+
+
 @pytest.mark.parametrize("parts", [1, 3])
 def test_every_game_is_read_once(tmp_path, monkeypatch, parts: int) -> None:
     """Frames end anywhere, even within a tag, and each part finds its first one."""
