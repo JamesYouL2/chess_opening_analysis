@@ -90,6 +90,8 @@ These are comparisons of games that were played, not proof that changing opening
 | [theory](reports/theory.md) | Do openings with less theory score better? |
 | [learning](reports/learning.md) | Which openings teach the most? |
 
+What others have found about plans, motifs and openings is in [literature](literature/README.md).
+
 The project began as a plan in phases, each with rules fixed in advance: [0, data](reports/phase_0.md),
 [1, feasibility](reports/phase_1.md), [2, rating model](reports/phase_2.md),
 [3, test on a month held back](reports/phase_3.md), [4, playing style](reports/phase_4.md),
