@@ -1,5 +1,153 @@
 # Which setups and plans are worth the most?
 
+## The answer
+
+**Plans can be measured, but they are faint.** Players have plans of their own, better players have clearer ones, and some plans go with better
+results. In games that stay level, the opening tells nothing measurable about who wins. Motifs tell a little: 0.45% of the
+differences between results, and only 0.07% for the motifs of moves 11 to 15.
+
+Everything was first measured on June 2025 (5% of players, 4.0 million games) and then on all players' games from about the first week of
+November 2026 (20.2 million). A game counts once for each of its players who is in the sample. Five of the six [predictions for November](#what-should-show-up-again-in-november-2026) held. The one about
+following the usual plan did not.
+
+| Prediction | November | Held |
+| --- | --- | --- |
+| 1. Players have plans of their own, and better players have clearer ones | 0.094 alike against 0.074 for different players; coherence 0.015 at 2200 and above, 0.009 below 1400 | yes |
+| 2. What motifs are worth | all 16 keep their sign and pass; the six best are worth 1.9 to 5.8 points, bishop for knight -1.8 | yes |
+| 3. Motifs of better players | all 8 differences have the predicted sign | yes |
+| 4. Motifs that follow each other | 71 of 72 pairs | yes |
+| 5. Pawns and motifs add more than the opening | by 0.47% ± 0.01 of the variance, and by 0.08% ± 0.004 in the harder version | yes |
+| 6. Following the usual plan does not pay | it does, by +0.52 ± 0.04 points | **no** |
+
+## Results
+
+### Which motifs go with better results?
+
+Points per 100 games with a motif in moves 11 to 20, against the same player's other games with the same pawns, in games with level material after moves 10
+and 20. The last column is how much more often players rated 2200 and above use it than those below 1400, in November.
+
+| Motif | June 2025 | November 2026 | 2200+ against below 1400 |
+| --- | ---: | ---: | ---: |
+| three pieces aimed at the king | +5.6 ± 0.3 | +5.8 ± 0.1 | -2.5% |
+| rook to the 7th | +3.3 ± 0.4 | +3.1 ± 0.1 | -1.1% |
+| knight outpost | +2.8 ± 0.2 | +2.7 ± 0.1 | +3.3% |
+| kingside break | +2.4 ± 0.2 | +2.7 ± 0.1 | +1.4% |
+| rook to an open file | +2.3 ± 0.2 | +2.5 ± 0.1 | +1.8% |
+| heavy pieces doubled | +1.9 ± 0.2 | +1.9 ± 0.1 | +5.1% |
+| castling | +1.5 ± 0.1 | +1.5 ± 0.1 | -4.5% |
+| pawn storm | +1.6 ± 0.2 | +1.5 ± 0.1 | -1.8% |
+| queen and bishop battery at the king | +1.7 ± 0.3 | +1.4 ± 0.1 | -0.2% |
+| doubling the other side's pawns | +1.0 ± 0.2 | +1.4 ± 0.1 | -0.6% |
+| central break | +0.8 ± 0.1 | +1.2 ± 0.1 | +1.7% |
+| knight for bishop | +1.1 ± 0.2 | +1.2 ± 0.1 | -0.8% |
+| rook to a half-open file | +0.9 ± 0.2 | +1.1 ± 0.1 | +3.3% |
+| queenside break | +0.8 ± 0.2 | +0.7 ± 0.1 | +1.5% |
+| knight rerouted | +0.3 ± 0.1 | +0.4 ± 0.02 | +4.8% |
+| bishop for knight | -1.5 ± 0.2 | -1.8 ± 0.1 | -0.6% |
+
+- **These are not what a player would gain.** Three pieces at the king or a rook on the 7th often show that things were already going well. Motifs that better
+  players also use more, such as outposts and rooks on open files, are the safer advice.
+- Minority attack (+1.4 ± 0.3), rook lift (-0.6 ± 0.05) and trading queens (-0.5 ± 0.1) were not clear in June but are beyond 2 errors in November. Nothing was predicted for
+  them, so they still need a test.
+
+### Do motifs form plans?
+
+**Some clearly follow each other.** Given the pawns and the rating, in June and with nearly the same numbers in November:
+
+| In moves 11 to 15 | In moves 16 to 20 | Times as often as expected |
+| --- | --- | ---: |
+| pawn storm | pawn storm | 4.4 |
+| battery at the king | battery at the king | 3.8 |
+| three pieces at the king | three pieces at the king | 3.8 |
+| pawn storm | kingside break | 3.1 |
+| rook to an open file | rook to the 7th | 2.2 |
+| rook lift | heavy pieces doubled | 2.0 |
+
+Where the kings stand was not held equal, and a storm needs kings on opposite sides. That explains part of the first and fourth rows.
+
+**The position suggests less than books say.** The pawns after move 10 explain more than 5% of whether a motif comes up for only three of them: the central break (7%), the minority attack (6%)
+and a rook to an open file (6%). The average is about 2%, and about 1% for the first two moves. Where the pieces go is even harder to tell: own pawns explain
+0.7% of it, and every piece of both sides 6%.
+
+### Are openings only a proxy for plans?
+
+**The results fit that idea but do not prove it.** Share of the variance of results explained in other players' games:
+
+| Known | June 2025 | November 2026 | Only early motifs, 24 openings (November) |
+| --- | ---: | ---: | ---: |
+| opening | -0.07% | -0.08% | -0.00% |
+| both sides' pawns | -0.04% | -0.05% | 0.00% |
+| motifs of both sides | +0.45% | +0.45% | +0.07% |
+
+- Below zero means that it predicts worse than knowing nothing.
+- Most of what motifs tell comes from moves 16 to 20, so much of it may be news of how the game went rather than the worth of a plan.
+- Only games that were level after moves 10 and 20 count. An opening that wins or loses material earlier gets no credit here, and the [best
+  repertoires](transpositions.md) were chosen on whole lines, not on the first two moves.
+
+Openings do lead to different motifs, and that repeats almost exactly (correlation 0.996 between the months). Against other openings of the same kind:
+
+| Opening | More often, in June |
+| --- | --- |
+| Queen's Gambit | minority attack (1.8 times), battery at the king (1.3) |
+| London | pawn storm (1.2), castling (1.2) |
+| Jobava London | kingside break (2.3), pawn storm (1.8), three pieces at the king (1.3) |
+| Catalan | fianchetto (2.1), minority attack (1.7), rook to an open file (1.3) |
+| 1...e5 | three pieces at the king (1.3) |
+| Caro-Kann | minority attack (3.0), battery at the king (1.7), rook to a half-open file (1.3) |
+| French | battery at the king (1.6) |
+| Sicilian | minority attack (2.2), fianchetto (1.8), knight outpost (1.3) |
+| King's Indian | advance in front of the own king (1.6), queenside break (1.4) |
+| Benko | heavy pieces doubled (2.5), rook to the 7th (2.0), rook to a half-open file (1.8) |
+
+### Does it help to play the same plan every time?
+
+**Perhaps a little, but this is the least certain result.**
+
+- *Following the usual plan of a setup* was worth +0.13 ± 0.10 points in June (not clear) and +0.52 ± 0.04 in November, for one standard deviation closer to it. The
+  months differ by more than chance. November has only one week of games, but that is not the reason: June's first week alone gives -0.12 ± 0.22. Nor does June show a clear
+  pattern by number of games or rating (`scripts/usual_plan.py`, run after seeing both). The cause is unknown. An opponent who defends badly also makes a plan easier to follow.
+- *Repeating a setup* still has opposite answers, in both months. Twice as many earlier games with a setup go with +0.6 points if players are compared with all
+  their games, and with -0.5 (June) or -0.6 (November) if compared only with their games in the same setup. So it is not known whether repeating helps.
+
+### Which openings lead to one setup?
+
+"Setups" is how many equally common pawn structures would give the same variety, so lower means seeing the same one more often. The points are as people
+play them, each player compared with themselves, which is not the same as the best lines.
+
+| Opening | Setups | Points, June 2025 | Points, November 2026 |
+| --- | ---: | ---: | ---: |
+| *White* 1.d4 | 31 | +0.8 | +0.9 |
+| 1.e4 | 33 | -0.3 | -0.4 |
+| 1.c4 | 37 | +1.0 | +0.7 |
+| 1.Nf3 | 58 | +0.8 | +0.5 |
+| *With 1.d4* London | 8 | +0.6 | +0.5 |
+| Catalan | 11 | +0.8 | +0.3 |
+| Jobava London | 12 | +0.4 | +0.7 |
+| Queen's Gambit | 17 | -0.2 | +0.1 |
+| *Against 1.e4* Caro-Kann | 7 | +0.6 | +0.7 |
+| Scandinavian | 14 | +0.3 | +0.8 |
+| 1...e5 | 22 | -0.6 | -0.9 |
+| French | 24 | +0.4 | +1.0 |
+| Sicilian | 33 | +0.2 | +0.4 |
+| *Against 1.d4* Benko | 3 | +4.5 | +3.4 |
+| Slav | 8 | -0.6 | -0.7 |
+| Queen's Gambit Accepted | 11 | -1.9 | -1.9 |
+| Queen's Gambit Declined | 18 | -0.2 | -0.7 |
+| Benoni | 23 | +1.4 | +1.8 |
+| King's Indian | 24 | +0.9 | +0.7 |
+
+- For calm games with one familiar structure, the London and the Caro-Kann stand out. The Caro-Kann also has the most coherent plans of all these openings.
+- The Benko has the fewest setups and the most points, but it needs White to allow it.
+- The best single structure in June that also has a clear plan is pawns on e3, d4 and f2 with the c-pawn gone (+1.3 ± 0.1). It comes mostly from the Queen's Gambit and,
+  for Black, the Caro-Kann. This was not repeated in November.
+- Differences of a few tenths of a point are not worth changing an opening for.
+
+Tables: [June](setups/), [November](setups/2026-11/). Background: [what others have found](../literature/plans.md).
+
+---
+
+What follows are the rules, written before the results they are about.
+
 ## How setups and plans are measured
 
 Written and committed before any result was seen. The grouping below did not work and was replaced, see [the change](#the-change).
@@ -161,6 +309,8 @@ opening is known.
 
 Written after the results for June 2025 and before any from November were opened. The test uses every player's rated blitz games from about the
 first week of November 2026, in 6 blocks of players. None of these games was used above. Errors come from the differences between the blocks.
+
+(The text was written before the test was run, but was left out of the commit by mistake and only committed after it, unchanged.)
 
 1. *Plans:* two games of one player with the same setup are more alike than two of different players with the same rating. Plans are more
    coherent at 2200 and above than below 1400.

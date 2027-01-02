@@ -9,9 +9,6 @@ on:
         default: "2026-11"
       run:
         description: An earlier run to take the games from. Empty to read them again.
-  push:
-    branches: [setups]
-    paths: [.github/workflows/motifs.yml]
 
 permissions:
   contents: read
@@ -25,7 +22,7 @@ env:
   UV_FROZEN: "1"
   UV_NO_DEV: "1"
   MONTH: ${{ inputs.month || '2026-11' }}
-  GAMES: ${{ inputs.run || github.event_name == 'push' && '53225871154' || github.run_id }}
+  GAMES: ${{ inputs.run || github.run_id }}
 
 jobs:
   test:
@@ -42,7 +39,7 @@ jobs:
 
   games:
     needs: test
-    if: ${{ github.event_name != 'push' && !inputs.run }}
+    if: ${{ !inputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
