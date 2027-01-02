@@ -85,3 +85,28 @@ group for the rest is left out of the list of setups.
 against 1.e4, Black's against 1.d4): how many setups each leads to (one over the chance that two of its games have the same setup), how coherent
 its plan is, and its value as people play it, for each player compared with themselves. An opening is recognized by its side's own first
 moves. Against 1.d4, whether White played c4 in the first three moves is held equal.
+
+## What is a plan, and is there such a thing?
+
+Also written before any points were computed, and before the measures below were tried on any games.
+
+"Plan" is used in two senses. One is how many moves ahead someone calculates. That has been measured, for instance by van Opheusden and
+others, who found that it grows with expertise in a simpler board game. The other is the one of chess books: a longer-term idea of where the
+pieces belong, which the position suggests. Nobody seems to have measured that one on many games. (This was a short search, so there may
+be work that it missed.)
+
+A plan in the second sense cannot be seen in the moves, as it is in the player's head. What can be seen is whether games behave *as if* there
+were plans. If there are, four things should hold, and each can fail:
+
+| Claim | Measure | It holds if |
+| --- | --- | --- |
+| 1. The position suggests the plan | How much of where the pieces go the setup explains in other players' games | the share is above zero; its size is what matters |
+| 2. Players have plans of their own | How alike two games of one player with the same setup are, against two games of different players with that setup | the first is higher in both halves |
+| 3. Better players have clearer plans | The coherence of the plans for ratings below 1400, 1400 to 1800, 1800 to 2200 and above | it is higher in the top group than in the bottom one, in both halves |
+| 4. Following the usual plan pays | How a player's points depend on how close the game is to the usual plan of the setup (from the other half's players), compared with the same player's other games, with the setup and the number of moved pieces held equal | the effect is above zero in both halves and by 2 standard errors together |
+
+- "Where the pieces go" are the squares that a side stands on after move 20 but not after move 10, and "alike" is the cosine similarity of
+  these, as above.
+- Claim 4 uses games with level material after both moves, as a side that wins material can more easily do what it wants. That does not make it
+  causal: a side whose opponent defends badly also gets to follow its plan more often.
+- Games that were over by move 20 are not used for the plans.
