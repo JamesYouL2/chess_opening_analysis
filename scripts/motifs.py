@@ -335,7 +335,8 @@ def proxy(table: pl.DataFrame, parts: dict[str, np.ndarray], motifs: np.ndarray)
         """Squared errors in half B, for each group of players."""
         x = csr_matrix(hstack([blocks[name] for name in ["color", *use]]))
         fit = x[a]
-        inner = (fit.T @ fit).toarray() + 100 * np.eye(x.shape[1])  # shrinks rare groups
+        inner = (fit.T @ fit).toarray()
+        np.fill_diagonal(inner, inner.diagonal() + 100)  # shrinks rare groups
         beta = np.linalg.solve(inner, fit.T @ y[a])
         return np.bincount(people, (y[b] - x[b] @ beta) ** 2, minlength=50)
 
