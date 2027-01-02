@@ -45,7 +45,7 @@ and 20. The last column is how much more often players rated 2200 and above use 
 | knight rerouted | +0.3 ± 0.1 | +0.4 ± 0.02 | +4.8% |
 | bishop for knight | -1.5 ± 0.2 | -1.8 ± 0.1 | -0.6% |
 
-- **These are not what a player would gain.** Three pieces at the king or a rook on the 7th often show that things were already going well. Motifs that better
+- **These are not what a player would gain.** From equally good positions [about half is left](motif-worth.md), and only a fifth for three pieces at the king. Three pieces at the king or a rook on the 7th often show that things were already going well. Motifs that better
   players also use more, such as outposts and rooks on open files, are the safer advice.
 - Minority attack (+1.4 ± 0.3), rook lift (-0.6 ± 0.05) and trading queens (-0.5 ± 0.1) were not clear in June but are beyond 2 errors in November. Nothing was predicted for
   them, so they still need a test.
