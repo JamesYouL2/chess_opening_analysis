@@ -247,7 +247,10 @@ def explained(table: pl.DataFrame, setups: dict[str, np.ndarray]) -> dict[str, d
 def alike(table: pl.DataFrame, *by: str) -> pl.DataFrame:
     """How alike the plans of two games with the same `by` are, for each that has two."""
     there = np.flatnonzero(table["white20"].is_not_null().to_numpy())
-    some = table[there].with_columns(cell=pl.struct(by).rank("dense"), row=pl.int_range(pl.len()))
+    boards = [f"{x}{time}" for time in (10, 20) for x in (*MOVED, "white", "black")]
+    some = table.select({*by, "black", *boards})[there].with_columns(
+        cell=pl.struct(by).rank("dense"), row=pl.int_range(pl.len())
+    )
     some = some.with_columns(n=pl.len().over("cell")).filter(pl.col("n") > 1).sort("cell")
     cell = some["cell"].to_numpy()
     new = np.flatnonzero(np.diff(cell)) + 1
