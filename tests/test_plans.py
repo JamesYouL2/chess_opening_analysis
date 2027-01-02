@@ -78,6 +78,27 @@ def test_repeated_setups_help_only_if_they_do() -> None:
     assert by["openings"] == pytest.approx(0, abs=0.4)
 
 
+def test_a_usual_setup_that_is_only_better_is_not_taken_for_practice() -> None:
+    rng = np.random.default_rng(1)
+    n = 60_000
+    players = np.sort(rng.integers(0, 600, n)).astype(np.uint64)
+    usual = rng.random(n) < 0.7  # the setup of most games, which is two points better
+    setup = np.where(usual, players % 4, rng.integers(0, 4, n)).astype(np.int64)
+    points = 2.0 * (setup == players % 4) + rng.normal(0, 20, n)
+    table = pl.DataFrame(
+        {"player": players, "half": (players % 2).astype(int), "black": False, "points": points}
+        | {"setup": setup, "key": setup, "other": 0, "opening2": 0}
+    )
+    for same, wanted in ((False, 0.5), (True, 0)):
+        found = plans.experience(table, 4, same).filter(pl.col("a doubling of") == "setups")
+        both = found.filter(half="both")
+        assert (
+            (both["points"][0] > wanted)
+            if wanted
+            else abs(both["points"][0]) < 3 * both["error"][0]
+        )
+
+
 def test_choice_and_coherence_are_zero_by_chance() -> None:
     rng = np.random.default_rng(0)
     setup, by = rng.integers(0, 4, 20_000), rng.integers(0, 1000, 20_000)

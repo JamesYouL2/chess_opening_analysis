@@ -519,8 +519,12 @@ def discoveries(z: np.ndarray, rate: float = 0.05) -> np.ndarray:
     return out
 
 
-def experience(table: pl.DataFrame, groups: int) -> pl.DataFrame:
-    """What a doubling of earlier games with the same setup, opening or at all is worth."""
+def experience(table: pl.DataFrame, groups: int, same: bool = False) -> pl.DataFrame:
+    """What a doubling of earlier games with the same setup, opening or at all is worth.
+
+    Each player is compared with themselves, or with `same` with themselves in the same setup. That
+    leaves out that the usual setup of a player may come from an opening that went well.
+    """
 
     def before(*by: str) -> pl.Expr:
         return (pl.int_range(pl.len()).over("player", "black", *by) + 1).log(2)
@@ -537,7 +541,14 @@ def experience(table: pl.DataFrame, groups: int) -> pl.DataFrame:
                 [counts[use], dummies(setup[use], groups), dummies(other[use], groups)]
             )
 
-        beta, cov = regress(part["points"].to_numpy().astype(float), x, person(part))
+        who = person(part)
+        if same:
+            who = (
+                part.select(pl.struct("player", "black", "key").rank("dense"))
+                .to_series()
+                .to_numpy()
+            )
+        beta, cov = regress(part["points"].to_numpy().astype(float), x, who)
         for i, what in enumerate(names):
             row = {"half": name, "a doubling of": what, "points": beta[i]}
             rows.append(row | {"error": float(np.sqrt(cov[i, i]))})
@@ -707,7 +718,9 @@ def main() -> None:
             level = halves(some.filter(ahead=0), "setup", groups + 1, "other", groups)
             rows |= {f"level {name}": column for name, column in level.items()}
             pl.DataFrame(rows).write_csv(out / "value.csv", float_precision=3)
-            experience(some, groups + 1).write_csv(out / "experience.csv", float_precision=4)
+            for name, same in (("experience", False), ("experience-same-setup", True)):
+                found = experience(some, groups + 1, same)
+                found.write_csv(out / f"{name}.csv", float_precision=4)
             del level
             claims(some, groups).write_csv(out / "claims.csv", float_precision=5)
             openings(some).write_csv(out / "named.csv", float_precision=3)
