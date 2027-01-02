@@ -84,7 +84,7 @@ and a rook to an open file (6%). The average is about 2%, and about 1% for the f
 - Only games that were level after moves 10 and 20 count. An opening that wins or loses material earlier gets no credit here, and the [best
   repertoires](transpositions.md) were chosen on whole lines, not on the first two moves.
 
-Openings do lead to different motifs, and that repeats almost exactly (correlation 0.996 between the months). Against other openings of the same kind:
+Openings do lead to different motifs, [mostly by making them possible](paths.md), and that repeats almost exactly (correlation 0.996 between the months). Against other openings of the same kind:
 
 | Opening | More often, in June |
 | --- | --- |

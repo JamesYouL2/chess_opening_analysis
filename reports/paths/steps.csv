@@ -1,0 +1,19 @@
+motif,prepared,pawn,knight,bishop,rook,queen,king,a motif itself,most often,share
+central break,16120,0.5220,0.3519,0.0673,0.0005,0.0393,0.0190,0.3819,central break,0.2847
+queenside break,14393,0.8161,0.0866,0.0566,0.0002,0.0404,0.0001,0.7615,queenside expansion,0.3830
+kingside break,15944,0.8614,0.0567,0.0613,0.0008,0.0193,0.0005,0.7437,pawn storm,0.4596
+minority attack,2898,0.8119,0.0221,0.0386,0.0003,0.1263,0.0007,0.4082,minority attack,0.3699
+queenside expansion,31717,0.9171,0.0302,0.0230,0.0026,0.0259,0.0013,0.9164,queenside expansion,0.9030
+pawn storm,49206,0.9777,0.0094,0.0062,0.0000,0.0042,0.0024,0.9781,pawn storm,0.9757
+advance in front of the king,52284,0.4807,0.0124,0.0059,0.0001,0.0028,0.4982,0.9514,advance in front of the king,0.4781
+passed pawn,56332,0.4397,0.1690,0.1476,0.0395,0.2015,0.0028,0.2891,passed pawn,0.0944
+knight outpost,31021,0.2210,0.7358,0.0209,0.0030,0.0139,0.0055,0.1204,passed pawn,0.0417
+rook to an open file,75821,0.1813,0.1033,0.1599,0.1908,0.1734,0.1913,0.3289,castling,0.1616
+rook to a half-open file,59825,0.2322,0.0757,0.1315,0.2070,0.1601,0.1936,0.3542,castling,0.1557
+rook to the 7th,12060,0.1427,0.1017,0.0879,0.6121,0.0284,0.0271,0.5255,rook to an open file,0.3027
+rook lift,35592,0.3493,0.0758,0.0515,0.4257,0.0422,0.0555,0.6810,rook to a half-open file,0.1838
+heavy pieces doubled,78207,0.1115,0.0376,0.0435,0.4287,0.3237,0.0549,0.6087,heavy pieces doubled,0.2921
+fianchetto,26302,0.7529,0.0036,0.2396,0.0003,0.0011,0.0024,0.3016,queenside expansion,0.1746
+battery at the king,22070,0.1115,0.0538,0.3835,0.0021,0.4484,0.0007,0.4166,battery at the king,0.3416
+three pieces at the king,17111,0.0816,0.3276,0.2465,0.1307,0.1869,0.0266,0.2218,rook to an open file,0.0428
+castling,52024,0.0374,0.2951,0.4721,0.0024,0.1929,0.0000,0.0653,fianchetto,0.0496

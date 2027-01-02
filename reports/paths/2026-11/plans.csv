@@ -1,0 +1,56 @@
+first,then,played,times played,times possible,times taken,log error,"log error, possible"
+pawn storm,pawn storm,23309,4.7796,3.0954,1.5441,0.0062,0.0021
+battery at the king,battery at the king,4073,4.4055,3.1194,1.4123,0.0172,0.0075
+three pieces at the king,three pieces at the king,2864,4.5664,3.7593,1.2147,0.0175,0.0094
+pawn storm,kingside break,5888,3.2153,1.5895,2.0228,0.0110,0.0051
+heavy pieces doubled,heavy pieces doubled,10045,2.7762,1.9136,1.4507,0.0092,0.0029
+rook to the 7th,three pieces at the king,462,2.3644,2.1977,1.0758,0.0406,0.0207
+three pieces at the king,battery at the king,1078,2.3842,2.3631,1.0089,0.0287,0.0121
+minority attack,fianchetto,423,2.2432,1.7408,1.2886,0.0450,0.0338
+rook to an open file,rook to the 7th,3926,2.3028,2.4188,0.9520,0.0193,0.0045
+minority attack,minority attack,487,3.1709,2.5606,1.2383,0.0392,0.0138
+rook lift,heavy pieces doubled,5132,2.2636,1.4400,1.5719,0.0138,0.0070
+rook lift,rook to the 7th,1055,1.9487,1.9869,0.9808,0.0328,0.0101
+battery at the king,three pieces at the king,1518,1.8879,1.8103,1.0429,0.0218,0.0191
+rook to a half-open file,rook to the 7th,3194,1.8143,1.4552,1.2468,0.0181,0.0060
+heavy pieces doubled,rook to the 7th,1535,1.8717,1.3652,1.3710,0.0208,0.0102
+rook to a half-open file,heavy pieces doubled,14469,1.8946,1.7340,1.0926,0.0128,0.0022
+advance in front of the king,advance in front of the king,11517,1.9373,1.1258,1.7208,0.0109,0.0013
+kingside break,pawn storm,3045,1.6141,1.6429,0.9825,0.0135,0.0090
+queenside expansion,queenside expansion,11480,1.8897,1.0506,1.7987,0.0098,0.0021
+three pieces at the king,rook to the 7th,667,1.6155,1.4949,1.0807,0.0406,0.0112
+minority attack,queenside break,486,1.7219,1.4289,1.2051,0.0415,0.0124
+rook to the 7th,heavy pieces doubled,938,1.7625,1.2003,1.4684,0.0351,0.0151
+queenside expansion,queenside break,5152,1.7021,1.3288,1.2810,0.0142,0.0033
+kingside break,kingside break,1407,1.8425,1.1440,1.6106,0.0212,0.0112
+advance in front of the king,kingside break,3115,1.6423,1.3475,1.2188,0.0183,0.0060
+rook to the 7th,rook to the 7th,218,1.5930,1.0138,1.5714,0.0637,0.0252
+rook to a half-open file,rook lift,6226,1.6149,1.4054,1.1491,0.0155,0.0028
+kingside break,three pieces at the king,1170,1.6347,1.4765,1.1072,0.0225,0.0176
+pawn storm,queenside break,3179,1.6094,1.1220,1.4344,0.0119,0.0053
+rook to the 7th,passed pawn,724,1.5403,1.6577,0.9292,0.0346,0.0195
+queenside expansion,fianchetto,2525,1.4404,1.5847,0.9089,0.0244,0.0101
+rook to an open file,heavy pieces doubled,10432,1.4960,1.4577,1.0263,0.0087,0.0029
+passed pawn,castling,4988,1.5614,1.4827,1.0531,0.0110,0.0124
+heavy pieces doubled,three pieces at the king,1672,1.4574,1.3530,1.0771,0.0171,0.0212
+minority attack,queenside expansion,704,1.2642,1.0031,1.2603,0.0306,0.0082
+pawn storm,castling,5287,1.4503,2.1922,0.6616,0.0116,0.0065
+kingside break,passed pawn,3059,1.4656,1.2609,1.1624,0.0192,0.0125
+battery at the king,castling,2011,1.4106,1.4556,0.9691,0.0178,0.0187
+kingside break,castling,1921,1.3483,1.9936,0.6763,0.0191,0.0139
+passed pawn,three pieces at the king,2565,1.4850,1.3267,1.1193,0.0163,0.0125
+rook to the 7th,rook to an open file,953,1.3309,1.1884,1.1199,0.0325,0.0161
+rook to an open file,three pieces at the king,3209,1.3584,1.2731,1.0670,0.0191,0.0140
+queenside break,passed pawn,4179,1.3779,1.2977,1.0617,0.0109,0.0097
+rook to a half-open file,minority attack,815,1.5859,1.2438,1.2750,0.0232,0.0101
+queenside break,knight outpost,2350,1.4011,1.3196,1.0618,0.0178,0.0168
+advance in front of the king,rook lift,4329,1.3298,1.2439,1.0690,0.0156,0.0022
+rook lift,three pieces at the king,1037,1.3352,1.2557,1.0633,0.0324,0.0199
+rook lift,rook to a half-open file,3172,1.3538,1.0877,1.2446,0.0174,0.0056
+rook to an open file,rook lift,4736,1.3407,1.3270,1.0104,0.0151,0.0022
+fianchetto,central break,3156,1.2730,1.0462,1.2168,0.0189,0.0061
+queenside break,queenside break,1712,1.3562,0.9099,1.4906,0.0250,0.0054
+knight outpost,passed pawn,4368,1.3411,1.1081,1.2102,0.0161,0.0086
+queenside expansion,knight outpost,5331,1.2747,1.1813,1.0790,0.0105,0.0089
+rook to a half-open file,three pieces at the king,2933,1.2355,1.2343,1.0010,0.0159,0.0116
+three pieces at the king,passed pawn,1731,1.3021,1.4250,0.9138,0.0226,0.0106

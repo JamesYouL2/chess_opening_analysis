@@ -1,0 +1,27 @@
+kind,opening,sides,own motifs,other side's motifs,points,points error
+White's first move,Nf3,10984,-0.1134,0.0824,-0.0310,0.0416
+White's first move,c4,9817,-0.0328,0.1226,0.0898,0.0769
+White's first move,d4,78943,0.1552,0.0752,0.2304,0.0356
+White's first move,e4,177143,-0.0328,-0.0418,-0.0745,0.0200
+White's first move,other,23113,-0.2111,-0.0279,-0.2389,0.0499
+White with 1.d4,Catalan: c4 and g3,1727,-0.4142,0.0593,-0.3549,0.0933
+White with 1.d4,Jobava London: Bf4 and Nc3,4830,0.1226,0.0507,0.1733,0.0665
+White with 1.d4,London: Bf4,15470,0.1071,0.1226,0.2297,0.0437
+White with 1.d4,Queen's Gambit: c4,29172,0.0939,0.0087,0.1026,0.0383
+White with 1.d4,other,27744,-0.1540,-0.0900,-0.2440,0.0389
+Black against 1.e4,1...e5,67727,-0.1051,0.0360,-0.0691,0.0315
+Black against 1.e4,Caro-Kann,16321,0.2219,0.0517,0.2736,0.0670
+Black against 1.e4,French,18771,0.1101,-0.0878,0.0222,0.0250
+Black against 1.e4,Scandinavian,18775,0.1620,0.0485,0.2105,0.0418
+Black against 1.e4,Sicilian,31244,0.0914,-0.0215,0.0699,0.0538
+Black against 1.e4,other,24305,-0.1839,-0.0770,-0.2609,0.0431
+Black against 1.d4,Benko: c5 and b5,458,0.4763,0.1912,0.6675,0.1957
+Black against 1.d4,Benoni: c5,4810,0.0026,0.0268,0.0294,0.0613
+Black against 1.d4,Grünfeld: g6 and d5,2018,-0.1453,0.0671,-0.0782,0.0679
+Black against 1.d4,King's Indian: g6 and d6,8615,-0.3045,0.1311,-0.1734,0.0739
+Black against 1.d4,Nimzo-Indian: e6 and Bb4,2091,-0.1251,-0.0461,-0.1712,0.0803
+Black against 1.d4,Queen's Gambit Accepted,3731,0.1082,-0.1051,0.0031,0.0899
+Black against 1.d4,Queen's Gambit Declined: d5 and e6,17199,-0.0291,-0.1429,-0.1720,0.0326
+Black against 1.d4,Slav: d5 and c6,8765,0.1057,-0.0107,0.0949,0.0367
+Black against 1.d4,other,15484,-0.0562,0.0480,-0.0082,0.0272
+Black against 1.d4,other d5,15772,0.1895,0.0517,0.2412,0.0379

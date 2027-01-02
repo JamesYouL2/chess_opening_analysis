@@ -54,6 +54,8 @@ move trees, and a comparison of your own openings with the best moves.
 - **Motifs are worth playing for, but not because they belong to a plan.** From equally good positions the best nine give
   0.7 to 1.9 points. Attacking ones help people more than Stockfish says. A motif that follows up an
   earlier one does no better than the same motif on its own. ([motif-worth](reports/motif-worth.md))
+- **Openings and plans lead to motifs mostly by making them possible** (72%), and partly because players choose them
+  more. But motifs do not explain which openings score well. ([paths](reports/paths.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
   ([theory](reports/theory.md), [learning](reports/learning.md))
 
@@ -95,6 +97,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [form](reports/form.md) | Do openings only look good because of when people play them? |
 | [setups](reports/setups.md) | What are setups and plans, do they matter, and are openings only a proxy for them? |
 | [motif-worth](reports/motif-worth.md) | Is a motif worth playing for or preventing, and does a plan beat a weaker plan? |
+| [paths](reports/paths.md) | How do openings and plans lead to motifs? |
 | [theory](reports/theory.md) | Do openings with less theory score better? |
 | [learning](reports/learning.md) | Which openings teach the most? |
 
