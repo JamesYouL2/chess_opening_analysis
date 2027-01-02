@@ -97,8 +97,18 @@ moves are as before. What that does to their scores:
   the largest loss is 0.5 ± 0.3, for 1...d6.
 - **The version for masters as well gains among masters:** 1.d4 goes from +0.5 to +1.1 and 1.e4 from +0.4 to +0.9. It costs blitz
   players 0.1 to 0.2.
-- **With gambits allowed, nothing changes.** There the rule costs up to 0.7 points, and some repertoires would score less than their
-  sound versions. Whoever picks gambits wants the move that scores best. This was decided after seeing these results.
+
+**With gambits allowed, the rule depends on how rare a move is.** The full rule costs up to 0.7 points there, and some repertoires would
+score less than their sound versions. So it only applies to moves that under 5% of the players there choose. A more common move stays if
+it is ahead at all. This was decided after seeing what the full rule does. It costs at most 0.14 points in 2025:
+
+| After | Before | Played | Now |
+|---|---|---:|---|
+| 1.e4 e5 2.Nf3 | 2...d5 (Elephant Gambit) | 2% | 2...Nc6 |
+| 1.d4 d5 | 2.e4 (Blackmar-Diemer Gambit) | 3% | 2.c4 |
+| 1.e4 c5 | 2.c3 | 6% | 2.Nf3 |
+| 1.d4 c5 2.d5 Nf6 3.c4 b5 4.cxb5 | 4...e6 | 2% | 4...a6 |
+| 1.d4 f5 | 2.h3 | 1% | 2.e4 (Staunton Gambit) |
 
 ## Where the rare move is worth it
 

@@ -4,9 +4,10 @@
     apply     the repertoires with the common moves it prefers, and all else as it was, for the page
     combine   one table for both colors (--data is the folder with the results)
 
-Only the sound repertoires are changed. Where gambits are allowed the rule is judged as well, but it
-costs up to 0.7 points there, and some would then score less than the sound ones. So those stay as
-published.
+Where gambits are allowed the rule depends on how rare a move is. One that under `RARE` of the
+players there choose has to pass the same test as a sound one. A more common one only has to be
+ahead, as the full rule cost up to 0.7 points there, and some repertoires would have scored less
+than the sound ones. That part was set after seeing what the full rule does.
 
 judged.csv has each move that gives way to a more common one, where the page shows it. The follow-up
 to a common move is the best one there, unless the rule prefers a more common one again. Moves are
@@ -18,6 +19,7 @@ tables are as in `reports/transpositions` and `reports/masters`, with the same n
 """
 
 import argparse
+import gc
 from functools import partial
 from pathlib import Path
 
@@ -28,11 +30,9 @@ from masters_database import blitz, position
 from masters_switch import Study, hybrid, names, prepare
 
 KINDS = ("sound", "best")
+RARE = 0.05  # share of the games there; common.py found that less can be left out at little cost
 DRAWS = 100  # random results among masters, for the errors
-PUBLISHED = {  # the tables of the page, and where those before the change are
-    "repertoires": "transpositions", "levels": "transpositions", "lines": "transpositions",
-    "hybrid": "masters", "hybrid-moves": "masters", "hybrid-lines": "masters",
-}  # fmt: skip
+TABLES = ["changes", "repertoires", "levels", "lines", "hybrid", "hybrid-moves", "hybrid-lines"]
 
 
 def pairs(t: tr.Tree, every: tr.Total, best: tr.Policy) -> dict[int, tuple[str, str]]:
@@ -101,6 +101,13 @@ def scored(
     return rows
 
 
+def gives_way(kind: str, row: dict, share: float) -> bool:
+    """Whether a more common move replaces one that this share of the players there choose."""
+    if kind == "sound" or share < RARE:
+        return row["verdict"] != "rare"
+    return not row["gain"] > 0
+
+
 def judge(folder: Path, color: str) -> tuple[list[dict], list[dict]]:
     """The moves that give way, and what each repertoire loses or gains by all of them."""
     case = tr.Case(folder, color)
@@ -113,11 +120,13 @@ def judge(folder: Path, color: str) -> tuple[list[dict], list[dict]]:
         alone = [t.solve(half, ()) for half in halves]
         best = t.solve(every, ())  # last, as `pairs` needs its options
         found = pairs(t, every, best)
-        rows = scored(t, games, alone, found)
-        rows = {node: row for node, row in rows.items() if row["verdict"] != "rare"}
-        for node, row in rows.items():
+        rows = {}
+        for node, row in scored(t, games, alone, found).items():
             move, common = found[node]
             share = [every.played[t.moves[node][m][0]] / every.count[node] for m in (move, common)]
+            if not gives_way(kind, row, share[0]):
+                continue
+            rows[node] = row
             known = {"color": color, "kind": kind, "ply": t.ply[node], "epd": t.name[node]}
             known |= {"after": first[node], "move": move, "common": common}
             judged.append(known | {"share": share[0], "common share": share[1]} | row)
@@ -179,33 +188,20 @@ def blitz_tables(study: Leaning, published: pl.DataFrame) -> dict[str, list[dict
     return out
 
 
-def combine(data: Path, reports: Path, out: Path) -> None:
-    """Both colors, with the published repertoires that have gambits."""
-
-    def read(path: Path) -> pl.DataFrame:
-        return pl.read_csv(path, infer_schema_length=None)
-
-    def stack(tables: list[pl.DataFrame]) -> pl.DataFrame:
-        return pl.concat(tables, how="diagonal_relaxed")
+def combine(data: Path, out: Path) -> None:
+    """Both colors, and of the judged moves only those in positions that the page shows."""
 
     def both(name: str) -> pl.DataFrame:
         files = [next(data.rglob(f"{name}-{color}.csv")) for color in ("white", "black")]
-        return stack([read(x) for x in files])
+        found = [pl.read_csv(x, infer_schema_length=None) for x in files]
+        return pl.concat(found, how="diagonal_relaxed")
 
-    tables = {"changes": both("changes")}
-    for name, folder in PUBLISHED.items():
-        new, old = both(name).filter(kind="sound"), read(reports / folder / f"{name}.csv")
-        old = old.filter(pl.col("kind") == "best", pl.col("start") != "free choice")
-        tables[name] = stack([new, old.select(x for x in old.columns if x in new.columns)])
-    moves = stack([read(reports / "masters/blitz-moves.csv"), both("blitz-moves")])
-    moves = moves.with_columns(pl.col("after").fill_null(""))
-    tables["blitz-moves"] = moves.unique(
-        ["color", "after", "move"], keep="first", maintain_order=True
-    )
-    lines = stack([tables["lines"], tables["hybrid-lines"]]).select("color", "after")
-    shown = {(color, position(after)) for color, after in lines.iter_rows()}
-    judged = both("judged").filter(kind="sound")
-    use = [x in shown for x in judged.select("color", "epd").iter_rows()]
+    tables = {name: both(name) for name in [*TABLES, "blitz-moves"]}
+    places = ["color", "kind", "after"]
+    lines = pl.concat([tables["lines"].select(places), tables["hybrid-lines"].select(places)])
+    shown = {(color, kind, position(after)) for color, kind, after in lines.unique().iter_rows()}
+    judged = both("judged")
+    use = [x in shown for x in judged.select("color", "kind", "epd").iter_rows()]
     tables["judged"] = judged.filter(pl.Series(use))
     for name, table in tables.items():
         table.write_csv(out / f"{name}.csv", float_precision=4)
@@ -238,15 +234,20 @@ def main() -> None:
         masters = pl.read_parquet(args.table)
         case = tr.Case(args.data, args.color)
         del case.trees["by order"]
-        study = Leaning(**vars(prepare(case, masters, DRAWS, "sound")))
-        study.lean(located(study.t, judged, "sound"))
-        tables = blitz_tables(study, published) | hybrid(study)
+        tables: dict[str, list[dict]] = {}
+        for kind in KINDS:
+            study = Leaning(**vars(prepare(case, masters, DRAWS, kind)))
+            study.lean(located(study.t, judged, kind))
+            for name, rows in (blitz_tables(study, published) | hybrid(study)).items():
+                tables.setdefault(name, []).extend(rows)
+            del study
+            gc.collect()
         for name, rows in tables.items():
             write(name, rows)
         lines = pl.DataFrame(tables["lines"], infer_schema_length=None)
         write("blitz-moves", blitz(masters, lines, (args.color,)).to_dicts())
     else:
-        combine(args.data, args.reports, args.out)
+        combine(args.data, args.out)
 
 
 if __name__ == "__main__":

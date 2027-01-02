@@ -77,38 +77,39 @@ def test_all_steps_write_their_tables(folder, monkeypatch) -> None:  # noqa: F81
     monkeypatch.setitem(tr.STARTS, "white", [(), ("e4",)])
     monkeypatch.setattr(common, "ENOUGH", 2.5)
     monkeypatch.setattr(swap, "DRAWS", 3)
-    monkeypatch.delitem(swap.PUBLISHED, "levels")  # the games have none here
+    monkeypatch.setattr(swap, "TABLES", [x for x in swap.TABLES if x != "levels"])  # none here
     table().write_parquet(folder / "database.parquet")
-    for name in ("transpositions", "masters"):
-        (folder / "reports" / name).mkdir(parents=True)
+    (folder / "reports/transpositions").mkdir(parents=True)
     known = {"color": "white", "start": "e4", "usual_play": 0.0, "repertoire": 4.0, "error": 0.1}
     published = pl.DataFrame([known | {"kind": x} for x in swap.KINDS])
-    for name, where in swap.PUBLISHED.items():
-        old = published if name == "repertoires" else published.select("color", "kind", "start")
-        if "lines" in name:
-            old = old.with_columns(after=pl.lit("e4 e5"), move=pl.lit("Nf3"))
-        old.write_csv(folder / "reports" / where / f"{name}.csv")
-    rows = [("white", "e4 e5", "d4", 9), ("white", "e4 e5", "f4", 9)]
-    masters = pl.DataFrame(rows, schema=["color", "after", "move", "games"], orient="row")
-    masters.write_csv(folder / "reports/masters/blitz-moves.csv")
+    published.write_csv(folder / "reports/transpositions/repertoires.csv")
     out = folder / "out"
     common_args = ["--data", folder, "--table", folder / "database.parquet", "--out", out]
     for step in ("judge", "apply"):
         args = ["swap", step, *common_args, "--reports", folder / "reports"]
         monkeypatch.setattr("sys.argv", [str(x) for x in args])
         swap.main()
-    for name in ("judged", "changes", "blitz-moves", *swap.PUBLISHED):  # as if Black had the same
+    for name in ("judged", "blitz-moves", *swap.TABLES):  # as if Black had the same
         (out / f"{name}-black.csv").write_text((out / f"{name}-white.csv").read_text())
-    args = ["swap", "combine", "--data", out, "--reports", folder / "reports"]
-    monkeypatch.setattr("sys.argv", [str(x) for x in [*args, "--out", folder / "both"]])
+    args = ["swap", "combine", "--data", out, "--out", folder / "both"]
+    monkeypatch.setattr("sys.argv", [str(x) for x in args])
     swap.main()
 
-    def read(name: str) -> pl.DataFrame:
-        return pl.read_csv(folder / f"both/{name}.csv")
+    lines = pl.read_csv(folder / "both/lines.csv").filter(after="e4 e5")
+    assert lines["move"].to_list() == ["d4"] * 4
+    assert pl.read_csv(folder / "both/judged.csv")["common"].to_list() == ["d4"] * 4
 
-    lines = read("lines").filter(after="e4 e5")
-    assert lines.select("kind", "move").rows() == [("sound", "d4")] * 2 + [("best", "Nf3")]
-    assert read("hybrid")["kind"].to_list() == ["sound", "sound", "best"]
-    assert read("judged")["common"].to_list() == ["d4", "d4"]
-    found = read("blitz-moves").filter(after="e4 e5")
-    assert dict(found.select("move", "games").iter_rows()) == {"d4": 9, "f4": 9}  # as published
+
+@pytest.mark.parametrize(
+    ("kind", "share", "gain", "verdict", "expected"),
+    [("sound", 0.2, 0.4, "common: no real gain", True),
+     ("best", 0.04, 0.4, "common: no real gain", True),
+     ("best", 0.2, 0.4, "common: no real gain", False),  # not that rare, and ahead
+     ("best", 0.2, -0.1, "common: no real gain", True),
+     ("best", 0.2, float("nan"), "common: no real gain", True),
+     ("best", 0.01, 2.0, "rare", False)],
+)  # fmt: skip
+def test_gambits_give_way_if_they_are_very_rare_or_behind(
+    kind, share, gain, verdict, expected
+) -> None:
+    assert swap.gives_way(kind, {"gain": gain, "verdict": verdict}, share) == expected
