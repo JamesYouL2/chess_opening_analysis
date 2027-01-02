@@ -2,7 +2,7 @@
 
 ## How setups and plans are measured
 
-Written and committed before any result was seen.
+Written and committed before any result was seen. The grouping below did not work and was replaced, see [the change](#the-change).
 
 **Data.** June 2025 games of the 5% of players in the local sample, rated at most 400 points apart, that lasted at least 10 moves.
 The players are divided into two halves, A and B.
@@ -39,3 +39,45 @@ matters is supported if the effect of the setup is above zero in both halves. It
 
 **What this cannot show.** Players choose setups, and results are observed, not assigned. A setup after move 10 also reflects what the
 opponent allowed. So these are comparisons, not proof that changing setups would help.
+
+## The change
+
+Also written before any points were computed for any setup or plan. Two things had been seen by then:
+
+- *The groups of step 1 do not hold up.* On two of the 65 files, the halves agreed on them with an index of about 0.35, and 0.7 was asked
+  for. Two games with the same group hardly had more similar plans than any two games (0.01). Averages of piece squares are a poor
+  measure of a setup.
+- *Pawns tell where the pieces go next.* A decision tree that could use every pawn and piece of a side after move 10 to predict its board after
+  move 20 split on pawns only.
+
+The results of the named openings for Black (`setups.py`, a separate question) had been seen too. They do not bear on the choice below.
+
+This is also what chess books and research on chess players would suggest. Books sort middlegames by pawn structure, each with its
+usual plans (Soltis; Flores Rios). Template theory (Gobet and Simon) describes what players remember as a fixed core with slots that
+vary, and when Linhares and Brum asked experts which positions are alike, they did not go by the squares of the pieces.
+
+**A setup is now one of these, whichever tells most about the plan:**
+
+| Definition | Two games have the same setup if they share |
+| --- | --- |
+| opening, 2 moves | the first 2 moves of each side |
+| opening, 4 moves | the first 4 moves of each side |
+| own pawns | the squares of the side's own pawns on the c to f files after move 10 |
+| own pawns and bishops | the same, and the squares of its bishops |
+| own pieces | the same k-means group (24 groups), as first planned |
+| both sides' pawns | the squares of both sides' pawns on the c to f files |
+
+- Each definition gets its 24 most common setups in half A, and one group for the rest, so that none wins by having more groups. 48 and 96 are
+  shown as well.
+- The plan is what it was: the squares that a side's pawns and pieces stand on after move 20 but not after move 10.
+- The average plan of each setup in half A predicts the plans in half B. The share of the variance explained is the score.
+- The best of the definitions is used, except "both sides' pawns", which is not one side's choice and is only there to show how much
+  the opponent's pawns add.
+
+Choice, persistence, coherence, value and the test of repeated setups stay as written above, with these setups in place of the groups. The
+group for the rest is left out of the list of setups.
+
+**The named openings** are then described by the same measures, among games of the same kind (all with White, White's games with 1.d4, Black's
+against 1.e4, Black's against 1.d4): how many setups each leads to (one over the chance that two of its games have the same setup), how coherent
+its plan is, and its value as people play it, for each player compared with themselves. An opening is recognized by its side's own first
+moves. Against 1.d4, whether White played c4 in the first three moves is held equal.
