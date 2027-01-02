@@ -1,0 +1,78 @@
+# Is a motif worth playing for, allowing or following up, from positions that are equally good?
+# score (a sample of games from one raw file each, over an hour) -> estimate.
+name: Worth of motifs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [motif-worth]
+    paths: [.github/workflows/worth.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worth-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  UV_NO_DEV: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_NO_DEV: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run ruff check . && uv run ruff format --check . && uv run pyright
+      - run: uv run pytest -q tests/test_worth.py tests/test_motifs.py
+
+  score:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false # these take long, and those that failed can run again
+      matrix: # as many as JOBS in the script
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Get Stockfish 19
+        run: |
+          curl -sSfL -o stockfish.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  stockfish.tar.gz" | sha256sum -c
+          tar -xzf stockfish.tar.gz
+          mv stockfish/stockfish-linux-* engine
+      - run: uv run python scripts/worth.py score --job ${{ matrix.job }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: games-${{ matrix.job }}
+          path: data/worth
+          retention-days: 90
+          if-no-files-found: error
+
+  estimate:
+    needs: score
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: games-*
+          path: data/worth
+          merge-multiple: true
+      - run: uv run python scripts/worth.py estimate --out results
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: results
+          retention-days: 90
+          if-no-files-found: error
