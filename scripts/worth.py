@@ -107,7 +107,7 @@ def ahead(engine: chess.engine.SimpleEngine, board: chess.Board, nodes: int) -> 
 def score_game(engine: chess.engine.SimpleEngine, nodes: int, game: dict) -> list[dict]:
     """One row for each position from after move 10 to after move 20."""
     moves, clocks = parse(game["movetext"])
-    base = re.match(r"(\d+)\+", game["time_control"] or "")
+    base = re.match(r"([1-9]\d*)\+", game["time_control"] or "")  # not only an increment
     if len(moves) < motifs.START or not base or abs(game["difference"]) > GAP:
         return []
     board = chess.Board()
@@ -383,16 +383,25 @@ def contest(table: pl.DataFrame, pairs: list[tuple[str, str]]) -> pl.DataFrame:
     return pl.DataFrame(rows)
 
 
-def estimate(table: pl.DataFrame, pairs: list[tuple[str, str]]) -> dict[str, pl.DataFrame]:
-    """All the tables, corrected for the errors of Stockfish's scores."""
+def estimate(
+    table: pl.DataFrame, pairs: list[tuple[str, str]], quiet: bool = False
+) -> dict[str, pl.DataFrame]:
+    """All the tables, corrected for the errors of Stockfish's scores.
+
+    With `quiet`, only the first two, from moves that do not take anything or give check.
+    """
     runs = []
     for some in (table, noisier(table)):
         seen = expected(some)
+        if quiet:
+            seen = seen.filter(~pl.col("takes"), ~pl.col("checks"))
+            runs.append([played(seen), allowed(seen)])
+            continue
         runs.append([played(seen), allowed(seen), supported(seen), contest(seen, pairs)])
     names = ("played", "allowed", "supported", "plans")
     return {
         name: judge(correct(found, noisy), many=name in names[:2])
-        for name, found, noisy in zip(names, *runs, strict=True)
+        for name, found, noisy in zip(names[: len(runs[0])], *runs, strict=True)
     }
 
 
@@ -408,6 +417,7 @@ def main() -> None:
     parser.add_argument("--processes", type=int, default=4)
     parser.add_argument("--data", type=Path, default=Path("data/worth"))
     parser.add_argument("--pairs", type=Path, default=Path("reports/setups/follow.csv"))
+    parser.add_argument("--quiet", action="store_true", help="only quiet moves, for a check")
     parser.add_argument("--out", type=Path, default=Path("reports/motif-worth"))
     args = parser.parse_args()
     if args.step == "score":
@@ -429,7 +439,8 @@ def main() -> None:
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         pairs = pl.read_csv(args.pairs).filter("holds").select("first", "then").rows()
-        table = pl.read_parquet(args.data / "*.parquet").sort("game", "ply")
+        table = pl.read_parquet(args.data / "*.parquet").filter(pl.col("base") > 0)
+        table = table.sort("game", "ply")
         print(table["game"].n_unique(), "games,", len(table), "positions", flush=True)
         off = table.filter(pl.col("deep").is_not_null()).select(
             size=pl.col("pawns").abs().cut(SIZES), off=pl.col("pawns") - pl.col("deep")
@@ -440,7 +451,7 @@ def main() -> None:
             spread=pl.col("off").std(),
         )
         off.write_csv(args.out / "errors.csv", float_precision=3)
-        for name, found in estimate(table, pairs).items():
+        for name, found in estimate(table, pairs, args.quiet).items():
             found.write_csv(args.out / f"{name}.csv", float_precision=4)
 
 

@@ -1,5 +1,121 @@
 # Is a motif worth playing for, or only a sign of a good position?
 
+## The answer
+
+**Motifs are worth playing for, but only about half as much as they seemed to be.** Between equally good positions, playing one of the nine best motifs gives 0.7 to 1.9 points more per 100
+games than the other moves people chose. Much of the rest of the earlier gains came from positions that were good already.
+
+- **Rooks on open files and castling are simply good moves.** Stockfish sees all of their gain.
+- **Attacking motifs help people more than Stockfish says.** A kingside break, a rook on the 7th and a battery at the king are no better than other moves, or hardly, by
+  Stockfish's score, but do 1.5 to 1.9 points better. A knight outpost has some of both.
+- **Allowing a motif costs almost nothing through the motif itself.** The other side plays it at once in only 2% to 21% of cases. What does help is a move that stops pawn breaks and
+  advances on the wings (0.8 to 1.1 points).
+- **A plan is worth no more than its motifs.** A motif that follows up an earlier one does as well as the same motif on its own (+0.0 ± 0.2). Having a plan
+  against an opponent without one was not clearly better either (+0.6 ± 0.3).
+
+So: play the motif when the position offers it and the move is sound. Nothing here says that it must belong to a longer plan.
+
+## Results
+
+113,197 games from August 2025 and 2.2 million positions. "±" is one standard error. Judged by [the rules](#when-does-it-count), which were set first.
+
+### Does it help to play a motif?
+
+Points for playing it when it is possible, against other moves from equally good positions. Bold passes the rule.
+
+| Motif | Played when possible | Points | What Stockfish sees | What it does not |
+| --- | ---: | ---: | ---: | ---: |
+| knight outpost | 17% | **+1.9 ± 0.4** | +0.9 ± <0.1 | **+1.0 ± 0.4** |
+| rook to the 7th | 4% | **+1.8 ± 0.5** | -0.1 ± 0.1 | **+1.9 ± 0.5** |
+| battery at the king | 8% | **+1.7 ± 0.4** | +0.2 ± 0.1 | **+1.5 ± 0.4** |
+| kingside break | 3% | **+1.5 ± 0.4** | -0.4 ± 0.1 | **+1.9 ± 0.4** |
+| castling | 21% | **+1.2 ± 0.2** | +1.6 ± <0.1 | -0.2 ± 0.2 |
+| rook to an open file | 11% | **+1.1 ± 0.2** | +1.3 ± <0.1 | -0.2 ± 0.2 |
+| three pieces at the king | 16% | **+1.1 ± 0.4** | +0.2 ± 0.1 | +0.9 ± 0.4 |
+| fianchetto | 11% | +0.9 ± 0.4 | +1.4 ± <0.1 | -0.4 ± 0.4 |
+| rook to a half-open file | 6% | **+0.8 ± 0.2** | +0.9 ± <0.1 | -0.1 ± 0.2 |
+| heavy pieces doubled | 7% | **+0.7 ± 0.3** | +0.3 ± <0.1 | +0.4 ± 0.3 |
+| pawn storm | 8% | +0.6 ± 0.3 | +0.2 ± <0.1 | +0.4 ± 0.3 |
+| central break | 4% | +0.2 ± 0.2 | -0.7 ± <0.1 | **+0.9 ± 0.2** |
+| queenside break | 3% | +0.2 ± 0.4 | 0.0 ± <0.1 | +0.2 ± 0.4 |
+| queenside expansion | 3% | -0.1 ± 0.3 | +0.4 ± <0.1 | -0.5 ± 0.3 |
+| rook lift | 3% | -0.3 ± 0.3 | -0.3 ± <0.1 | 0.0 ± 0.3 |
+| passed pawn | 12% | -0.3 ± 0.3 | -0.6 ± <0.1 | +0.3 ± 0.3 |
+| advance in front of the king | 3% | -0.4 ± 0.3 | -0.6 ± <0.1 | +0.2 ± 0.3 |
+| minority attack | 2% | -0.4 ± 0.8 | +0.2 ± 0.1 | -0.6 ± 0.8 |
+
+- **Nine of 18 motifs help,** and five have something that Stockfish does not see. Four have both: the kingside break, the knight outpost, the rook to the 7th and the battery.
+- **A central break is odd:** it costs a little by Stockfish, people do better than that, and it comes out even.
+- The part that Stockfish does not see is about the same with the average cost of the side's other moves held equal, so it is not only that better players choose
+  these moves. The outpost is the weakest there (+0.7 ± 0.4).
+- All nine also pass when only quiet moves are compared, without captures and checks. What Stockfish does not see also stays, except that the outpost then just misses the rule (+0.9 ± 0.4).
+  This check was added after the results were seen.
+- **These are smaller than the [earlier numbers](setups.md#which-motifs-go-with-better-results),** most of all for three pieces at the king (+5.8 then, +1.1 now). The two are not
+  quite the same: those compared whole games, these compare single moves. So "about half" is rough.
+
+### Does it matter to allow one?
+
+Points for preventing a motif that the other side could play next, against allowing it.
+
+| Motif of the other side | Prevented | Played at once if allowed | Points for preventing | What Stockfish sees | What it does not | Points, quiet moves only |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| heavy pieces doubled | 9% | 7% | **+1.8 ± 0.2** | +1.6 ± <0.1 | +0.1 ± 0.2 | -0.4 ± 1.0 |
+| queenside break | 8% | 3% | **+1.1 ± 0.3** | -0.1 ± <0.1 | **+1.2 ± 0.3** | **+1.5 ± 0.4** |
+| battery at the king | 24% | 8% | **+1.1 ± 0.3** | +1.4 ± <0.1 | -0.3 ± 0.3 | +0.5 ± 0.4 |
+| rook to an open file | 7% | 11% | +0.9 ± 0.5 | +0.5 ± 0.1 | +0.3 ± 0.5 | +2.9 ± 3.2 |
+| queenside expansion | 7% | 3% | **+0.8 ± 0.2** | 0.0 ± <0.1 | **+0.9 ± 0.2** | **+1.3 ± 0.3** |
+| kingside break | 11% | 3% | **+0.8 ± 0.3** | -0.2 ± <0.1 | **+1.0 ± 0.3** | **+1.1 ± 0.4** |
+| fianchetto | 13% | 11% | +0.7 ± 0.5 | +0.7 ± 0.1 | +0.1 ± 0.5 | +2.2 ± 2.5 |
+| knight outpost | 18% | 16% | +0.7 ± 0.5 | +0.4 ± 0.1 | +0.4 ± 0.5 | +4.4 ± 2.6 |
+| rook lift | 5% | 2% | +0.6 ± 0.4 | +0.5 ± 0.1 | +0.1 ± 0.4 | -1.0 ± 2.4 |
+| passed pawn | 26% | 10% | **+0.6 ± 0.2** | +0.7 ± <0.1 | -0.1 ± 0.2 | +0.8 ± 0.4 |
+| advance in front of the king | 4% | 3% | +0.6 ± 0.5 | -0.7 ± 0.1 | **+1.3 ± 0.5** | -0.2 ± 0.6 |
+| castling | 9% | 21% | +0.5 ± 0.5 | -0.5 ± 0.1 | +0.9 ± 0.5 | +1.4 ± 1.0 |
+| central break | 9% | 4% | +0.1 ± 0.2 | -0.5 ± <0.1 | **+0.6 ± 0.2** | +0.2 ± 0.2 |
+| three pieces at the king | 43% | 15% | +0.1 ± 0.3 | +1.8 ± 0.1 | **-1.5 ± 0.3** | -0.2 ± 0.4 |
+| rook to a half-open file | 8% | 6% | 0.0 ± 0.3 | +0.4 ± <0.1 | -0.3 ± 0.3 | -2.1 ± 2.5 |
+| rook to the 7th | 17% | 3% | -0.1 ± 0.3 | +0.5 ± <0.1 | -0.6 ± 0.3 | -0.4 ± 0.4 |
+| pawn storm | 8% | 8% | -0.4 ± 0.6 | -1.1 ± 0.1 | +0.7 ± 0.6 | +0.1 ± 0.8 |
+| minority attack | 12% | 2% | -0.5 ± 0.5 | +0.1 ± 0.1 | -0.7 ± 0.4 | +0.2 ± 0.6 |
+
+- **Six of 18 pass, but hardly because of the motif.** If a battery at the king is allowed, it comes at once in 8% of cases, and is worth 1.7 points when it does. That is about 0.1
+  points, and preventing it gave 1.1. By the same sum no motif costs more than 0.3 points, though it may also come later.
+- **Three do not pass without captures and checks:** doubled heavy pieces, the battery and the passed pawn. Either the capture or check did the good, or too few positions are left to tell.
+  This check was added after the results were seen.
+- **Stopping pawn moves on the wings holds up,** both breaks and queenside expansion, and Stockfish sees none of it. The likely reason is less room for the other side, not the one pawn move that was
+  stopped, but this was not tested.
+- **Chasing away three attackers is overrated by Stockfish:** it sees 1.8 points in it, and people get 0.1.
+
+### Does a plan beat a weaker plan?
+
+From equally good positions after move 15, in 96,498 games still going after move 20.
+
+| Comparison | Games | Points | What Stockfish sees | What it does not | Passes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| a motif that is part of a plan | 96,498 | +0.9 ± 0.2 | +0.8 ± 0.1 | 0.0 ± 0.2 | yes |
+| a motif on its own | 96,498 | +0.3 ± 0.1 | +0.2 ± <0.1 | +0.1 ± 0.1 | yes |
+| a motif that is part of a plan, against the same motif on its own | 96,498 | 0.0 ± 0.2 | +0.2 ± 0.1 | -0.2 ± 0.2 | no |
+| a plan against none | 36,317 | +0.6 ± 0.3 | +0.8 ± 0.1 | -0.3 ± 0.3 | no |
+| a stronger plan against a weaker one | 2,226 | +2.0 ± 1.1 | +1.5 ± 0.4 | +0.5 ± 1.0 | no |
+
+- **Motifs in a plan look better than those on their own, but only because they are other motifs.** Comparing the same motif, nothing is left.
+- **A plan against none, and a stronger against a weaker one, both point the right way but miss the rule.** Only 2,226 games have two plans of different strength, so an effect of
+  up to about 4 points cannot be ruled out there.
+- In all of these, what there is can be seen by Stockfish. So these games give no sign that following a plan helps people beyond the moves themselves.
+
+### Is a motif that the position does not support a mistake?
+
+Motif moves against other moves that cost as much by Stockfish.
+
+| Cost of the move | Everyone | Below 1600 | 1600 and above |
+| --- | ---: | ---: | ---: |
+| under 0.3 pawns | **+0.4 ± 0.1** | **+0.5 ± 0.2** | **+0.3 ± 0.1** |
+| 0.3 to 1 pawn | +0.2 ± 0.2 | +0.2 ± 0.2 | +0.1 ± 0.2 |
+| more than 1 pawn | **+1.2 ± 0.2** | **+1.2 ± 0.2** | **+1.2 ± 0.2** |
+
+**A bad motif is still a bad move, but less bad than other mistakes of that size.** This is the same for weaker and stronger players. Part
+of it is that, among moves that cost more than a pawn, motif moves cost less (0.4 of the 1.2 points).
+
 ## How it is measured
 
 Written and committed before any result from real games was seen.
@@ -75,3 +191,7 @@ standard errors. Errors allow for several positions of one game.
 
 **What this cannot show.** A player who chooses a motif may be in better form or know the position better, so these are still comparisons. Stockfish's score
 at this depth has some noise, which hides part of how good the position was before. Games that end with the move itself are left out.
+With more time Stockfish might see some of what it does not see here.
+
+**One change after the run.** The first try at the estimates stopped with an error, before any result was shown. In 17 of the 113,214 games the players started with no time but an increment,
+so the share of the clock left could not be worked out. Those games are left out.

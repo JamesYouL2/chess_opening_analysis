@@ -51,6 +51,9 @@ move trees, and a comparison of your own openings with the best moves.
 - **Plans can be measured, but they are faint.** Players have plans of their own, and better players have clearer
   ones. In level games the opening says nothing measurable about who wins, and motifs such as outposts and rooks on
   open files say a little. This held up in new games. ([setups](reports/setups.md))
+- **Motifs are worth playing for, but not because they belong to a plan.** From equally good positions the best nine give
+  0.7 to 1.9 points. Attacking ones help people more than Stockfish says. A motif that follows up an
+  earlier one does no better than the same motif on its own. ([motif-worth](reports/motif-worth.md))
 - **Less theory is not better by itself, and no opening clearly teaches more than another.**
   ([theory](reports/theory.md), [learning](reports/learning.md))
 
@@ -91,6 +94,7 @@ These are comparisons of games that were played, not proof that changing opening
 | [clock](reports/clock.md) | Do the better openings work by saving time? |
 | [form](reports/form.md) | Do openings only look good because of when people play them? |
 | [setups](reports/setups.md) | What are setups and plans, do they matter, and are openings only a proxy for them? |
+| [motif-worth](reports/motif-worth.md) | Is a motif worth playing for or preventing, and does a plan beat a weaker plan? |
 | [theory](reports/theory.md) | Do openings with less theory score better? |
 | [learning](reports/learning.md) | Which openings teach the most? |
 
@@ -157,6 +161,7 @@ ones are in `reports/`.
 | [swap](.github/workflows/swap.yml) | The repertoires on the page, with common moves where rare ones are not clearly better, about 15 minutes |
 | [setups](.github/workflows/setups.yml) | The named openings as repertoires, such as the London against the Queen's Gambit |
 | [motifs](.github/workflows/motifs.yml) | Plans and motifs in a later month; reading the games takes almost 3 hours, the rest 6 minutes |
+| [worth](.github/workflows/worth.yml) | Motifs from equally good positions: Stockfish on 2.2 million positions, about 2.5 hours |
 
 ### The page
 

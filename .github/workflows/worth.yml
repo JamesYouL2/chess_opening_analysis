@@ -4,9 +4,6 @@ name: Worth of motifs
 
 on:
   workflow_dispatch:
-  push:
-    branches: [motif-worth]
-    paths: [.github/workflows/worth.yml]
 
 permissions:
   contents: read
@@ -70,6 +67,7 @@ jobs:
           path: data/worth
           merge-multiple: true
       - run: uv run python scripts/worth.py estimate --out results
+      - run: uv run python scripts/worth.py estimate --quiet --out results/quiet
       - uses: actions/upload-artifact@v7
         with:
           name: results

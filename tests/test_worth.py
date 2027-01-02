@@ -75,6 +75,8 @@ def test_rows_of_a_game_have_the_clocks_of_both_sides() -> None:
     assert [row["black_seconds"] for row in rows[:3]] == [280, 280, 278]
     assert rows[0]["pawns"] == 20 and rows[-1]["did"] is None
     assert not worth.score_game(Engine(), 1, game | {"difference": 500.0, "score": 1.0})  # pyright: ignore[reportArgumentType]
+    no_time = game | {"difference": 20.0, "score": 1.0, "time_control": "0+5"}
+    assert not worth.score_game(Engine(), 1, no_time)  # pyright: ignore[reportArgumentType]
 
 
 SIGN, GOOD, HUMAN = worth.NAMES[:3]  # only follows a good position; a good move; good for people
@@ -176,3 +178,10 @@ def test_moves_are_compared_with_others_that_cost_as_much(found: dict[str, pl.Da
     assert len(table) == 9 and table["positions"].to_numpy().min() > 0
     everyone = table.filter(players="everyone")[:2]
     assert (everyone[worth.BEYOND].to_numpy() > 1).all()  # from the one that helps people
+
+
+def test_quiet_moves_only(found: dict[str, pl.DataFrame]) -> None:
+    loud = make_up(5, 0.2).with_columns(takes=pl.col("ply") < 25)
+    quiet = worth.estimate(loud, [(SIGN, GOOD)], quiet=True)
+    assert set(quiet) == {"played", "allowed"}
+    assert (quiet["played"]["positions"] < found["played"]["positions"]).all()
