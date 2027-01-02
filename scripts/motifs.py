@@ -11,6 +11,8 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import chess
+import numpy as np
+import plans
 import polars as pl
 
 START, MIDDLE, END = 20, 30, 40  # half-moves
@@ -31,6 +33,7 @@ NEAR = [
     sum(chess.BB_FILES[x] for x in (f - 1, f + 1) if 0 <= x < 8) for f in range(8)
 ]  # the files next to each
 CHUNK = 20_000
+MOST = (24, 500)  # most common starts told apart
 
 
 def ahead(square: int, white: bool) -> int:
@@ -242,15 +245,220 @@ def record(games: str, out: Path, processes: int, files: int | None) -> None:
             print(f"{i} of {len(paths)}: {n} games", flush=True)
 
 
+def load(folder: Path, recorded: Path) -> pl.DataFrame:
+    """The table of `plans.py define` with the motifs of both sides, for games of 20 moves."""
+    boards = [f"{x}{time}" for time in (10, 20) for x in (*plans.VALUE, "white", "black")]
+    table = pl.scan_parquet(folder / "table.parquet").select(
+        "game_id", "player", "black", "half", "points", "opening2", "named", "first", "level",
+        "rating", "exact", "ahead", *boards,
+    )  # fmt: skip
+    table = table.join(pl.scan_parquet(recorded / "*.parquet"), on="game_id").collect()
+    return table.with_columns(ahead20=pl.Series(plans.material(table, 20))).drop("game_id")
+
+
+def setups(table: pl.DataFrame) -> dict[str, np.ndarray]:
+    """What could suggest the motifs: how each game began, as the place among the most common."""
+    half = table["half"].to_numpy()
+    out = {"first two moves": plans.keys(table, "opening, 2 moves")}
+    out["own pawns"] = plans.keys(table, "own pawns")
+    out["both sides' pawns"] = plans.keys(table, plans.BOTH)
+    places = {}
+    for what, key in out.items():
+        for most in MOST:
+            top = plans.common(key, half, most)
+            places[f"{what}, {most}"] = plans.number(key, top)
+    return places
+
+
+def rates(y: np.ndarray, cell: np.ndarray) -> np.ndarray:
+    """The average of each column for the games in the same cell."""
+    n = np.maximum(np.bincount(cell), 1)
+    return np.stack([np.bincount(cell, column) / n for column in y.T], axis=1)[cell]
+
+
+def told(y: np.ndarray, cell: np.ndarray, half: np.ndarray) -> np.ndarray:
+    """How much of the variance in half B the averages of half A explain, for each motif."""
+    a, b = half == 0, half == 1
+    size = int(cell.max()) + 1
+    n = np.maximum(np.bincount(cell[a], minlength=size), 1)
+    out = []
+    for column in y.T:
+        mean = np.bincount(cell[a], column[a], minlength=size) / n
+        left = ((column[b] - mean[cell[b]]) ** 2).sum()
+        out.append(1 - left / ((column[b] - column[a].mean()) ** 2).sum())
+    return np.array(out)
+
+
+def own(rest: np.ndarray, player: np.ndarray) -> np.ndarray:
+    """The correlation between two games of one player, in what is left of each motif."""
+    _, who = np.unique(player, return_inverse=True)
+    n = np.bincount(who).astype(float)
+    out = []
+    for column in rest.T:
+        sums, squares = np.bincount(who, column), np.bincount(who, column**2)
+        # Each player counts by their games, not by their pairs, or a few would decide.
+        some = n > 1
+        pairs = (sums[some] ** 2 - squares[some]) / (n[some] - 1)
+        out.append(pairs.sum() / n[some].sum() / column.var())
+    return np.array(out)
+
+
+def flags(masks: np.ndarray) -> np.ndarray:
+    """A column for each motif."""
+    return (masks[:, None] >> np.arange(len(NAMES)) & 1).astype(np.float32)
+
+
+def agree(a: np.ndarray, b: np.ndarray, both: np.ndarray, error: np.ndarray) -> np.ndarray:
+    return (np.sign(a) == np.sign(b)) & plans.discoveries(both / error)
+
+
+def measure(table: pl.DataFrame, out: Path) -> None:
+    half, black = table["half"].to_numpy(), table["black"].to_numpy()
+    halves = {"A": half == 0, "B": half == 1, "both": np.ones(len(half), bool)}
+    masks = {}
+    for when in ("early", "late"):
+        white, other = (table[f"{x} {when}"].to_numpy() for x in ("white", "black"))
+        masks[when] = np.where(black, other, white)
+        masks[f"their {when}"] = np.where(black, white, other)
+    mine = flags(masks["early"] | masks["late"])
+    theirs = flags(masks["their early"] | masks["their late"])
+    rows = pl.DataFrame({"motif": NAMES, "how often": mine.mean(axis=0)})
+    places = setups(table)
+    for what, place in places.items():  # claim 1
+        cell = place.astype(np.int64) * 2 + black
+        rows = rows.with_columns(pl.Series(what, told(mine, cell, half)))
+
+    pawns = places[f"both sides' pawns, {MOST[1]}"].astype(np.int64)
+    level = table["level"].to_numpy().astype(np.int64)
+    _, cell = np.unique(pawns * 100 + level * 2 + black, return_inverse=True)
+    rest = mine - rates(mine, cell)
+    player = table["player"].to_numpy()
+    _, same = np.unique(table["exact"].to_numpy(), return_inverse=True)
+    _, strict = np.unique(same.astype(np.int64) * 100 + level * 2 + black, return_inverse=True)
+    many = np.bincount(strict)[strict] >= 20  # or the average is mostly the game itself
+    less = mine[many] - rates(mine[many], strict[many])
+    for name, rows_ in halves.items():  # claim 2
+        rows = rows.with_columns(
+            pl.Series(f"own {name}", own(rest[rows_], player[rows_])),
+            pl.Series(
+                f"own, same squares {name}", own(less[rows_[many]], player[many][rows_[many]])
+            ),
+        )
+
+    rating = table["rating"].to_numpy()
+    _, alike = np.unique(pawns * 2 + black, return_inverse=True)
+    left = mine - rates(mine, alike)
+    for i in range(4):  # claim 3, with the same pawns
+        rows = rows.with_columns(
+            pl.Series(f"rating {i}", mine.mean(axis=0) + left[rating == i].mean(axis=0))
+        )
+    gaps = {}
+    for name, rows_ in halves.items():
+        high, low = rows_ & (rating == 3), rows_ & (rating == 0)
+        gaps[name] = left[high].mean(axis=0) - left[low].mean(axis=0)
+        gaps[f"{name} error"] = np.sqrt(
+            spread(left[high], player[high]) + spread(left[low], player[low])
+        )
+        rows = rows.with_columns(pl.Series(f"better {name}", gaps[name]))
+    clear = agree(gaps["A"], gaps["B"], gaps["both"], gaps["both error"])
+    rows = rows.with_columns(
+        pl.Series("better error", gaps["both error"]), pl.Series("better clear", clear)
+    )
+
+    fair = (table["ahead"].to_numpy() == 0) & (table["ahead20"].to_numpy() == 0)
+    who = plans.person(table)
+    points = table["points"].to_numpy().astype(float)
+    setup = places[f"own pawns, {MOST[0]}"]
+    faced = plans.keys(table, "own pawns", own=False)
+    other = plans.number(faced, plans.common(faced, half, MOST[0]))
+
+    def value(use: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        use = np.flatnonzero(use)
+
+        def x(at: np.ndarray) -> np.ndarray:
+            at = use[at]
+            held = [plans.dummies(z[at], MOST[0] + 1) for z in (setup, other)]
+            return np.hstack([mine[at], theirs[at], *held])
+
+        beta, cov = plans.regress(points[use], x, who[use])
+        return beta[: len(NAMES)], np.sqrt(np.diag(cov))[: len(NAMES)]
+
+    worth = {}
+    groups = halves | {"below 1800": rating < 2, "1800 and above": rating > 1}
+    for name, rows_ in groups.items():  # claim 4
+        worth[name], worth[f"{name} error"] = value(rows_ & fair)
+    clear = agree(worth["A"], worth["B"], worth["both"], worth["both error"])
+    rows = rows.with_columns(
+        *(pl.Series(f"worth {name}", column) for name, column in worth.items()),
+        pl.Series("worth clear", clear),
+    )
+    rows.write_csv(out / "motifs.csv", float_precision=5)
+
+    early, late = flags(masks["early"]), flags(masks["late"])  # claim 5
+    usual = rates(late, cell)
+    found = []
+    for i, first in enumerate(NAMES):
+        for name, rows_ in halves.items():
+            did = rows_ & (early[:, i] > 0)
+            came, due = late[did].mean(axis=0), usual[did].mean(axis=0)
+            found += [
+                {"first": first, "then": then, "half": name, "games": int(did.sum())}
+                | {"came": float(came[j]), "expected": float(due[j])}
+                for j, then in enumerate(NAMES)
+            ]
+    follow_ = pl.DataFrame(found).with_columns(times=pl.col("came") / pl.col("expected"))
+    follow_ = follow_.pivot(
+        "half", index=["first", "then"], values=["games", "came", "expected", "times"]
+    )
+    follow_ = follow_.with_columns(holds=(pl.min_horizontal("times_A", "times_B") >= 1.25)).select(
+        "first",
+        "then",
+        "games_both",
+        "came_both",
+        "expected_both",
+        "times_A",
+        "times_B",
+        "times_both",
+        "holds",
+    )
+    follow_.sort("times_both", descending=True).write_csv(out / "follow.csv", float_precision=4)
+
+    found = []
+    for part, (which, column) in plans.PARTS.items():  # claim 6
+        use = table.select(which.fill_null(value=False)).to_series().to_numpy()
+        names = table[column].fill_null("other").to_numpy()[use]
+        some, base = mine[use], mine[use].mean(axis=0)
+        for opening in np.unique(names):
+            here = some[names == opening].mean(axis=0)
+            found += [
+                {"part": part, "opening": opening, "games": int((names == opening).sum())}
+                | {"motif": motif, "how often": float(here[j]), "times": float(here[j] / base[j])}
+                for j, motif in enumerate(NAMES)
+            ]
+    pl.DataFrame(found).write_csv(out / "openings-motifs.csv", float_precision=4)
+
+
+def spread(rest: np.ndarray, player: np.ndarray) -> np.ndarray:
+    """The variance of the averages, as several games of one player are not independent."""
+    _, who = np.unique(player, return_inverse=True)
+    less = rest - rest.mean(axis=0)
+    return np.array([(np.bincount(who, x) ** 2).sum() for x in less.T]) / len(rest) ** 2
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["record"])
+    parser.add_argument("step", choices=["record", "measure"])
     parser.add_argument("--games", default="data/games/month=2025-06/*.parquet")
     parser.add_argument("--motifs", type=Path, default=Path("data/motifs"))
     parser.add_argument("--processes", type=int, default=5)
     parser.add_argument("--files", type=int)
+    parser.add_argument("--folder", type=Path, default=Path("data/setups"))
+    parser.add_argument("--out", type=Path, default=Path("reports/setups"))
     args = parser.parse_args()
-    record(args.games, args.motifs, args.processes, args.files)
+    if args.step == "record":
+        record(args.games, args.motifs, args.processes, args.files)
+    else:
+        measure(load(args.folder, args.motifs), args.out)
 
 
 if __name__ == "__main__":

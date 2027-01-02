@@ -93,7 +93,7 @@ def load(games: str, boards: Path, folder: Path) -> pl.DataFrame:
             SELECT *, 100 * (score - avg(score) OVER (PARTITION BY black, gap, level)) AS points
             FROM played
         )
-        SELECT s.* EXCLUDE (game_id, half, gap, score, points),
+        SELECT s.* EXCLUDE (half, gap, score, points),
             s.half::INT AS half, s.points::FLOAT AS points,
             b.* EXCLUDE (game_id, rooks15, kings15)
         FROM scored s JOIN read_parquet('{boards}/*.parquet') b USING (game_id)
@@ -257,17 +257,23 @@ def alike(table: pl.DataFrame, *by: str) -> pl.DataFrame:
     cuts = sorted({0, len(cell), *(int(new[i]) for i in near if i < len(new))})
     out = []
     for start, end in pairwise(cuts):
-        part = table[some["row"][start:end]]
         _, here = np.unique(cell[start:end], return_inverse=True)
-        x = bits(part, 20, MOVED, True) & ~bits(part, 10, MOVED, True) & 1
-        x = x.astype(np.float32)
-        size = np.sqrt(x.sum(axis=1, keepdims=True))
-        sums = into(here, int(here.max()) + 1) @ (x / np.maximum(size, 1))
+        cells = int(here.max()) + 1
+        sums, own = np.zeros((cells, 64 * len(MOVED))), np.zeros(cells)
+        for at in range(start, end, CHUNK):  # as one cell can have most games
+            rows = slice(at, min(at + CHUNK, end))
+            part, group = table[some["row"][rows]], here[rows.start - start : rows.stop - start]
+            x = bits(part, 20, MOVED, True) & ~bits(part, 10, MOVED, True) & 1
+            x = x.astype(np.float32)
+            size = np.sqrt(x.sum(axis=1, keepdims=True))
+            sums += into(group, cells) @ (x / np.maximum(size, 1))
+            # each game with itself
+            own += np.bincount(group, weights=size[:, 0] > 0, minlength=cells)
         n = np.bincount(here).astype(float)
-        own = np.bincount(here, weights=size[:, 0] > 0)  # each game with itself
-        like = ((sums.astype(float) ** 2).sum(axis=1) - own) / (n * (n - 1))
+        like = ((sums**2).sum(axis=1) - own) / (n * (n - 1))
         first = np.unique(here, return_index=True)[1]
-        out.append(part[first].select(*by).with_columns(n=pl.Series(n), like=pl.Series(like)))
+        firsts = table[some["row"][start:end].gather(first)]
+        out.append(firsts.select(*by).with_columns(n=pl.Series(n), like=pl.Series(like)))
     return pl.concat(out)
 
 
