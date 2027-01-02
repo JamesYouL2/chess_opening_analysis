@@ -144,3 +144,15 @@ and two more can be asked:
 - Claims 1 to 4 and 6 use games that lasted 20 moves, and claim 4 only those with level material after moves 10 and 20, as above. It has the same weakness: a
   motif may show that things were going well already.
 - Motifs are found by rules, so some are missed and some are accidents. That makes all the differences look smaller than they are.
+
+### Are openings only a proxy for plans?
+
+The user's idea after seeing claims 1 to 4 of the first version, written before any motif result. If openings matter because of the structures and plans they
+lead to, an opening should tell little about results once those are known, while structures and motifs should still tell something once the
+opening is known.
+
+- Results (points beyond the rating) are predicted for half B from half A, in games with level material after moves 10 and 20, from the opening (first
+  two moves of each side, 500 most common), both sides' pawns after move 10 (500 most common) and both sides' motifs, alone and together.
+- What one of them adds is the explained variance of all three minus that without it. The errors come from 50 groups of players.
+- The idea holds if the opening adds less than the pawns and motifs together do, by 2 standard errors.
+- The comparison is not quite fair, and favors the idea: motifs happen later than the opening, so they also carry news of how the game went.

@@ -14,6 +14,7 @@ import chess
 import numpy as np
 import plans
 import polars as pl
+from scipy.sparse import csr_matrix, hstack
 
 START, MIDDLE, END = 20, 30, 40  # half-moves
 NAMES = [
@@ -313,6 +314,52 @@ def agree(a: np.ndarray, b: np.ndarray, both: np.ndarray, error: np.ndarray) -> 
     return (np.sign(a) == np.sign(b)) & plans.discoveries(both / error)
 
 
+def proxy(table: pl.DataFrame, parts: dict[str, np.ndarray], motifs: np.ndarray) -> pl.DataFrame:
+    """How well results in half B are predicted from half A by openings, pawns and motifs.
+
+    `parts` are numbered groups, as for the openings, and `motifs` has a column for each.
+    """
+    n, half = len(table), table["half"].to_numpy()
+    y = table["points"].to_numpy().astype(float)
+    black = table["black"].to_numpy()
+    blocks = {"color": csr_matrix(np.stack([np.ones(n), black], axis=1))}
+    for name, place in parts.items():
+        one = np.ones(n, np.float32)
+        blocks[name] = csr_matrix((one, (np.arange(n), place.astype(np.int64) * 2 + black)))
+    blocks["motifs"] = csr_matrix(motifs)
+    names = [x for x in blocks if x != "color"]
+    a, b = np.flatnonzero(half == 0), np.flatnonzero(half == 1)
+    people = table["player"].to_numpy()[b] // 2 % 50
+
+    def losses(use: list[str]) -> np.ndarray:
+        """Squared errors in half B, for each group of players."""
+        x = csr_matrix(hstack([blocks[name] for name in ["color", *use]]))
+        fit = x[a]
+        inner = (fit.T @ fit).toarray() + 100 * np.eye(x.shape[1])  # shrinks rare groups
+        beta = np.linalg.solve(inner, fit.T @ y[a])
+        return np.bincount(people, (y[b] - x[b] @ beta) ** 2, minlength=50)
+
+    total = np.bincount(people, (y[b] - y[a].mean()) ** 2, minlength=50)
+    none, every = losses([]), losses(names)
+    rows = []
+
+    def add(what: str, kind: str, gain: np.ndarray) -> None:
+        share = gain.sum() / total.sum()
+        error = np.sqrt(((gain - share * total) ** 2).sum()) / total.sum()
+        rows.append({"what": what, "kind": kind, "explained": share, "error": error})
+
+    for name in names:
+        add(name, "alone", none - losses([name]))
+    add("all", "together", none - every)
+    for name in names:
+        add(name, "adds to the others", losses([x for x in names if x != name]) - every)
+    first, *later = names
+    beyond = losses([first]) - every
+    add(" and ".join(later), f"adds to the {first}", beyond)
+    add("the difference", "", beyond - (losses(later) - every))
+    return pl.DataFrame(rows)
+
+
 def measure(table: pl.DataFrame, out: Path) -> None:
     half, black = table["half"].to_numpy(), table["black"].to_numpy()
     halves = {"A": half == 0, "B": half == 1, "both": np.ones(len(half), bool)}
@@ -395,6 +442,14 @@ def measure(table: pl.DataFrame, out: Path) -> None:
     )
     rows.write_csv(out / "motifs.csv", float_precision=5)
 
+    even = pl.Series(fair)
+    found = proxy(
+        table.filter(even),
+        {"opening": places[f"first two moves, {MOST[1]}"][fair], "pawns": pawns[fair]},
+        np.hstack([mine[fair], theirs[fair]]),
+    )
+    found.write_csv(out / "proxy.csv", float_precision=7)
+
     early, late = flags(masks["early"]), flags(masks["late"])  # claim 5
     usual = rates(late, cell)
     found = []
@@ -459,10 +514,12 @@ def combine(parts: list[Path], out: Path, names: dict[str, list[str]]) -> None:
 COMBINED = {
     "motifs.csv": ["motif"],
     "follow.csv": ["first", "then"],
+    "proxy.csv": ["what", "kind"],
     "openings-motifs.csv": ["part", "opening", "motif"],
     "own-pawns/claims.csv": ["claim", "what", "half"],
     "own-pawns/named.csv": ["part", "opening"],
     "own-pawns/experience.csv": ["half", "a doubling of"],
+    "own-pawns/experience-same-setup.csv": ["half", "a doubling of"],
 }
 
 

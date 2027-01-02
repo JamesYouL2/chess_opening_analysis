@@ -132,3 +132,24 @@ def test_blocks_of_players_are_averaged(tmp_path) -> None:
     found = pl.read_csv(tmp_path / "x.csv")
     assert found["worth"].to_list() == [2, 5]
     assert found["worth spread"].to_list() == [1, 0]
+
+
+def test_an_opening_that_only_leads_to_a_structure_adds_nothing() -> None:
+    rng = np.random.default_rng(0)
+    n = 200_000
+    opening = rng.integers(0, 4, n)
+    pawns = np.where(rng.random(n) < 0.7, opening, rng.integers(0, 4, n))
+    motif = (rng.random((n, 2)) < 0.3).astype(np.float32)
+    points = 4.0 * (pawns == 1) + 4.0 * motif[:, 0] + rng.normal(0, 20, n)
+    player = rng.integers(0, 5000, n).astype(np.uint64) * 2
+    table = pl.DataFrame(
+        {"player": player, "half": player // 2 % 2, "black": rng.random(n) < 0.5, "points": points}
+    )
+    found = motifs.proxy(table, {"opening": opening, "pawns": pawns}, motif)
+    by = {(x["what"], x["kind"]): x for x in found.to_dicts()}
+    assert by["opening", "alone"]["explained"] > 0.002  # as a proxy
+    assert abs(by["opening", "adds to the others"]["explained"]) < 0.0001
+    assert by["pawns", "adds to the others"]["explained"] > 0.003
+    assert by["motifs", "adds to the others"]["explained"] == pytest.approx(0.0083, abs=0.002)
+    gap = by["the difference", ""]
+    assert gap["explained"] > 2 * gap["error"]
