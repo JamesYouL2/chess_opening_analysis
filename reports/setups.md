@@ -74,6 +74,10 @@ vary, and when Linhares and Brum asked experts which positions are alike, they d
 - The best of the definitions is used, except "both sides' pawns", which is not one side's choice and is only there to show how much
   the opponent's pawns add.
 
+- A trial on three files, again without points, had "own pieces" ahead of "own pawns", and no definition above about 1%. So two
+  things were added: the same share for a linear model that sees every piece of both sides, to tell how much could be explained at all;
+  and all results are given for "own pawns" too, as these setups can be read and do not depend on how a program draws the groups.
+
 Choice, persistence, coherence, value and the test of repeated setups stay as written above, with these setups in place of the groups. The
 group for the rest is left out of the list of setups.
 

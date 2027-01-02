@@ -6,7 +6,7 @@ import pytest
 from boards import COLUMNS, PARTS, follow
 
 LONDON = "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O Bd3 b6 Ne5 Bb7 f4 Ne7"
-MIRROR = "e3 d5 d4 Bf5 Nf3 e6 c4 Nf6 Nc3 c6"  # Black has what White has in the London
+DECLINED = "Queen's Gambit Declined: d5 and e6"
 
 
 def boards(games: list[str], black: list[bool]) -> pl.DataFrame:
@@ -55,7 +55,7 @@ def test_the_comparison_is_within_players_and_finds_what_is_there(monkeypatch) -
         {"player": (players * 2).astype(np.uint64), "black": False, "points": points}
         | {"setup": setup, "other": other}
     )
-    beta, error = plans.value(table, 4)
+    beta, error = plans.value(table, "setup", 4, "other")
     share = np.bincount(setup) / len(setup)
     assert np.abs(beta - (3.0 * (np.arange(4) == 2) - 3 * share[2])).max() < 4 * error.max()
     assert error.max() < 1
@@ -68,7 +68,7 @@ def test_repeated_setups_help_only_if_they_do() -> None:
     setup, opening = rng.integers(0, 4, 40_000), rng.integers(0, 6, 40_000)
     table = pl.DataFrame(
         {"player": players, "half": (players % 2).astype(int), "black": False}
-        | {"setup": setup, "other": rng.integers(0, 4, 40_000), "opening": opening}
+        | {"setup": setup, "key": setup, "other": rng.integers(0, 4, 40_000), "opening2": opening}
     )
     seen = table.select(n=pl.int_range(pl.len()).over("player", "setup"))["n"].to_numpy()
     table = table.with_columns(points=2 * np.log2(seen + 1) + rng.normal(0, 20, 40_000))
@@ -85,5 +85,76 @@ def test_choice_and_coherence_are_zero_by_chance() -> None:
     assert plans.matches(by % 4, by, 4) == pytest.approx(1)
 
 
+def test_pairs_of_many_games_are_counted() -> None:
+    many = np.repeat([0, 1], 100_000)  # more pairs than fit in 32 bits
+    assert plans.matches(many, many, 2) == pytest.approx(1)
+    assert plans.several(many, np.zeros(200_000, int), 1) == pytest.approx([2], abs=0.01)
+
+
 def test_false_discoveries_are_limited() -> None:
     assert plans.discoveries(np.array([0.5, 1.9, 5.0, -4.0])).tolist() == [False, False, True, True]
+
+
+def test_pawns_are_the_same_setup_wherever_the_pieces_are() -> None:
+    other = LONDON.replace("Bg3 O-O Bd3", "Bg3 O-O Be2")
+    table = boards([LONDON, other, LONDON], [False, False, True])
+    pawns = plans.keys(table, "own pawns")
+    assert pawns[0] == pawns[1] != pawns[2]
+    assert plans.pawns(int(pawns[0])) == "c3 e3 d4 f4"
+    both = plans.keys(table, "own pawns and bishops")
+    assert both[0] != both[1]
+
+
+def test_the_most_common_setups_come_first() -> None:
+    key = np.array([7, 7, 9, 9, 9, 5, 5, 5, 5, 3], dtype=np.uint64)
+    half = np.array([0, 0, 0, 0, 0, 0, 1, 1, 1, 1])
+    top = plans.common(key, half, 2)
+    assert top.tolist() == [9, 7]
+    assert plans.number(key, top).tolist() == [1, 1, 0, 0, 0, 2, 2, 2, 2, 2]
+
+
+def test_plans_are_told_by_the_setup_only_if_they_depend_on_it(monkeypatch) -> None:
+    rng = np.random.default_rng(0)
+    n = 20_000
+    half, setup = rng.integers(0, 2, n), rng.integers(0, 3, n)
+    goes = np.zeros((n, 64 * 6), np.float32)
+    goes[np.arange(n), setup] = 1  # to one square, which the setup decides
+    monkeypatch.setattr(plans, "moved", lambda *_: iter([(np.arange(n), goes)]))
+    table = pl.DataFrame({"half": half})
+    found = plans.explained(table, {"it": setup, "chance": rng.integers(0, 3, n)})
+    assert found["it"][24] == pytest.approx(1)
+    assert found["chance"][24] == pytest.approx(0, abs=0.01)
+    like, where = plans.plans(table, setup, 3)
+    assert like == pytest.approx([2 / 3] * 3, abs=0.01)
+    assert where[1, 1] == 1
+    assert plans.several(setup, np.zeros(n, int), 1) == pytest.approx([3], abs=0.05)
+
+
+def test_openings_are_recognized_by_the_moves_of_their_side(tmp_path) -> None:
+    games = {
+        "d4 d5 Nc3 Nf6 Bf4 e6 e3 c5 Nf3 Nc6": ("Jobava London: Bf4 and Nc3", DECLINED),
+        "d4 Nf6 c4 c5 d5 b5 cxb5 a6 b6 e6": ("Queen's Gambit: c4", "Benko: c5 and b5"),
+        "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O": ("Queen's Gambit: c4", "King's Indian: g6 and d6"),
+        "d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O": ("Catalan: c4 and g3", DECLINED),
+        "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5": (None, "Caro-Kann"),
+    }
+    rest = " h3 h6 a3 a6 Kf1 Kf8 Kg1 Kg8 Kh2 Kh7"
+    rows = []
+    for i, start in enumerate(games):
+        for color in ("white", "black"):
+            moves = start + rest
+            rows.append(
+                {"game_id": str(i), "player": color, "color": color, "player_elo": 1500}
+                | {"opp_elo": 1500, "score": 0.5, "timestamp": i, "plies": start.split()}
+                | {"n_plies": 20, "moves": moves}
+            )
+    pl.DataFrame(rows).write_parquet(tmp_path / "games.parquet")
+    empty = pl.DataFrame({"game_id": [str(i) for i in range(len(games))]}).with_columns(
+        pl.lit(0, pl.UInt64).alias(name) for name in COLUMNS
+    )
+    (tmp_path / "boards").mkdir()
+    empty.write_parquet(tmp_path / "boards" / "a.parquet")
+    table = plans.load(str(tmp_path / "games.parquet"), tmp_path / "boards", tmp_path)
+    found = table.sort("timestamp", "black")["named"].to_list()
+    want = [x for pair in games.values() for x in pair]
+    assert found == want
