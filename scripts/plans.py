@@ -246,19 +246,18 @@ def explained(table: pl.DataFrame, setups: dict[str, np.ndarray]) -> dict[str, d
 
 def alike(table: pl.DataFrame, *by: str) -> pl.DataFrame:
     """How alike the plans of two games with the same `by` are, for each that has two."""
-    there = np.flatnonzero(table["white20"].is_not_null().to_numpy())
-    boards = [f"{x}{time}" for time in (10, 20) for x in (*MOVED, "white", "black")]
-    some = table.select({*by, "black", *boards})[there].with_columns(
-        cell=pl.struct(by).rank("dense"), row=pl.int_range(pl.len())
-    )
-    some = some.with_columns(n=pl.len().over("cell")).filter(pl.col("n") > 1).sort("cell")
+    # Only the places are sorted, as a copy of all boards would take too much memory.
+    some = table.select(by).with_columns(row=pl.int_range(pl.len(), dtype=pl.Int32))
+    some = some.filter(table["white20"].is_not_null())
+    some = some.select("row", cell=pl.struct(by).rank("dense"))
+    some = some.filter(pl.len().over("cell") > 1).sort("cell")
     cell = some["cell"].to_numpy()
     new = np.flatnonzero(np.diff(cell)) + 1
     near = np.searchsorted(new, np.arange(CHUNK, len(cell), CHUNK))
     cuts = sorted({0, len(cell), *(int(new[i]) for i in near if i < len(new))})
     out = []
     for start, end in pairwise(cuts):
-        part = some[start:end]
+        part = table[some["row"][start:end]]
         _, here = np.unique(cell[start:end], return_inverse=True)
         x = bits(part, 20, MOVED, True) & ~bits(part, 10, MOVED, True) & 1
         x = x.astype(np.float32)
@@ -668,6 +667,7 @@ def main() -> None:
     parser.add_argument("--boards", type=Path, default=Path("data/boards"))
     parser.add_argument("--folder", type=Path, default=Path("data/setups"))
     parser.add_argument("--out", type=Path, default=Path("reports/setups"))
+    parser.add_argument("--setups", default="own-*", help="measure only this definition")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     args.folder.mkdir(parents=True, exist_ok=True)
@@ -688,7 +688,7 @@ def main() -> None:
     else:
         table = pl.read_parquet(args.folder / "table.parquet")
         groups = GROUPS[0]
-        for found in sorted(args.folder.glob("own-*.parquet")):
+        for found in sorted(args.folder.glob(f"{args.setups}.parquet")):
             out = args.out / found.stem
             some = pl.concat([table, pl.read_parquet(found)], how="horizontal")
             rows = {"setup": np.arange(groups)}
@@ -697,6 +697,7 @@ def main() -> None:
             rows |= {f"level {name}": column for name, column in level.items()}
             pl.DataFrame(rows).write_csv(out / "value.csv", float_precision=3)
             experience(some, groups + 1).write_csv(out / "experience.csv", float_precision=4)
+            del level
             claims(some, groups).write_csv(out / "claims.csv", float_precision=5)
             openings(some).write_csv(out / "named.csv", float_precision=3)
 
