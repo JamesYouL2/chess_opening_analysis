@@ -1,5 +1,7 @@
 import chess
 import motifs
+import numpy as np
+import polars as pl
 import pytest
 
 # Each position comes with moves from there, and what the side to move first has done by then.
@@ -69,3 +71,52 @@ def test_early_and_late_moves_are_kept_apart() -> None:
     assert first[0] & motifs.BIT["castling"] and not first[1] & motifs.BIT["castling"]
     assert first[2] & motifs.BIT["pawn storm"] and first[2] & motifs.BIT["castling"]
     assert not first[3] & motifs.BIT["pawn storm"]
+
+
+def test_what_is_put_into_made_up_games_is_found(tmp_path) -> None:
+    rng = np.random.default_rng(0)
+    n = 60_000
+    player, black = rng.integers(0, 1500, n), rng.random(n) < 0.5
+    rating, half = player % 4, player // 4 % 2
+    pawns = rng.integers(0, 3, n)
+    at = {name: i for i, name in enumerate(motifs.NAMES)}
+    early, late = rng.random((n, 23)) < 0.1, rng.random((n, 23)) < 0.1
+    early[:, at["fianchetto"]] |= (pawns == 1) & (rng.random(n) < 0.8)  # from the position
+    fond = rng.random(1500)[player] < 0.3
+    early[:, at["rook lift"]] |= fond & (rng.random(n) < 0.6)  # from the player
+    late[:, at["passed pawn"]] |= (rating == 3) & (rng.random(n) < 0.3)  # from the rating
+    late[:, at["rook to the 7th"]] |= early[:, at["rook to an open file"]] & (rng.random(n) < 0.5)
+    did = early | late
+    points = 6.0 * did[:, at["minority attack"]] + rng.normal(0, 30, n)
+    theirs = rng.random((n, 23)) < 0.1
+    bits = {
+        name: (x << np.arange(23)).sum(axis=1).astype(np.uint32)
+        for name, x in (("early", early), ("late", late), ("none", theirs))
+    }
+    columns = {
+        f"{color} {when}": np.where(black == (color == "black"), bits[when], bits["none"])
+        for color in ("white", "black")
+        for when in ("early", "late")
+    }
+    square = np.uint64(1) << (pawns + 18).astype(np.uint64)  # c3, d3 or e3
+    square = np.where(black, square.byteswap(), square)
+    zero = np.zeros(n, np.uint64)
+    table = pl.DataFrame(
+        {"player": player.astype(np.uint64) * 2, "black": black, "half": half, "points": points}
+        | {"opening2": zero, "named": "it", "first": "e4", "level": rating, "rating": rating}
+        | {"exact": zero, "ahead": 0, "ahead20": 0, "pawns10": square}
+        | {"white10": np.where(black, zero, square), "black10": np.where(black, square, zero)}
+        | columns
+    )
+    motifs.measure(table, tmp_path)
+    found = pl.read_csv(tmp_path / "motifs.csv").rows_by_key("motif", named=True, unique=True)
+    told = {name: row["own pawns, 24"] for name, row in found.items()}
+    assert told["fianchetto"] == pytest.approx(0.38, abs=0.02)  # 84% against 19%
+    assert max(x for k, x in told.items() if k != "fianchetto") < 0.01
+    habit = {name: row["own both"] for name, row in found.items()}
+    assert habit["rook lift"] > 0.2 and abs(habit["castling"]) < 0.01
+    assert [name for name, row in found.items() if row["better clear"]] == ["passed pawn"]
+    assert [name for name, row in found.items() if row["worth clear"]] == ["minority attack"]
+    assert found["minority attack"]["worth both"] == pytest.approx(6, abs=1.5)
+    follows = pl.read_csv(tmp_path / "follow.csv").filter("holds")
+    assert follows.select("first", "then").rows() == [("rook to an open file", "rook to the 7th")]

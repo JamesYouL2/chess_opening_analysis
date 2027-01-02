@@ -273,7 +273,8 @@ def setups(table: pl.DataFrame) -> dict[str, np.ndarray]:
 def rates(y: np.ndarray, cell: np.ndarray) -> np.ndarray:
     """The average of each column for the games in the same cell."""
     n = np.maximum(np.bincount(cell), 1)
-    return np.stack([np.bincount(cell, column) / n for column in y.T], axis=1)[cell]
+    means = np.stack([np.bincount(cell, column) / n for column in y.T], axis=1)
+    return means.astype(np.float32)[cell]
 
 
 def told(y: np.ndarray, cell: np.ndarray, half: np.ndarray) -> np.ndarray:
