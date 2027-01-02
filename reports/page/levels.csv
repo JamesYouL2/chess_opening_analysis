@@ -15,6 +15,22 @@ white,sound,Nf3,below 1400,5.3438,0.1045
 white,sound,Nf3,1400 to 1799,4.5782,0.0745
 white,sound,Nf3,1800 to 2199,3.4066,0.0785
 white,sound,Nf3,2200 and up,1.4559,0.1986
+white,best,e4,below 1400,5.9630,0.1909
+white,best,e4,1400 to 1799,5.7169,0.0904
+white,best,e4,1800 to 2199,4.7822,0.0834
+white,best,e4,2200 and up,2.6129,0.3203
+white,best,d4,below 1400,6.4768,0.1417
+white,best,d4,1400 to 1799,6.8632,0.0710
+white,best,d4,1800 to 2199,5.3341,0.0820
+white,best,d4,2200 and up,2.0690,0.3395
+white,best,c4,below 1400,4.3405,0.1743
+white,best,c4,1400 to 1799,4.1394,0.1176
+white,best,c4,1800 to 2199,3.4826,0.1110
+white,best,c4,2200 and up,1.8913,0.3011
+white,best,Nf3,below 1400,5.6013,0.1210
+white,best,Nf3,1400 to 1799,4.8770,0.0680
+white,best,Nf3,1800 to 2199,3.6014,0.0865
+white,best,Nf3,2200 and up,1.5597,0.2222
 black,sound,e4,below 1400,6.3943,0.2138
 black,sound,e4,1400 to 1799,6.1536,0.1356
 black,sound,e4,1800 to 2199,5.0113,0.1339
@@ -95,115 +111,99 @@ black,sound,d4 f5,below 1400,1.4803,0.2052
 black,sound,d4 f5,1400 to 1799,1.6228,0.1390
 black,sound,d4 f5,1800 to 2199,0.9382,0.1002
 black,sound,d4 f5,2200 and up,0.4792,0.3817
-white,best,e4,below 1400,5.8740,0.1590
-white,best,e4,1400 to 1799,5.7470,0.0820
-white,best,e4,1800 to 2199,4.7860,0.0880
-white,best,e4,2200 and up,2.1940,0.3030
-white,best,d4,below 1400,6.3770,0.1590
-white,best,d4,1400 to 1799,6.8960,0.0820
-white,best,d4,1800 to 2199,5.4580,0.0960
-white,best,d4,2200 and up,2.1800,0.4230
-white,best,c4,below 1400,4.1370,0.1720
-white,best,c4,1400 to 1799,4.0980,0.1230
-white,best,c4,1800 to 2199,3.7040,0.1090
-white,best,c4,2200 and up,2.4240,0.2800
-white,best,Nf3,below 1400,5.4420,0.1110
-white,best,Nf3,1400 to 1799,4.8830,0.0740
-white,best,Nf3,1800 to 2199,3.6390,0.0740
-white,best,Nf3,2200 and up,1.4620,0.1740
-black,best,e4,below 1400,7.7020,0.1150
-black,best,e4,1400 to 1799,7.2490,0.0760
-black,best,e4,1800 to 2199,6.1360,0.0890
-black,best,e4,2200 and up,3.9980,0.5870
-black,best,d4,below 1400,5.5970,0.3520
-black,best,d4,1400 to 1799,5.4110,0.7240
-black,best,d4,1800 to 2199,4.3860,0.2130
-black,best,d4,2200 and up,1.5050,0.6100
-black,best,c4,below 1400,0.6570,0.5030
-black,best,c4,1400 to 1799,2.3050,0.3370
-black,best,c4,1800 to 2199,3.1830,0.2860
-black,best,c4,2200 and up,1.9590,0.6260
-black,best,Nf3,below 1400,4.3360,0.1390
-black,best,Nf3,1400 to 1799,2.8980,0.1610
-black,best,Nf3,1800 to 2199,2.0450,0.1700
-black,best,Nf3,2200 and up,2.0350,0.8060
-black,best,e4 e5,below 1400,7.7020,0.1150
-black,best,e4 e5,1400 to 1799,7.2490,0.0760
-black,best,e4 e5,1800 to 2199,6.1360,0.0890
-black,best,e4 e5,2200 and up,3.9980,0.5870
-black,best,e4 c5,below 1400,5.3860,0.2970
-black,best,e4 c5,1400 to 1799,5.2170,0.1770
-black,best,e4 c5,1800 to 2199,4.0200,0.1780
-black,best,e4 c5,2200 and up,2.0520,0.3100
-black,best,e4 d5,below 1400,6.7020,0.3730
-black,best,e4 d5,1400 to 1799,6.0950,0.2350
-black,best,e4 d5,1800 to 2199,5.4590,0.2070
-black,best,e4 d5,2200 and up,3.7360,0.3600
-black,best,e4 e6,below 1400,5.8750,0.3010
-black,best,e4 e6,1400 to 1799,5.3430,0.1700
-black,best,e4 e6,1800 to 2199,3.7320,0.2520
-black,best,e4 e6,2200 and up,2.4130,1.1030
-black,best,e4 c6,below 1400,4.5470,0.1810
-black,best,e4 c6,1400 to 1799,4.4090,0.2200
-black,best,e4 c6,1800 to 2199,3.4460,0.1350
-black,best,e4 c6,2200 and up,2.2170,0.4240
-black,best,e4 d6,below 1400,4.0810,0.1960
-black,best,e4 d6,1400 to 1799,4.2800,0.1630
-black,best,e4 d6,1800 to 2199,4.1680,0.2590
-black,best,e4 d6,2200 and up,1.8790,0.3650
-black,best,e4 g6,below 1400,4.3310,0.2070
-black,best,e4 g6,1400 to 1799,3.5790,0.1050
-black,best,e4 g6,1800 to 2199,2.9900,0.1800
-black,best,e4 g6,2200 and up,2.0950,0.4120
-black,best,e4 b6,below 1400,2.6580,0.3520
-black,best,e4 b6,1400 to 1799,2.1750,0.2150
-black,best,e4 b6,1800 to 2199,1.5460,0.3210
-black,best,e4 b6,2200 and up,3.4890,0.6990
-black,best,e4 Nf6,below 1400,4.8730,0.1760
-black,best,e4 Nf6,1400 to 1799,4.7700,0.1340
-black,best,e4 Nf6,1800 to 2199,3.9740,0.0940
-black,best,e4 Nf6,2200 and up,1.9110,0.2650
-black,best,e4 Nc6,below 1400,6.8770,0.1180
-black,best,e4 Nc6,1400 to 1799,6.6870,0.0820
-black,best,e4 Nc6,1800 to 2199,6.5070,0.0750
-black,best,e4 Nc6,2200 and up,4.2180,0.4210
-black,best,d4 d5,below 1400,5.0240,0.2840
-black,best,d4 d5,1400 to 1799,4.8000,0.1420
-black,best,d4 d5,1800 to 2199,3.7550,0.1270
-black,best,d4 d5,2200 and up,1.9560,0.4090
-black,best,d4 Nf6,below 1400,4.5590,0.7170
-black,best,d4 Nf6,1400 to 1799,4.1270,0.5560
-black,best,d4 Nf6,1800 to 2199,3.5540,0.2030
-black,best,d4 Nf6,2200 and up,2.2260,0.7910
-black,best,d4 e6,below 1400,3.4880,0.2430
-black,best,d4 e6,1400 to 1799,3.0630,0.3270
-black,best,d4 e6,1800 to 2199,2.9710,0.4380
-black,best,d4 e6,2200 and up,5.1750,0.6860
-black,best,d4 e5,below 1400,2.8210,0.1060
-black,best,d4 e5,1400 to 1799,3.2990,0.0920
-black,best,d4 e5,1800 to 2199,2.5680,0.0920
-black,best,d4 e5,2200 and up,0.6730,0.2330
-black,best,d4 g6,below 1400,3.5630,0.2470
-black,best,d4 g6,1400 to 1799,3.0360,0.1450
-black,best,d4 g6,1800 to 2199,2.1280,0.1320
-black,best,d4 g6,2200 and up,1.5570,0.4700
-black,best,d4 d6,below 1400,2.2730,0.2730
-black,best,d4 d6,1400 to 1799,3.7910,0.1400
-black,best,d4 d6,1800 to 2199,3.7070,0.1990
-black,best,d4 d6,2200 and up,2.0500,0.3950
-black,best,d4 c6,below 1400,1.8130,0.5530
-black,best,d4 c6,1400 to 1799,2.8470,0.2240
-black,best,d4 c6,1800 to 2199,2.2890,0.1890
-black,best,d4 c6,2200 and up,2.0680,1.2580
-black,best,d4 c5,below 1400,5.5970,0.3520
-black,best,d4 c5,1400 to 1799,5.4110,0.7240
-black,best,d4 c5,1800 to 2199,4.3860,0.2130
-black,best,d4 c5,2200 and up,1.5050,0.6100
-black,best,d4 f5,below 1400,1.1610,0.2010
-black,best,d4 f5,1400 to 1799,1.9140,0.1970
-black,best,d4 f5,1800 to 2199,1.0040,0.0920
-black,best,d4 f5,2200 and up,0.6640,0.3410
-black,best,d4 b6,below 1400,1.7020,0.2770
-black,best,d4 b6,1400 to 1799,1.9270,0.1570
-black,best,d4 b6,1800 to 2199,2.0830,0.2030
-black,best,d4 b6,2200 and up,1.6410,0.4710
+black,best,e4,below 1400,7.6902,0.1108
+black,best,e4,1400 to 1799,7.2700,0.0765
+black,best,e4,1800 to 2199,6.1520,0.0889
+black,best,e4,2200 and up,3.9933,0.5843
+black,best,d4,below 1400,5.6680,0.3663
+black,best,d4,1400 to 1799,5.4611,0.7098
+black,best,d4,1800 to 2199,4.4008,0.2262
+black,best,d4,2200 and up,1.9481,0.6012
+black,best,c4,below 1400,0.6658,0.5045
+black,best,c4,1400 to 1799,2.3046,0.3351
+black,best,c4,1800 to 2199,3.1767,0.2851
+black,best,c4,2200 and up,2.0216,0.6245
+black,best,Nf3,below 1400,4.3226,0.1357
+black,best,Nf3,1400 to 1799,2.9156,0.1632
+black,best,Nf3,1800 to 2199,1.9122,0.1632
+black,best,Nf3,2200 and up,1.5987,0.6940
+black,best,e4 e5,below 1400,7.6902,0.1108
+black,best,e4 e5,1400 to 1799,7.2700,0.0765
+black,best,e4 e5,1800 to 2199,6.1520,0.0889
+black,best,e4 e5,2200 and up,3.9933,0.5843
+black,best,e4 c5,below 1400,5.5369,0.2082
+black,best,e4 c5,1400 to 1799,4.8602,0.1319
+black,best,e4 c5,1800 to 2199,3.8957,0.1021
+black,best,e4 c5,2200 and up,2.4665,0.2555
+black,best,e4 d5,below 1400,6.6433,0.3838
+black,best,e4 d5,1400 to 1799,6.0368,0.2352
+black,best,e4 d5,1800 to 2199,5.3642,0.2173
+black,best,e4 d5,2200 and up,3.6012,0.3440
+black,best,e4 e6,below 1400,5.7889,0.2313
+black,best,e4 e6,1400 to 1799,4.9353,0.1461
+black,best,e4 e6,1800 to 2199,3.4796,0.2149
+black,best,e4 e6,2200 and up,2.5320,1.1699
+black,best,e4 c6,below 1400,4.4882,0.1601
+black,best,e4 c6,1400 to 1799,4.4595,0.2108
+black,best,e4 c6,1800 to 2199,3.4640,0.1338
+black,best,e4 c6,2200 and up,2.0713,0.4232
+black,best,e4 d6,below 1400,4.0634,0.1827
+black,best,e4 d6,1400 to 1799,4.2835,0.1673
+black,best,e4 d6,1800 to 2199,4.1019,0.2611
+black,best,e4 d6,2200 and up,1.7966,0.3764
+black,best,e4 g6,below 1400,4.3323,0.2033
+black,best,e4 g6,1400 to 1799,3.6067,0.0972
+black,best,e4 g6,1800 to 2199,3.0064,0.1634
+black,best,e4 g6,2200 and up,2.0297,0.3899
+black,best,e4 b6,below 1400,2.6983,0.1381
+black,best,e4 b6,1400 to 1799,2.0359,0.1189
+black,best,e4 b6,1800 to 2199,1.2114,0.1334
+black,best,e4 b6,2200 and up,0.5146,0.4595
+black,best,e4 Nf6,below 1400,4.8915,0.1648
+black,best,e4 Nf6,1400 to 1799,4.7608,0.1358
+black,best,e4 Nf6,1800 to 2199,4.0078,0.0884
+black,best,e4 Nf6,2200 and up,1.9165,0.2714
+black,best,e4 Nc6,below 1400,6.8728,0.1170
+black,best,e4 Nc6,1400 to 1799,6.6876,0.0818
+black,best,e4 Nc6,1800 to 2199,6.5083,0.0755
+black,best,e4 Nc6,2200 and up,4.2015,0.4220
+black,best,d4 d5,below 1400,5.0267,0.2806
+black,best,d4 d5,1400 to 1799,4.7497,0.1458
+black,best,d4 d5,1800 to 2199,3.6912,0.1285
+black,best,d4 d5,2200 and up,1.9443,0.3946
+black,best,d4 Nf6,below 1400,4.6243,0.6933
+black,best,d4 Nf6,1400 to 1799,4.0816,0.5483
+black,best,d4 Nf6,1800 to 2199,3.5549,0.2097
+black,best,d4 Nf6,2200 and up,2.2620,0.7884
+black,best,d4 e6,below 1400,3.7927,0.1605
+black,best,d4 e6,1400 to 1799,2.9411,0.1333
+black,best,d4 e6,1800 to 2199,2.7131,0.1006
+black,best,d4 e6,2200 and up,1.8994,0.2894
+black,best,d4 e5,below 1400,2.9026,0.1075
+black,best,d4 e5,1400 to 1799,3.2839,0.0933
+black,best,d4 e5,1800 to 2199,2.5510,0.0907
+black,best,d4 e5,2200 and up,0.5633,0.2294
+black,best,d4 g6,below 1400,3.6821,0.2028
+black,best,d4 g6,1400 to 1799,3.0598,0.1019
+black,best,d4 g6,1800 to 2199,2.2724,0.1195
+black,best,d4 g6,2200 and up,1.3742,0.3683
+black,best,d4 d6,below 1400,2.8435,0.2759
+black,best,d4 d6,1400 to 1799,3.7080,0.1493
+black,best,d4 d6,1800 to 2199,3.5011,0.1342
+black,best,d4 d6,2200 and up,1.8004,0.3184
+black,best,d4 c6,below 1400,1.8042,0.5465
+black,best,d4 c6,1400 to 1799,2.8653,0.2274
+black,best,d4 c6,1800 to 2199,2.3043,0.1913
+black,best,d4 c6,2200 and up,2.1182,1.1635
+black,best,d4 c5,below 1400,5.6680,0.3663
+black,best,d4 c5,1400 to 1799,5.4611,0.7098
+black,best,d4 c5,1800 to 2199,4.4008,0.2262
+black,best,d4 c5,2200 and up,1.9481,0.6012
+black,best,d4 f5,below 1400,1.1096,0.1814
+black,best,d4 f5,1400 to 1799,1.8343,0.1486
+black,best,d4 f5,1800 to 2199,1.0189,0.0978
+black,best,d4 f5,2200 and up,0.5026,0.3403
+black,best,d4 b6,below 1400,1.8177,0.2706
+black,best,d4 b6,1400 to 1799,1.9810,0.1333
+black,best,d4 b6,1800 to 2199,2.0128,0.1434
+black,best,d4 b6,2200 and up,0.9869,0.3602
